@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="XMakeBuildProfiles">
+    <option name="profiles">
+      <list>
+        <XMakeBuildProfile>
+          <option name="androidNdkDirectory" value="" />
+          <option name="architecture" value="default" />
+          <option name="buildDirectory" value="" />
+          <option name="buildMode" value="release" />
+          <option name="configureArguments" value="" />
+          <option name="id" value="14eac5c7-8089-4c7d-a7e3-f75cfc9a5aa4" />
+          <option name="name" value="goodrock" />
+          <option name="platform" value="default" />
+          <option name="toolchain" value="default" />
+          <option name="toolkitId" value="11c3269a-2294-3501-bad0-204094482665" />
+          <option name="verbose" value="false" />
+        </XMakeBuildProfile>
+      </list>
+    </option>
+  </component>
+  <component name="XMakeProjectDirectory">
+    <localDirectory value="C:\Users\ImMurMurCat\CLionProjects\goodrock" />
+  </component>
+</project>
