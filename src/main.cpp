@@ -1,4 +1,5 @@
 #include <goodcore/net/identity.hpp>
+#include <goodcore/protocol/spawn.hpp>
 
 #include <asio.hpp>
 #include <libdeflate.h>
@@ -86,15 +87,25 @@ std::optional<std::uint32_t> read_varuint(std::span<const std::byte>& in) {
 }
 
 // one uncompressed packet: fragment header, 0xff, length, id, body
-void send_packet(rtc::DataChannel& channel, std::uint8_t id,
+void send_packet(rtc::DataChannel& channel, std::uint32_t id,
                  std::span<const std::uint8_t> body) {
-    std::vector<std::uint8_t> raw{0x00, 0xff};
-    // only for small packets with id < 128
-    raw.push_back(static_cast<std::uint8_t>(body.size() + 1));
-    raw.push_back(id);
-    raw.insert(raw.end(), body.begin(), body.end());
-    const auto* begin = reinterpret_cast<const std::byte*>(raw.data());
-    channel.send(rtc::binary(begin, begin + raw.size()));
+    goodcore::protocol::BinaryWriter packet;
+    packet.varuint(id);
+    packet.bytes(body);
+
+    goodcore::protocol::BinaryWriter batch;
+    batch.u8(0x00);  // no more fragments
+    batch.u8(0xff);  // not compressed
+    batch.varuint(packet.data().size());
+    batch.bytes(packet.data());
+
+    const auto* begin = reinterpret_cast<const std::byte*>(batch.data().data());
+    channel.send(rtc::binary(begin, begin + batch.data().size()));
+}
+
+void send_all(rtc::DataChannel& channel,
+              const std::vector<goodcore::protocol::Packet>& packets) {
+    for (const auto& p : packets) send_packet(channel, p.id, p.body);
 }
 
 void send_login_success(rtc::DataChannel& channel) {
@@ -136,7 +147,8 @@ void handle_batch(rtc::DataChannel& channel, const rtc::binary& batch) {
         const auto header = read_varuint(packet);
         if (!header) return;
         const auto id = *header & 0x3ff;
-        spdlog::info("пакет id={}, тіло {} байт", id, packet.size());
+        // PlayerAuthInput (144) comes every tick
+        if (id != 144) spdlog::info("пакет id={}, тіло {} байт", id, packet.size());
 
         if (id == 1) {  // Login, token NOT verified yet
             send_login_success(channel);
@@ -146,7 +158,11 @@ void handle_batch(rtc::DataChannel& channel, const rtc::binary& batch) {
             if (!response) return;
             spdlog::info("відповідь про ресурси: {}", *response);
             if (*response == 2) send_resource_pack_stack(channel);
-            if (*response == 3) spdlog::info("ресурси готові, далі StartGame");
+            if (*response == 3) send_all(channel, goodcore::protocol::start_game_packets());
+        } else if (id == 69) {  // RequestChunkRadius
+            send_all(channel, goodcore::protocol::spawn_packets());
+        } else if (id == 113) {  // SetLocalPlayerAsInitialized
+            spdlog::info("гравець заспавнився!");
         }
     }
 }
