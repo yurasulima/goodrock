@@ -1,0 +1,40 @@
+name: build
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+
+jobs:
+  build:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            flags: ''
+          - os: ubuntu-24.04
+            flags: --cc=gcc-14 --cxx=g++-14 --ld=g++-14
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: latest
+          actions-cache-folder: .xmake-cache
+          package-cache: true
+
+      - name: Configure
+        run: xmake f -m release -y -vD ${{ matrix.flags }}
+
+      - name: Build
+        run: xmake -y
+
+      - name: Test
+        run: |
+          xmake build -y tests
+          xmake run tests
