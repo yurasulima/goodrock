@@ -1,0 +1,26 @@
+set_project("goodcore")
+set_languages("c++23")
+set_warnings("all", "extra")
+add_rules("mode.debug", "mode.release")
+add_rules("plugin.compile_commands.autoupdate", {outputdir = "build"})
+
+add_requires("asio", "libdatachannel", "openssl3", "libdeflate", "spdlog")
+add_requires("catch2 3.x")
+
+target("goodcore")
+    set_kind("static")
+    add_files("src/core/**.cpp")
+    add_includedirs("include", {public = true})
+    add_packages("asio", "libdatachannel", "openssl3", "libdeflate", "spdlog", {public = true})
+
+target("server")
+    set_kind("binary")
+    add_files("src/main.cpp")
+    add_deps("goodcore")
+
+target("tests")
+    set_kind("binary")
+    set_default(false)
+    add_files("tests/**.cpp")
+    add_deps("goodcore")
+    add_packages("catch2")

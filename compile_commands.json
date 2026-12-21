@@ -1,0 +1,6 @@
+[
+{
+  "directory": "c:\\Users\\ImMurMurCat\\CLionProjects\\goodrock",
+  "arguments": ["C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\cl.exe", "/c", "/nologo", "/MD", "/O2", "/EHsc", "/DNDEBUG", "/Fobuild\\.objs\\goodrock\\windows\\x64\\release\\src\\main.cpp.obj", "src\\main.cpp"],
+  "file": "src\\main.cpp"
+}]
