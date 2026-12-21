@@ -7,6 +7,11 @@ add_rules("plugin.compile_commands.autoupdate", {outputdir = "build"})
 add_requires("asio", "libdatachannel", "openssl3", "libdeflate", "spdlog")
 add_requires("catch2 3.x")
 
+if is_plat("windows") then
+    add_cxflags("/utf-8")
+    add_defines("_WIN32_WINNT=0x0A00")  -- Windows 10+
+end
+
 target("goodcore")
     set_kind("static")
     add_files("src/core/**.cpp")
