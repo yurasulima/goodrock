@@ -1,6 +1,6 @@
 #pragma once
 
-#include <goodcore/protocol/binary_stream.hpp>
+#include "protocol/BinaryStream.hpp"
 
 #include <cstdint>
 #include <vector>

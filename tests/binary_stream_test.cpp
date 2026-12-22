@@ -1,4 +1,4 @@
-#include <goodcore/protocol/binary_stream.hpp>
+#include <../src/protocol/BinaryStream.hpp>
 
 #include <catch2/catch_test_macros.hpp>
 

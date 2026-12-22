@@ -1,0 +1,43 @@
+#include "Server.hpp"
+
+#include <spdlog/spdlog.h>
+
+#include <chrono>
+
+namespace gc::server {
+    void Server::addSession(std::shared_ptr<Session> session) {
+        std::lock_guard lock{mutex_};
+        sessions_.push_back(std::move(session));
+    }
+
+    void Server::start() {
+        thread_ = std::jthread([this](std::stop_token token) { run(token); });
+    }
+
+    void Server::stop() {
+        thread_.request_stop();
+    }
+
+    void Server::run(std::stop_token token) {
+        constexpr std::chrono::milliseconds TICK_DURATION{50};
+        auto nextTick = std::chrono::steady_clock::now();
+
+        while (!token.stop_requested()) {
+            tick();
+            nextTick += TICK_DURATION;
+            std::this_thread::sleep_until(nextTick);
+        }
+    }
+
+    void Server::tick() {
+        tickCount_ += 1;
+        if (tickCount_ % 20 == 0) {
+            // spdlog::info("Tick {}", tickCount_);
+        }
+
+        std::lock_guard lock{mutex_};
+        for (const auto &session: sessions_) {
+            session->tick();
+        }
+    }
+} // namespace gc::server

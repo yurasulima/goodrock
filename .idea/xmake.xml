@@ -7,7 +7,7 @@
           <option name="androidNdkDirectory" value="" />
           <option name="architecture" value="default" />
           <option name="buildDirectory" value="" />
-          <option name="buildMode" value="release" />
+          <option name="buildMode" value="debug" />
           <option name="configureArguments" value="" />
           <option name="id" value="14eac5c7-8089-4c7d-a7e3-f75cfc9a5aa4" />
           <option name="name" value="goodrock" />
@@ -20,6 +20,6 @@
     </option>
   </component>
   <component name="XMakeProjectDirectory">
-    <localDirectory value="C:\Users\ImMurMurCat\CLionProjects\goodrock" />
+    <localDirectory value="D:\code\cpp\goodrock" />
   </component>
 </project>

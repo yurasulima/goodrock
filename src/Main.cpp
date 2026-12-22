@@ -1,5 +1,7 @@
-#include <goodcore/net/identity.hpp>
-#include <goodcore/protocol/spawn.hpp>
+#include "net/identity.hpp"
+#include "protocol/BinaryStream.hpp"
+#include "protocol/spawn.hpp"
+#include "server/Server.hpp"
 
 #include <asio.hpp>
 #include <libdeflate.h>
@@ -18,11 +20,15 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <vector>
+
+#include "protocol/BatchCodec.hpp"
 
 namespace {
 
 struct Session {
+    std::shared_ptr<gc::server::Session> player = std::make_shared<gc::server::Session>();
     std::shared_ptr<rtc::PeerConnection> peer;
     std::mutex mutex;
     std::vector<std::shared_ptr<rtc::DataChannel>> channels;
@@ -56,24 +62,7 @@ void send_network_settings(rtc::DataChannel& channel) {
 }
 
 // batch after NetworkSettings: compression byte, then data
-std::optional<rtc::binary> decompress(const rtc::binary& batch) {
-    constexpr std::size_t limit = 4 * 1024 * 1024;
-    if (batch.empty()) return std::nullopt;
-    if (batch.front() == std::byte{0xff}) return rtc::binary(batch.begin() + 1, batch.end());
-    if (batch.front() != std::byte{0x00}) return std::nullopt;
 
-    std::unique_ptr<libdeflate_decompressor, decltype(&libdeflate_free_decompressor)> d{
-        libdeflate_alloc_decompressor(), &libdeflate_free_decompressor};
-    if (!d) return std::nullopt;
-
-    rtc::binary out(limit);
-    std::size_t size = 0;
-    const auto result = libdeflate_deflate_decompress(
-        d.get(), batch.data() + 1, batch.size() - 1, out.data(), out.size(), &size);
-    if (result != LIBDEFLATE_SUCCESS) return std::nullopt;
-    out.resize(size);
-    return out;
-}
 
 std::optional<std::uint32_t> read_varuint(std::span<const std::byte>& in) {
     std::uint32_t value = 0;
@@ -89,18 +78,7 @@ std::optional<std::uint32_t> read_varuint(std::span<const std::byte>& in) {
 // one uncompressed packet: fragment header, 0xff, length, id, body
 void send_packet(rtc::DataChannel& channel, std::uint32_t id,
                  std::span<const std::uint8_t> body) {
-    goodcore::protocol::BinaryWriter packet;
-    packet.varuint(id);
-    packet.bytes(body);
-
-    goodcore::protocol::BinaryWriter batch;
-    batch.u8(0x00);  // no more fragments
-    batch.u8(0xff);  // not compressed
-    batch.varuint(packet.data().size());
-    batch.bytes(packet.data());
-
-    const auto* begin = reinterpret_cast<const std::byte*>(batch.data().data());
-    channel.send(rtc::binary(begin, begin + batch.data().size()));
+    channel.send(gc::protocol::encode(id, body));
 }
 
 void send_all(rtc::DataChannel& channel,
@@ -132,7 +110,8 @@ void send_resource_pack_stack(rtc::DataChannel& channel) {
 
 // a batch holds several packets: length, header, body
 void handle_batch(rtc::DataChannel& channel, const rtc::binary& batch) {
-    const auto plain = decompress(batch);
+
+    const auto plain = gc::protocol::decompress(batch);
     if (!plain) {
         spdlog::warn("не вдалося розпакувати батч");
         return;
@@ -181,7 +160,7 @@ std::string make_answer(Session& session, const std::string& offer) {
         spdlog::info("data channel: {}", label);
         std::weak_ptr<rtc::DataChannel> weak = channel;
         channel->onMessage(
-            [label, weak, compressed = false, buffer = rtc::binary{}](rtc::message_variant message) mutable {
+            [label, weak, player = session.player, compressed = false, buffer = rtc::binary{}](rtc::message_variant message) mutable {
                 const auto* data = std::get_if<rtc::binary>(&message);
                 if (!data || data->empty()) return;
 
@@ -195,10 +174,14 @@ std::string make_answer(Session& session, const std::string& offer) {
 
                 if (auto ch = weak.lock()) {
                     if (compressed) {
+                        player->push(buffer);
                         handle_batch(*ch, buffer);
                     } else if (is_network_settings_request(buffer)) {
                         send_network_settings(*ch);
                         compressed = true;
+                        player->setSender([weak](const std::vector<std::byte>& data) {
+                            if (auto c = weak.lock()) c->send(data);
+                        });
                     }
                 }
                 buffer.clear();
@@ -236,46 +219,64 @@ int main() {
         R"("level":"world","players":0,"maxPlayers":10,"gameType":0})";
 
     const goodcore::net::ServerIdentity identity{"server_key.pem"};
+    std::mutex sessions_mutex;
     std::vector<std::unique_ptr<Session>> sessions;
+
+    gc::server::Server server;
+    server.start();
+
+    // one HTTP connection, runs in its own thread
+    const auto handle_connection = [&](tcp::socket socket) {
+        try {
+            asio::error_code ec;
+
+            // TLS starts with byte 0x16: close, the client falls back to HTTP
+            char first{};
+            socket.receive(asio::buffer(&first, 1), asio::socket_base::message_peek, ec);
+            if (ec || first == 0x16) return;
+
+            std::string data;
+            const auto header_len = asio::read_until(
+                socket, asio::dynamic_buffer(data, max_request), "\r\n\r\n", ec);
+            if (ec) return;
+            spdlog::info("запит: {}", data.substr(0, data.find('\r')));
+
+            if (data.starts_with("GET /v1/join")) {
+                reply(socket, "application/json", status);
+                return;
+            }
+            if (!data.starts_with("POST /v1/join/")) return;
+
+            std::size_t length = 0;
+            // temporary, replace with a real HTTP parser
+            if (auto pos = data.find("Content-Length: "); pos != std::string::npos)
+                length = std::strtoul(data.c_str() + pos + 16, nullptr, 10);
+            if (length > max_request - header_len) return;
+
+            const auto total = header_len + length;
+            if (data.size() < total)
+                asio::read(socket, asio::dynamic_buffer(data, max_request),
+                           asio::transfer_exactly(total - data.size()), ec);
+            if (ec) return;
+
+            auto session = std::make_unique<Session>();
+            const auto answer = make_answer(*session, data.substr(header_len));
+            reply(socket, "application/sdp", identity.sign_answer(answer));
+
+            server.addSession(session->player);
+            std::lock_guard lock{sessions_mutex};
+            sessions.push_back(std::move(session));
+            spdlog::info("SDP answer надіслано");
+        } catch (const std::exception& e) {
+            spdlog::error("join: {}", e.what());
+        }
+    };
 
     asio::io_context io;
     tcp::acceptor acceptor{io, {tcp::v4(), 19132}};
     spdlog::info("goodcore: TCP 19132");
 
     for (;;) {
-        auto socket = acceptor.accept();
-        asio::error_code ec;
-        std::string data;
-
-        const auto header_len = asio::read_until(
-            socket, asio::dynamic_buffer(data, max_request), "\r\n\r\n", ec);
-        if (ec) continue;  // TLS probe
-
-        if (data.starts_with("GET /v1/join")) {
-            reply(socket, "application/json", status);
-            continue;
-        }
-        if (!data.starts_with("POST /v1/join/")) continue;
-
-        std::size_t length = 0;
-        // temporary, replace with a real HTTP parser
-        if (auto pos = data.find("Content-Length: "); pos != std::string::npos)
-            length = std::strtoul(data.c_str() + pos + 16, nullptr, 10);
-        if (length > max_request - header_len) continue;
-
-        const auto total = header_len + length;
-        if (data.size() < total)
-            asio::read(socket, asio::dynamic_buffer(data, max_request),
-                       asio::transfer_exactly(total - data.size()), ec);
-        if (ec) continue; 
-        try {
-            auto session = std::make_unique<Session>();
-            const auto answer = make_answer(*session, data.substr(header_len));
-            reply(socket, "application/sdp", identity.sign_answer(answer));
-            sessions.push_back(std::move(session));
-            spdlog::info("SDP answer надіслано");
-        } catch (const std::exception& e) {
-            spdlog::error("join: {}", e.what());
-        }
+        std::thread{handle_connection, acceptor.accept()}.detach();
     }
 }

@@ -1,0 +1,33 @@
+Checks: '-*,readability-identifier-naming'
+HeaderFilterRegex: '(include|src)[/\\]'
+CheckOptions:
+  # простори імен: goodcore::net
+  readability-identifier-naming.NamespaceCase: lower_case
+
+  # типи: BinaryWriter, Vec3, Uuid, T
+  readability-identifier-naming.ClassCase: CamelCase
+  readability-identifier-naming.StructCase: CamelCase
+  readability-identifier-naming.EnumCase: CamelCase
+  readability-identifier-naming.TypeAliasCase: CamelCase
+  readability-identifier-naming.TemplateParameterCase: CamelCase
+
+  # функції та методи: blockHash, signAnswer
+  readability-identifier-naming.FunctionCase: camelBack
+  readability-identifier-naming.MethodCase: camelBack
+
+  # змінні та параметри: chunkRadius, keyPath
+  readability-identifier-naming.VariableCase: camelBack
+  readability-identifier-naming.ParameterCase: camelBack
+  readability-identifier-naming.ConstexprVariableCase: UPPER_CASE
+  readability-identifier-naming.EnumConstantCase: UPPER_CASE
+
+  # поля: x, y; приватні з "_" в кінці: data_, key_
+  readability-identifier-naming.PublicMemberCase: camelBack
+  readability-identifier-naming.PrivateMemberCase: camelBack
+  readability-identifier-naming.PrivateMemberSuffix: _
+  readability-identifier-naming.ProtectedMemberCase: camelBack
+  readability-identifier-naming.ProtectedMemberSuffix: _
+
+  # константи: CHUNK_RADIUS
+  readability-identifier-naming.GlobalConstantCase: UPPER_CASE
+  readability-identifier-naming.ClassConstantCase: UPPER_CASE

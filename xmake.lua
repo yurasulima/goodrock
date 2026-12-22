@@ -14,13 +14,13 @@ end
 
 target("goodcore")
     set_kind("static")
-    add_files("src/core/**.cpp")
-    add_includedirs("include", {public = true})
+    add_files("src/**.cpp|Main.cpp")
+    add_includedirs("src", {public = true})
     add_packages("asio", "libdatachannel", "openssl3", "libdeflate", "spdlog", {public = true})
 
 target("server")
     set_kind("binary")
-    add_files("src/main.cpp")
+    add_files("src/Main.cpp")
     add_deps("goodcore")
 
 target("tests")

@@ -12,7 +12,7 @@
 #include <string_view>
 #include <vector>
 
-namespace goodcore::protocol {
+namespace gc::protocol {
 
 struct Vec3 {
     float x{}, y{}, z{};
@@ -140,4 +140,4 @@ private:
     std::span<const std::uint8_t> data_;
 };
 
-}  // namespace goodcore::protocol
+}  // namespace gc::protocol

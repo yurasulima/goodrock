@@ -1,4 +1,4 @@
-#include <goodcore/protocol/spawn.hpp>
+#include "spawn.hpp"
 
 #include <string_view>
 
@@ -68,7 +68,7 @@ Packet start_game() {
     w.vec3({8.0f, 18.0f, 8.0f});
     w.f32(0);  // pitch
     w.f32(0);  // yaw
-    w.le(std::uint64_t{0});  // seed
+    w.le(std::uint64_t{111});  // seed
     w.le(std::uint16_t{0});  // spawn biome type
     w.string("plains");
     w.varint(0);  // dimension: overworld
@@ -140,7 +140,7 @@ Packet start_game() {
     w.u8(0);
     w.le(std::uint64_t{0});  // block state checksum
     w.uuid({});              // world template id
-    w.boolean(false);        // client-side generation
+    w.boolean(true);        // client-side generation
     w.boolean(true);         // block network IDs are hashes
     w.boolean(false);        // server-authoritative sound
     w.boolean(false);        // no server join information

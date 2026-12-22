@@ -1,13 +1,11 @@
-#include <goodcore/net/identity.hpp>
+#include "identity.hpp"
 
 #include <openssl/bn.h>
 #include <openssl/core_names.h>
-#include <openssl/ecdsa.h>
 #include <openssl/pem.h>
 
 #include <array>
 #include <chrono>
-#include <cstdio>
 #include <format>
 #include <stdexcept>
 
@@ -47,7 +45,7 @@ std::string fixed48(const BIGNUM* n) {
     return out;
 }
 
-std::string coordinate(EVP_PKEY* key, const char* name) {
+std::string coordinate(const EVP_PKEY* key, const char* name) {
     BIGNUM* n = nullptr;
     check(EVP_PKEY_get_bn_param(key, name, &n) == 1, "public key");
     std::unique_ptr<BIGNUM, decltype(&BN_free)> guard{n, &BN_free};
@@ -55,12 +53,12 @@ std::string coordinate(EVP_PKEY* key, const char* name) {
 }
 
 // {"fingerprint":[{"algorithm":"sha-256","digest":"AA:.."}]}
-std::string fingerprints_json(std::string_view sdp) {
-    constexpr std::string_view prefix = "a=fingerprint:";
+std::string fingerprintsJson(std::string_view sdp) {
+    constexpr std::string_view PREFIX = "a=fingerprint:";
     std::string list;
-    for (auto pos = sdp.find(prefix); pos != std::string_view::npos;
-         pos = sdp.find(prefix, pos + 1)) {
-        const auto start = pos + prefix.size();
+    for (auto pos = sdp.find(PREFIX); pos != std::string_view::npos;
+         pos = sdp.find(PREFIX, pos + 1)) {
+        const auto start = pos + PREFIX.size();
         const auto line = sdp.substr(start, sdp.find_first_of("\r\n", start) - start);
         const auto space = line.find(' ');
         check(space != std::string_view::npos, "bad fingerprint");
@@ -74,8 +72,8 @@ std::string fingerprints_json(std::string_view sdp) {
 
 }  // namespace
 
-ServerIdentity::ServerIdentity(const std::string& key_path) {
-    if (BIO* in = BIO_new_file(key_path.c_str(), "r")) {
+ServerIdentity::ServerIdentity(const std::string& keyPath) {
+    if (BIO* in = BIO_new_file(keyPath.c_str(), "r")) {
         key_.reset(PEM_read_bio_PrivateKey(in, nullptr, nullptr, nullptr));
         BIO_free(in);
         check(key_ != nullptr, "cannot read key file");
@@ -83,7 +81,7 @@ ServerIdentity::ServerIdentity(const std::string& key_path) {
     }
     key_.reset(EVP_EC_gen("P-384"));
     check(key_ != nullptr, "key generation");
-    BIO* out = BIO_new_file(key_path.c_str(), "w");
+    BIO* out = BIO_new_file(keyPath.c_str(), "w");
     check(out != nullptr, "cannot create key file");
     const int ok = PEM_write_bio_PrivateKey(out, key_.get(), nullptr, nullptr, 0, nullptr, nullptr);
     BIO_free(out);
@@ -120,7 +118,7 @@ std::string ServerIdentity::sign_answer(std::string sdp) const {
     const auto token = body + "." + base64url(sign(body));
 
     // detached JWS: the payload is signed but not included
-    const auto input = header + "." + base64url(fingerprints_json(sdp));
+    const auto input = header + "." + base64url(fingerprintsJson(sdp));
     const auto detached = header + ".." + base64url(sign(input));
 
     const auto envelope = std::format(
