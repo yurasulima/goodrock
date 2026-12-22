@@ -6,6 +6,9 @@
 #include <span>
 #include <vector>
 
+#include "protocol/BinaryStream.hpp"
+#include "protocol/Spawn.hpp"
+
 namespace gc::server {
 
     class Session {
@@ -15,9 +18,13 @@ namespace gc::server {
         using Sender = std::function<void(const std::vector<std::byte>&)>;
         void setSender(Sender sender);
         void send(const std::vector<std::byte>& data);
-
+        void handleBatch(std::span<const std::byte> batch);
         void sendPacket(std::uint32_t id, std::span<const std::uint8_t> body);
     private:
+        void handleLogin();
+        void handleResourcePackResponse(gc::protocol::BinaryReader& packet);
+        void handleChunkRadiusRequest();
+        void sendAll(const std::vector<gc::protocol::Packet>& packets);
         Sender sender_;
         std::mutex mutex_;
         std::vector<std::vector<std::byte>> incoming_;

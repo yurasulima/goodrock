@@ -1,8 +1,8 @@
-#include "spawn.hpp"
+#include "Spawn.hpp"
 
 #include <string_view>
 
-namespace goodcore::protocol {
+namespace gc::protocol {
 namespace {
 
 constexpr std::int32_t chunk_radius = 4;
@@ -222,4 +222,4 @@ std::vector<Packet> spawn_packets() {
     return out;
 }
 
-}  // namespace goodcore::protocol
+}  // namespace gc::protocol

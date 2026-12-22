@@ -1,6 +1,4 @@
 #include "net/identity.hpp"
-#include "protocol/BinaryStream.hpp"
-#include "protocol/spawn.hpp"
 #include "server/Server.hpp"
 
 #include <asio.hpp>
@@ -10,7 +8,6 @@
 
 #include <chrono>
 #include <cstddef>
-#include <cstdint>
 #include <cstdlib>
 #include <format>
 #include <future>
@@ -81,70 +78,8 @@ void send_packet(rtc::DataChannel& channel, std::uint32_t id,
     channel.send(gc::protocol::encode(id, body));
 }
 
-void send_all(rtc::DataChannel& channel,
-              const std::vector<goodcore::protocol::Packet>& packets) {
-    for (const auto& p : packets) send_packet(channel, p.id, p.body);
-}
 
-void send_login_success(rtc::DataChannel& channel) {
-    constexpr std::uint8_t body[] = {0x00, 0x00, 0x00, 0x00};
-    send_packet(channel, 0x02, body);  // PlayStatus
-}
 
-void send_resource_packs_info(rtc::DataChannel& channel) {
-    // 4 flags (false), empty template UUID, empty version, no packs
-    constexpr std::uint8_t body[4 + 16 + 1 + 1] = {};
-    send_packet(channel, 0x06, body);
-}
-
-void send_resource_pack_stack(rtc::DataChannel& channel) {
-    constexpr std::uint8_t body[] = {
-        0x00,                    // packs not required
-        0x00,                    // no packs
-        0x01, '*',               // base game version
-        0x00, 0x00, 0x00, 0x00,  // no experiments (uint32)
-        0x00,                    // experiments never toggled
-        0x00};                   // no editor packs
-    send_packet(channel, 0x07, body);
-}
-
-// a batch holds several packets: length, header, body
-void handle_batch(rtc::DataChannel& channel, const rtc::binary& batch) {
-
-    const auto plain = gc::protocol::decompress(batch);
-    if (!plain) {
-        spdlog::warn("не вдалося розпакувати батч");
-        return;
-    }
-    std::span<const std::byte> in{*plain};
-    while (!in.empty()) {
-        const auto length = read_varuint(in);
-        if (!length || *length > in.size()) return;
-        auto packet = in.first(*length);
-        in = in.subspan(*length);
-
-        const auto header = read_varuint(packet);
-        if (!header) return;
-        const auto id = *header & 0x3ff;
-        // PlayerAuthInput (144) comes every tick
-        if (id != 144) spdlog::info("пакет id={}, тіло {} байт", id, packet.size());
-
-        if (id == 1) {  // Login, token NOT verified yet
-            send_login_success(channel);
-            send_resource_packs_info(channel);
-        } else if (id == 8) {  // ResourcePackClientResponse
-            const auto response = read_varuint(packet);
-            if (!response) return;
-            spdlog::info("відповідь про ресурси: {}", *response);
-            if (*response == 2) send_resource_pack_stack(channel);
-            if (*response == 3) send_all(channel, goodcore::protocol::start_game_packets());
-        } else if (id == 69) {  // RequestChunkRadius
-            send_all(channel, goodcore::protocol::spawn_packets());
-        } else if (id == 113) {  // SetLocalPlayerAsInitialized
-            spdlog::info("гравець заспавнився!");
-        }
-    }
-}
 
 std::string make_answer(Session& session, const std::string& offer) {
     session.peer = std::make_shared<rtc::PeerConnection>(rtc::Configuration{});
@@ -175,7 +110,6 @@ std::string make_answer(Session& session, const std::string& offer) {
                 if (auto ch = weak.lock()) {
                     if (compressed) {
                         player->push(buffer);
-                        handle_batch(*ch, buffer);
                     } else if (is_network_settings_request(buffer)) {
                         send_network_settings(*ch);
                         compressed = true;

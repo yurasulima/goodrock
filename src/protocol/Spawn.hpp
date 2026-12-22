@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace goodcore::protocol {
+namespace gc::protocol {
 
 struct Packet {
     std::uint32_t id{};
@@ -18,4 +18,4 @@ std::vector<Packet> start_game_packets();
 // Reply to RequestChunkRadius: flat stone world and PlayerSpawn.
 std::vector<Packet> spawn_packets();
 
-}  // namespace goodcore::protocol
+}  // namespace gc::protocol
