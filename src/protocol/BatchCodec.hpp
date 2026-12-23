@@ -9,6 +9,9 @@
 #include "BinaryStream.hpp"
 
 namespace gc::protocol {
+
+
+
     class PacketBatch {
     public:
         void add(std::uint32_t id, std::span<const std::uint8_t> body);
