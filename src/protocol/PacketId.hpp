@@ -11,6 +11,7 @@ namespace gc::protocol {
         RESOURCE_PACK_STACK = 7,
         RESOURCE_PACK_CLIENT_RESPONSE = 8,
         START_GAME = 11,
+        ADD_ACTOR = 13,
         LEVEL_CHUNK = 58,
         REQUEST_CHUNK_RADIUS = 69,
         CHUNK_RADIUS_UPDATED = 70,

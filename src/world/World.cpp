@@ -1,0 +1,45 @@
+#include "World.hpp"
+
+#include "entity/Movement.hpp"
+#include "entity/Wander.hpp"
+
+namespace gc::world {
+    entt::entity World::addPlayer() {
+        const auto e = registry_.create();
+        registry_.emplace<entity::Position>(e, 8.f, 18.f, 8.f);  // точка спавну
+        registry_.emplace<entity::NetworkActor>(e, nextId_++);
+        registry_.emplace<entity::Player>(e);
+        return e;
+    }
+    void World::spawnMobs(int count) {
+        const int side = static_cast<int>(std::ceil(std::sqrt(static_cast<float>(count))));
+        const float step = 136.f / static_cast<float>(side);  // від -60 до 76
+        for (int i = 0; i < count; ++i) {
+            commands_.push(SpawnMob{{-60.f + (i % side) * step, 16.f, -60.f + (i / side) * step}});
+        }
+    }
+
+    void World::applyCommands() {
+        for (const auto& command : commands_.take()) {
+            if (const auto* spawn = std::get_if<SpawnMob>(&command)) {
+                const auto e = registry_.create();
+                const auto id = nextId_++;
+                registry_.emplace<entity::Position>(e, spawn->position);
+                registry_.emplace<entity::Velocity>(e, 0.f, 0.f, 0.f);
+                registry_.emplace<entity::Wander>(e, 0.f, static_cast<std::uint32_t>(id) * 2654435761u);
+                registry_.emplace<entity::NetworkActor>(e, id);
+            } else if (const auto* despawn = std::get_if<Despawn>(&command)) {
+                // двічі видалити ту саму сутність не можна
+                if (registry_.valid(despawn->target)) {
+                    registry_.destroy(despawn->target);
+                }
+            }
+        }
+    }
+
+    void World::tick(float dt) {
+        applyCommands();
+        entity::wander(registry_, dt);
+        entity::move(registry_, dt);
+    }
+}

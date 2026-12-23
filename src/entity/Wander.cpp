@@ -1,0 +1,40 @@
+#include "Wander.hpp"
+
+#include <cmath>
+#include <numbers>
+
+#include "Components.hpp"
+
+namespace gc::entity {
+    namespace {
+        // xorshift: повертає число від 0 до 1
+        float random(std::uint32_t& seed) {
+            seed ^= seed << 13;
+            seed ^= seed >> 17;
+            seed ^= seed << 5;
+            return static_cast<float>(seed >> 8) / 16777216.f;
+        }
+    }
+
+    void wander(entt::registry& registry, float dt) {
+        for (auto [entity, velocity, state] : registry.view<Velocity, Wander>().each()) {
+            state.timeLeft -= dt;
+            if (state.timeLeft > 0.f) {
+                continue;
+            }
+            const float angle = random(state.seed) * 2.f * std::numbers::pi_v<float>;
+            velocity.x = std::cos(angle) * 2.f;  // 2 блоки за секунду
+            velocity.z = std::sin(angle) * 2.f;
+            state.timeLeft = 1.f + random(state.seed) * 3.f;
+        }
+    }
+
+    void spawnMobs(entt::registry& registry, int count) {
+        for (int i = 0; i < count; ++i) {
+            const auto e = registry.create();
+            registry.emplace<Position>(e, 0.f, 16.f, 0.f);
+            registry.emplace<Velocity>(e, 0.f, 0.f, 0.f);
+            registry.emplace<Wander>(e, 0.f, static_cast<std::uint32_t>(i + 1) * 2654435761u);
+        }
+    }
+}

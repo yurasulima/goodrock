@@ -1,0 +1,24 @@
+#pragma once
+
+#include <entt/entity/entity.hpp>
+#include <utility>
+#include <variant>
+#include <vector>
+
+#include "entity/Components.hpp"
+
+namespace gc::world {
+    struct SpawnMob { entity::Position position; };
+    struct Despawn { entt::entity target; };
+    using Command = std::variant<SpawnMob, Despawn>;
+
+    class CommandBuffer {
+    public:
+        void push(Command command) { commands_.push_back(std::move(command)); }
+        // віддає все накопичене і лишає буфер порожнім
+        std::vector<Command> take() { return std::exchange(commands_, {}); }
+
+    private:
+        std::vector<Command> commands_;
+    };
+}

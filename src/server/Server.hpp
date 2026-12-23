@@ -8,10 +8,10 @@
 #include <vector>
 #include <taskflow/taskflow.hpp>
 #include <taskflow/algorithm/for_each.hpp>
-
+#include "world/World.hpp"
 #include "Session.hpp"
 #include "TickStats.hpp"
-
+#include <unordered_map>
 namespace gc::server {
 
     class Server {
@@ -24,7 +24,7 @@ namespace gc::server {
     private:
 
         void run(std::stop_token token);
-
+        std::unordered_map<Session*, entt::entity> players_;  // тільки ігровий потік
         std::uint64_t tickCount_ = 0;
 
         std::mutex mutex_;
@@ -33,6 +33,7 @@ namespace gc::server {
         TickStats tickStats_;
         tf::Executor executor_;
         ChunkCache chunkCache_;
+        world::World world_;
         std::jthread thread_;
     };
 

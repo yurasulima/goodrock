@@ -31,7 +31,6 @@ namespace gc::server {
     }
 
     void Server::tick() {
-
         ZoneScoped;
         const auto start = std::chrono::steady_clock::now();
         tickCount_ += 1;
@@ -40,16 +39,29 @@ namespace gc::server {
         }
 
         std::lock_guard lock{mutex_};
-        const auto removed = std::erase_if(sessions_, [](const auto& session) { return session->isClosed(); });
+        const auto removed = std::erase_if(sessions_, [this](const auto &session) {
+            if (!session->isClosed()) {
+                return false;
+            }
+            if (const auto it = players_.find(session.get()); it != players_.end()) {
+                world_.commands().push(world::Despawn{it->second});
+                players_.erase(it);
+            }
+            return true;
+        });
         if (removed > 0) {
             spdlog::info("прибрано сесій: {}, лишилось: {}", removed, sessions_.size());
         }
-        for (const auto& session : sessions_) {
+        for (const auto &session: sessions_) {
             session->tick(chunkCache_);
+            if (session->isInGame() && !players_.contains(session.get())) {
+                players_.emplace(session.get(), world_.addPlayer());
+            }
         }
+        world_.tick(0.05f);
 
-        std::vector<Session*> pending;
-        for (const auto& session : sessions_) {
+        std::vector<Session *> pending;
+        for (const auto &session: sessions_) {
             if (session->hasOutgoing()) {
                 pending.push_back(session.get());
             }
@@ -57,7 +69,7 @@ namespace gc::server {
 
         if (!pending.empty()) {
             tf::Taskflow flow;
-            flow.for_each(pending.begin(), pending.end(), [](Session* session) { session->flush(); });
+            flow.for_each(pending.begin(), pending.end(), [](Session *session) { session->flush(); });
             executor_.run(flow).wait();
         }
 
@@ -65,4 +77,4 @@ namespace gc::server {
 
         FrameMark;
     }
-}  // namespace gc::server
+} // namespace gc::server

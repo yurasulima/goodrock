@@ -37,6 +37,9 @@ namespace gc::server {
             return !outgoing_.empty() || !queued_.empty();
         }
         void flush();
+        bool isInGame() const {
+            return state_ == State::IN_GAME;
+        }
     private:
         void send(const std::vector<std::byte>& data);
         void handlePacket(const RawPacket& packet);  // замість handleBatch
