@@ -8,6 +8,7 @@
 int main() {
     try {
         gc::server::Server server;
+        server.spawnMobs(100);
         server.start();
 
         gc::net::Signaling signaling{server, "server_key.pem"};

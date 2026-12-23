@@ -5,6 +5,8 @@
 #include <chrono>
 #include <tracy/Tracy.hpp>
 
+#include "Replication.hpp"
+
 namespace gc::server {
     void Server::addSession(std::shared_ptr<Session> session) {
         std::lock_guard lock{mutex_};
@@ -44,7 +46,7 @@ namespace gc::server {
                 return false;
             }
             if (const auto it = players_.find(session.get()); it != players_.end()) {
-                world_.commands().push(world::Despawn{it->second});
+                world_.commands().push(world::Despawn{it->second.entity});
                 players_.erase(it);
             }
             return true;
@@ -52,14 +54,22 @@ namespace gc::server {
         if (removed > 0) {
             spdlog::info("прибрано сесій: {}, лишилось: {}", removed, sessions_.size());
         }
-        for (const auto &session: sessions_) {
+        for (const auto& session : sessions_) {
             session->tick(chunkCache_);
             if (session->isInGame() && !players_.contains(session.get())) {
-                players_.emplace(session.get(), world_.addPlayer());
+                players_.emplace(session.get(), PlayerLink{world_.addPlayer()});
+            }
+            if (const auto it = players_.find(session.get()); it != players_.end()) {
+                if (const auto& p = session->position()) {
+                    world_.setPosition(it->second.entity, {p->x, p->y, p->z});
+                }
             }
         }
         world_.tick(0.05f);
-
+        for (auto& [session, link] : players_) {
+            replicate(world_.registry(), *session, !link.mobsSent);
+            link.mobsSent = true;
+        }
         std::vector<Session *> pending;
         for (const auto &session: sessions_) {
             if (session->hasOutgoing()) {

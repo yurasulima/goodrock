@@ -13,6 +13,9 @@ namespace gc::world {
         void tick(float dt);  // wander, потім move
         const entt::registry& registry() const { return registry_; }
         CommandBuffer& commands() { return commands_; }
+        void setPosition(entt::entity e, entity::Position position) {
+            registry_.replace<entity::Position>(e, position);
+        }
     private:
         void applyCommands();
         CommandBuffer commands_;

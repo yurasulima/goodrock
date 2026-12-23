@@ -26,7 +26,7 @@
 #include "protocol/packets/VoxelShapesPacket.hpp"
 #include "world/Chunk.hpp"
 #include "world/FlatGenerator.hpp"
-
+#include <cmath>
 namespace gc::server {
     void Session::push(std::vector<std::byte> batch) {
         ZoneScoped;
@@ -121,19 +121,20 @@ namespace gc::server {
                 case SET_LOCAL_PLAYER_AS_INITIALIZED:
                     if (state_ == State::SPAWNING) {
                         state_ = State::IN_GAME;
-                        // блоки всіх надісланих чанків: від -4*16 до 5*16
-                        constexpr int STEP = 8;  // 16 → 81 моб, 4 → 1296, 1 → 20736
-                        constexpr int FROM = -protocol::CHUNK_RADIUS * world::Chunk::SIZE;
-                        constexpr int TO = (protocol::CHUNK_RADIUS + 1) * world::Chunk::SIZE;
 
-                        std::uint64_t id = 2;  // 1 зайнятий гравцем
-                        for (int x = FROM; x < TO; x += STEP) {
-                            for (int z = FROM; z < TO; z += STEP) {
-                                sendPacket(protocol::AddActorPacket{id++, "minecraft:zombie",
-                                                                    {.x = x + 0.5f, .y = 16.f, .z = z + 0.5f}});  // центр клітинки
-                            }
-                        }
                         spdlog::info("гравець заспавнився!");
+                    }
+                    break;
+                case PLAYER_AUTH_INPUT:
+                    if (state_ == State::IN_GAME) {
+                        packet.f32();  // pitch
+                        packet.f32();  // yaw
+                        auto p = packet.vec3();
+                        // клієнту не довіряємо: NaN зламає просторову сітку
+                        if (std::isfinite(p.x) && std::isfinite(p.y) && std::isfinite(p.z)) {
+                            p.y -= 1.62f;  // клієнт шле висоту очей
+                            position_ = p;
+                        }
                     }
                     break;
                 default:

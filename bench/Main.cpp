@@ -27,6 +27,11 @@ int main() {
     std::vector<std::shared_ptr<server::Session>> sessions;
     std::atomic<std::size_t> bytes = 0;
 
+    protocol::BinaryWriter input;
+    input.f32(0.f);
+    input.f32(0.f);
+    input.vec3({8.f, 19.62f, 8.f});
+
     protocol::BinaryWriter packs, radius;
     packs.varuint(3);  // COMPLETED
     radius.varint(4);
@@ -55,7 +60,7 @@ int main() {
     std::vector<double> times;
     for (int t = 0; t < 1000; ++t) {
         for (const auto& s : sessions) {
-            s->push(batch(PacketId::PLAYER_AUTH_INPUT));
+            s->push(batch(PacketId::PLAYER_AUTH_INPUT, input));
         }
         times.push_back(measure());
     }

@@ -6,23 +6,38 @@ namespace gc::protocol {
 
     enum class PacketId : std::uint32_t {
         LOGIN = 1,
+
         PLAY_STATUS = 2,
+
         RESOURCE_PACKS_INFO = 6,
         RESOURCE_PACK_STACK = 7,
         RESOURCE_PACK_CLIENT_RESPONSE = 8,
+
         START_GAME = 11,
+
         ADD_ACTOR = 13,
+
+        MOVE_ACTOR_ABSOLUTE = 18,
+
         LEVEL_CHUNK = 58,
+
         REQUEST_CHUNK_RADIUS = 69,
         CHUNK_RADIUS_UPDATED = 70,
+
         SET_LOCAL_PLAYER_AS_INITIALIZED = 113,
+
         NETWORK_CHUNK_PUBLISHER_UPDATE = 121,
+
         NETWORK_SETTINGS = 143,
         PLAYER_AUTH_INPUT = 144,
         CREATIVE_CONTENT = 145,
+
         ITEM_REGISTRY = 162,
+
         REQUEST_NETWORK_SETTINGS = 193,
+
         JIGSAW_STRUCTURE_DATA = 313,
+
         VOXEL_SHAPES = 337,
     };
 

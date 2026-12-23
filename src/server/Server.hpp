@@ -14,9 +14,16 @@
 #include <unordered_map>
 namespace gc::server {
 
+    struct PlayerLink {
+        entt::entity entity;
+        bool mobsSent = false;
+    };
+
+
     class Server {
     public:
         void addSession(std::shared_ptr<Session> session);
+        void spawnMobs(int count) { world_.spawnMobs(count); }
         void start();
         void stop();
         void tick();
@@ -24,7 +31,7 @@ namespace gc::server {
     private:
 
         void run(std::stop_token token);
-        std::unordered_map<Session*, entt::entity> players_;  // тільки ігровий потік
+        std::unordered_map<Session*, PlayerLink> players_;
         std::uint64_t tickCount_ = 0;
 
         std::mutex mutex_;
