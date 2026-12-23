@@ -28,8 +28,28 @@
 
 namespace gc::server {
     void Session::push(std::vector<std::byte> batch) {
+        ZoneScoped;
+        const auto plain = protocol::decompress(batch);
+        if (!plain) {
+            spdlog::warn("не вдалося розпакувати батч");
+            return;
+        }
+
+        std::vector<RawPacket> parsed;
+        protocol::BinaryReader reader{{reinterpret_cast<const std::uint8_t*>(plain->data()), plain->size()}};
+        try {
+            while (reader.remaining() > 0) {
+                protocol::BinaryReader packet{reader.bytes(reader.varuint())};
+                const auto id = static_cast<protocol::PacketId>(packet.varuint() & 0x3ff);
+                const auto body = packet.bytes(packet.remaining());
+                parsed.push_back({id, {body.begin(), body.end()}});
+            }
+        } catch (const std::out_of_range& e) {
+            spdlog::warn("битий пакет: {}", e.what());
+        }
+
         std::lock_guard lock{mutex_};
-        incoming_.push_back(std::move(batch));
+        std::ranges::move(parsed, std::back_inserter(incoming_));
     }
 
     void Session::setSender(Sender sender) {
@@ -55,49 +75,40 @@ namespace gc::server {
         }
     }
 
-    void Session::handleBatch(std::span<const std::byte> batch) {
+    void Session::handlePacket(const RawPacket& raw) {
         ZoneScoped;
-        const auto plain = protocol::decompress(batch);
-        if (!plain) {
-            spdlog::warn("не вдалося розпакувати батч");
-            return;
+        protocol::BinaryReader packet{raw.body};
+        using enum protocol::PacketId;
+
+        if (raw.id != PLAYER_AUTH_INPUT) {
+            spdlog::info("пакет id={}, тіло {} байт", std::to_underlying(raw.id), packet.remaining());
         }
 
-        protocol::BinaryReader reader{{reinterpret_cast<const std::uint8_t*>(plain->data()), plain->size()}};
         try {
-            while (reader.remaining() > 0) {
-                protocol::BinaryReader packet{reader.bytes(reader.varuint())};
-                using enum protocol::PacketId;
-                const auto id = static_cast<protocol::PacketId>(packet.varuint() & 0x3ff);
-                if (id != PLAYER_AUTH_INPUT) {
-                    spdlog::info("пакет id={}, тіло {} байт", std::to_underlying(id), packet.remaining());
-                }
-
-                switch (id) {
-                    case LOGIN:
-                        if (state_ == State::LOGIN) {
-                            handleLogin();
-                        }
-                        break;
-                    case RESOURCE_PACK_CLIENT_RESPONSE:
-                        if (state_ == State::RESOURCE_PACKS) {
-                            handleResourcePackResponse(packet);
-                        }
-                        break;
-                    case REQUEST_CHUNK_RADIUS:
-                        if (state_ == State::SPAWNING || state_ == State::IN_GAME) {
-                            handleChunkRadiusRequest(packet);
-                        }
-                        break;
-                    case SET_LOCAL_PLAYER_AS_INITIALIZED:
-                        if (state_ == State::SPAWNING) {
-                            state_ = State::IN_GAME;
-                            spdlog::info("гравець заспавнився!");
-                        }
-                        break;
-                    default:
-                        break;
-                }
+            switch (raw.id) {
+                case LOGIN:
+                    if (state_ == State::LOGIN) {
+                        handleLogin();
+                    }
+                    break;
+                case RESOURCE_PACK_CLIENT_RESPONSE:
+                    if (state_ == State::RESOURCE_PACKS) {
+                        handleResourcePackResponse(packet);
+                    }
+                    break;
+                case REQUEST_CHUNK_RADIUS:
+                    if (state_ == State::SPAWNING || state_ == State::IN_GAME) {
+                        handleChunkRadiusRequest(packet);
+                    }
+                    break;
+                case SET_LOCAL_PLAYER_AS_INITIALIZED:
+                    if (state_ == State::SPAWNING) {
+                        state_ = State::IN_GAME;
+                        spdlog::info("гравець заспавнився!");
+                    }
+                    break;
+                default:
+                    break;
             }
         } catch (const std::out_of_range& e) {
             spdlog::warn("битий пакет: {}", e.what());
@@ -181,14 +192,14 @@ namespace gc::server {
     }
 
     void Session::tick() {
-        std::vector<std::vector<std::byte> > batches;
+        std::vector<RawPacket> packets;
         {
             std::lock_guard lock{mutex_};
-            batches.swap(incoming_);
+            packets.swap(incoming_);
         }
 
-        for (const auto& batch : batches) {
-            handleBatch(batch);
+        for (const auto& packet : packets) {
+            handlePacket(packet);
         }
 
         for (const auto& message : outgoing_.take()) {

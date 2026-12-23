@@ -13,6 +13,12 @@
 #include "protocol/packets/Packet.hpp"
 
 namespace gc::server {
+    struct RawPacket {
+        protocol::PacketId id;
+        std::vector<std::uint8_t> body;
+    };
+
+
 
     class Session {
     public:
@@ -29,7 +35,7 @@ namespace gc::server {
 
     private:
         void send(const std::vector<std::byte>& data);
-        void handleBatch(std::span<const std::byte> batch);
+        void handlePacket(const RawPacket& packet);  // замість handleBatch
         void sendPacket(const protocol::OutboundPacket& packet);
         void sendChunks(std::int32_t radius);
 
@@ -49,7 +55,7 @@ namespace gc::server {
         Sender sender_;
         protocol::PacketBatch outgoing_; // тільки ігровий потік
         std::mutex mutex_;
-        std::vector<std::vector<std::byte>> incoming_;
+        std::vector<RawPacket> incoming_;  // під mutex_
     };
 
 }  // namespace gc::server
