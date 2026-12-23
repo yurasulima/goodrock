@@ -1,10 +1,12 @@
 #include "Session.hpp"
 
 #include <spdlog/spdlog.h>
-#include "protocol/BatchCodec.hpp"
+
+#include <algorithm>
+#include <cstdlib>
 #include <utility>
-#include "protocol/packets/ResourcePacksInfoPacket.hpp"
-#include "protocol/packets/ResourcePackStackPacket.hpp"
+
+#include "protocol/BatchCodec.hpp"
 #include "protocol/BinaryStream.hpp"
 #include "protocol/Constants.hpp"
 #include "protocol/packets/ChunkRadiusUpdatedPacket.hpp"
@@ -16,8 +18,11 @@
 #include "protocol/packets/PlayStatusPacket.hpp"
 #include "protocol/packets/RequestChunkRadiusPacket.hpp"
 #include "protocol/packets/ResourcePackClientResponsePacket.hpp"
+#include "protocol/packets/ResourcePackStackPacket.hpp"
+#include "protocol/packets/ResourcePacksInfoPacket.hpp"
 #include "protocol/packets/StartGamePacket.hpp"
 #include "protocol/packets/VoxelShapesPacket.hpp"
+#include "world/Chunk.hpp"
 #include "world/FlatGenerator.hpp"
 
 namespace gc::server {
@@ -31,20 +36,19 @@ namespace gc::server {
         sender_ = std::move(sender);
     }
 
-    void Session::send(const std::vector<std::byte> &data) {
+    void Session::send(const std::vector<std::byte>& data) {
         Sender sender;
         {
             std::lock_guard lock{mutex_};
-            sender = sender_; // копія під замком
+            sender = sender_;  // копія під замком
         }
-
 
         if (!sender) {
             return;
         }
         try {
             sender(data);
-        } catch (const std::exception &e) {
+        } catch (const std::exception& e) {
             spdlog::warn("не вдалося надіслати: {}", e.what());
         }
     }
@@ -56,12 +60,10 @@ namespace gc::server {
             return;
         }
 
-         protocol::BinaryReader reader{
-            {reinterpret_cast<const std::uint8_t *>(plain->data()), plain->size()}
-        };
+        protocol::BinaryReader reader{{reinterpret_cast<const std::uint8_t*>(plain->data()), plain->size()}};
         try {
             while (reader.remaining() > 0) {
-                 protocol::BinaryReader packet{reader.bytes(reader.varuint())};
+                protocol::BinaryReader packet{reader.bytes(reader.varuint())};
                 using enum protocol::PacketId;
                 const auto id = static_cast<protocol::PacketId>(packet.varuint() & 0x3ff);
                 if (id != PLAYER_AUTH_INPUT) {
@@ -80,7 +82,7 @@ namespace gc::server {
                         }
                         break;
                     case REQUEST_CHUNK_RADIUS:
-                        if (state_ == State::SPAWNING) {
+                        if (state_ == State::SPAWNING || state_ == State::IN_GAME) {
                             handleChunkRadiusRequest(packet);
                         }
                         break;
@@ -94,20 +96,15 @@ namespace gc::server {
                         break;
                 }
             }
-        } catch (const std::out_of_range &e) {
+        } catch (const std::out_of_range& e) {
             spdlog::warn("битий пакет: {}", e.what());
         }
     }
 
-    void Session::sendPacket(const protocol::Packet& packet) {
+    void Session::sendPacket(const protocol::OutboundPacket& packet) {
         protocol::BinaryWriter writer;
         packet.write(writer);
-
-        sendPacket(packet.id(), writer.data());
-    }
-
-    void Session::sendPacket(protocol::PacketId id, std::span<const std::uint8_t> body) {
-        send(protocol::encode(std::to_underlying(id), body));
+        send(protocol::encode(std::to_underlying(packet.id()), writer.data()));
     }
 
     void Session::handleChunkRadiusRequest(protocol::BinaryReader& reader) {
@@ -119,23 +116,35 @@ namespace gc::server {
         const auto radius = std::clamp(request.radius(), 1, protocol::CHUNK_RADIUS);
         sendPacket(protocol::ChunkRadiusUpdatedPacket{radius});
 
-        if (state_ == State::IN_GAME) {
-            return;  // чанки вже надіслані
+        if (radius == sentRadius_) {
+            return;
         }
+        const bool firstTime = sentRadius_ == 0;
+        sendChunks(radius);
 
+        if (firstTime) {
+            using Status = protocol::PlayStatusPacket::Status;
+            sendPacket(protocol::PlayStatusPacket{Status::PLAYER_SPAWN});
+            sendPacket(protocol::CreativeContentPacket{});
+        }
+    }
+
+    // надсилає лише чанки, яких клієнт ще не має
+    void Session::sendChunks(std::int32_t radius) {
         sendPacket(protocol::NetworkChunkPublisherUpdatePacket{
-            8, 18, 8, static_cast<std::uint32_t>(radius * 16)});
+                protocol::SPAWN_X, protocol::PLAYER_SPAWN_Y, protocol::SPAWN_Z,
+                static_cast<std::uint32_t>(radius * world::Chunk::SIZE)});
 
-        const auto payload = world::flatChunkPayload();
+        const auto& payload = world::flatChunkPayload();
         for (int x = -radius; x <= radius; ++x) {
             for (int z = -radius; z <= radius; ++z) {
-                sendPacket(protocol::LevelChunkPacket{x, z, payload});
+                const bool alreadySent = sentRadius_ > 0 && std::abs(x) <= sentRadius_ && std::abs(z) <= sentRadius_;
+                if (!alreadySent) {
+                    sendPacket(protocol::LevelChunkPacket{x, z, payload});
+                }
             }
         }
-
-        using Status = protocol::PlayStatusPacket::Status;
-        sendPacket(protocol::PlayStatusPacket{Status::PLAYER_SPAWN});
-        sendPacket(protocol::CreativeContentPacket{});
+        sentRadius_ = radius;
     }
 
     void Session::handleLogin() {
@@ -144,8 +153,6 @@ namespace gc::server {
         sendPacket(protocol::ResourcePacksInfoPacket{});
         state_ = State::RESOURCE_PACKS;
     }
-
-
 
     void Session::handleResourcePackResponse(protocol::BinaryReader& reader) {
         using Status = protocol::ResourcePackClientResponsePacket::Status;
@@ -165,8 +172,6 @@ namespace gc::server {
         }
     }
 
-
-
     void Session::tick() {
         std::vector<std::vector<std::byte> > batches;
         {
@@ -174,8 +179,8 @@ namespace gc::server {
             batches.swap(incoming_);
         }
 
-        for (const auto &batch: batches) {
+        for (const auto& batch : batches) {
             handleBatch(batch);
         }
     }
-} // namespace server
+}  // namespace gc::server

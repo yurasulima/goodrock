@@ -1,7 +1,7 @@
 Checks: '-*,readability-identifier-naming'
 HeaderFilterRegex: '(include|src)[/\\]'
 CheckOptions:
-  # простори імен: goodcore::net
+  # простори імен: gc::net
   readability-identifier-naming.NamespaceCase: lower_case
 
   # типи: BinaryWriter, Vec3, Uuid, T

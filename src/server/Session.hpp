@@ -1,13 +1,14 @@
 #pragma once
 
+#include <atomic>
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <mutex>
 #include <span>
 #include <vector>
 
 #include "protocol/BinaryStream.hpp"
-#include "protocol/PacketId.hpp"
 #include "protocol/packets/Packet.hpp"
 
 namespace gc::server {
@@ -18,13 +19,18 @@ namespace gc::server {
         void tick();                              // ігровий потік
         using Sender = std::function<void(const std::vector<std::byte>&)>;
         void setSender(Sender sender);
+        void close() {
+            closed_ = true;
+        }
+        bool isClosed() const {
+            return closed_;
+        }
+
+    private:
         void send(const std::vector<std::byte>& data);
         void handleBatch(std::span<const std::byte> batch);
-        void sendPacket(const  protocol::Packet& packet);
-        void sendPacket(protocol::PacketId id, std::span<const std::uint8_t> body);
-        void close() { closed_ = true; }
-        bool isClosed() const { return closed_; }
-    private:
+        void sendPacket(const protocol::OutboundPacket& packet);
+        void sendChunks(std::int32_t radius);
 
         enum class State {
             LOGIN,
@@ -37,6 +43,7 @@ namespace gc::server {
         void handleChunkRadiusRequest(protocol::BinaryReader& reader);
         void handleLogin();
         void handleResourcePackResponse(protocol::BinaryReader& packet);
+        std::int32_t sentRadius_ = 0;  // тільки ігровий потік
         std::atomic<bool> closed_{false};
         Sender sender_;
         std::mutex mutex_;

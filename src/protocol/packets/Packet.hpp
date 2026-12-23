@@ -2,18 +2,20 @@
 #include "protocol/BinaryStream.hpp"
 #include "protocol/PacketId.hpp"
 
-
 namespace gc::protocol {
-    class Packet {
+    // сервер -> клієнт
+    class OutboundPacket {
     public:
-        virtual ~Packet() = default;
-
+        virtual ~OutboundPacket() = default;
         virtual PacketId id() const = 0;
-
-        virtual void write(BinaryWriter &writer) const = 0;
-        // перевизначають лише вхідні пакети
-        virtual void read(BinaryReader& /*reader*/) {
-            throw std::logic_error("read() не реалізовано");
-        }
+        virtual void write(BinaryWriter& writer) const = 0;
     };
-}
+
+    // клієнт -> сервер
+    class InboundPacket {
+    public:
+        virtual ~InboundPacket() = default;
+        virtual PacketId id() const = 0;
+        virtual void read(BinaryReader& reader) = 0;
+    };
+}  // namespace gc::protocol

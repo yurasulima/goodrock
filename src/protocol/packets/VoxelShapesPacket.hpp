@@ -4,9 +4,11 @@
 
 namespace gc::protocol {
 
-    class VoxelShapesPacket final : public Packet {
+    class VoxelShapesPacket final : public OutboundPacket {
     public:
-        PacketId id() const override { return PacketId::VOXEL_SHAPES; }
+        PacketId id() const override {
+            return PacketId::VOXEL_SHAPES;
+        }
         void write(BinaryWriter& writer) const override;
     };
 

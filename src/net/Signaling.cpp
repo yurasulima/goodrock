@@ -6,8 +6,10 @@
 #include <cctype>
 #include <charconv>
 #include <format>
+#include <memory>
 #include <optional>
 #include <string_view>
+#include <system_error>
 #include <thread>
 #include <utility>
 
@@ -15,15 +17,15 @@ namespace gc::net {
     namespace {
 
         constexpr std::size_t MAX_REQUEST = 64 * 1024;
-        constexpr std::string_view STATUS =
-            R"({"name":"goodcore","protocol":2225,"version":"1.26.60",)"
-            R"("level":"world","players":0,"maxPlayers":10,"gameType":0})";
+        constexpr std::size_t MAX_CLIENTS = 64;
+        constexpr std::chrono::seconds READ_TIMEOUT{5};  // на весь запит
+        constexpr std::string_view STATUS = R"({"name":"goodcore","protocol":2225,"version":"1.26.60",)"
+                                            R"("level":"world","players":0,"maxPlayers":10,"gameType":0})";
 
         // 0, якщо заголовка немає; nullopt, якщо значення зіпсоване
         std::optional<std::size_t> contentLength(std::string headers) {
-            std::ranges::transform(headers, headers.begin(), [](unsigned char c) {
-                return static_cast<char>(std::tolower(c));
-            });
+            std::ranges::transform(headers, headers.begin(),
+                                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
             constexpr std::string_view NAME = "\r\ncontent-length:";
             auto pos = headers.find(NAME);
             if (pos == std::string::npos) {
@@ -34,27 +36,47 @@ namespace gc::net {
                 return std::nullopt;
             }
             std::size_t length = 0;
-            const auto result =
-                std::from_chars(headers.data() + pos, headers.data() + headers.size(), length);
+            const auto result = std::from_chars(headers.data() + pos, headers.data() + headers.size(), length);
             if (result.ec != std::errc{}) {
                 return std::nullopt;
             }
             return length;
         }
 
+        // виконує одну async-операцію до дедлайну; false при помилці чи таймауті
+        template <typename Start>
+        bool await(asio::io_context& io, asio::ip::tcp::socket& socket, std::chrono::steady_clock::time_point deadline,
+                   Start start) {
+            asio::error_code result = asio::error::would_block;
+            start([&result](const asio::error_code& ec, auto...) { result = ec; });
+            io.restart();
+            io.run_until(deadline);
+            if (!io.stopped()) {
+                asio::error_code ignored;
+                socket.close(ignored);
+                io.run();  // дочекатися скасованого handler
+                return false;
+            }
+            return !result;
+        }
+
         void reply(asio::ip::tcp::socket& socket, std::string_view type, std::string_view body) {
             const auto response = std::format(
-                "HTTP/1.1 200 OK\r\nContent-Type: {}\r\n"
-                "Content-Length: {}\r\nConnection: close\r\n\r\n{}",
-                type, body.size(), body);
+                    "HTTP/1.1 200 OK\r\nContent-Type: {}\r\n"
+                    "Content-Length: {}\r\nConnection: close\r\n\r\n{}",
+                    type, body.size(), body);
             asio::error_code ec;
             asio::write(socket, asio::buffer(response), ec);
         }
 
     }  // namespace
 
-    Signaling::Signaling(server::Server& server, const std::string& keyPath)
-        : server_{server}, identity_{keyPath} {}
+    Signaling::Signaling(server::Server& server, const std::string& keyPath) : server_{server}, identity_{keyPath} {}
+
+    Signaling::~Signaling() {
+        std::unique_lock lock{mutex_};
+        finished_.wait(lock, [this] { return activeClients_ == 0; });
+    }
 
     void Signaling::run(std::uint16_t port) {
         using asio::ip::tcp;
@@ -63,30 +85,66 @@ namespace gc::net {
         tcp::acceptor acceptor{io, {tcp::v4(), port}};
         spdlog::info("goodcore: TCP {}", port);
 
+        const auto release = [this] {
+            std::lock_guard lock{mutex_};
+            --activeClients_;
+            finished_.notify_all();  // під замком: деструктор не випередить
+        };
+
         for (;;) {
-            std::thread{[this](tcp::socket socket) { handle(std::move(socket)); },
-                        acceptor.accept()}
-                .detach();
+            auto client = std::make_unique<Client>();
+            asio::error_code ec;
+            acceptor.accept(client->socket, ec);
+            if (ec) {
+                spdlog::warn("accept: {}", ec.message());
+                std::this_thread::sleep_for(std::chrono::milliseconds{100});
+                continue;
+            }
+            {
+                std::lock_guard lock{mutex_};
+                if (activeClients_ >= MAX_CLIENTS) {
+                    continue;  // сокет закриється сам
+                }
+                ++activeClients_;
+            }
+            try {
+                std::thread{[this, release](std::unique_ptr<Client> owned) {
+                                handle(*owned);
+                                owned.reset();
+                                release();
+                            },
+                            std::move(client)}
+                        .detach();
+            } catch (const std::system_error& e) {
+                release();
+                spdlog::error("не вдалося створити потік: {}", e.what());
+            }
         }
     }
 
-    void Signaling::handle(asio::ip::tcp::socket socket) {
+    void Signaling::handle(Client& client) {
+        auto& [io, socket] = client;
+        const auto deadline = std::chrono::steady_clock::now() + READ_TIMEOUT;
         try {
             asio::error_code ec;
 
             // TLS починається з 0x16: закриваємо, клієнт перейде на HTTP
             char first{};
-            socket.receive(asio::buffer(&first, 1), asio::socket_base::message_peek, ec);
-            if (ec || first == 0x16) {
+            if (!await(io, socket, deadline,
+                       [&](auto handler) {
+                           socket.async_receive(asio::buffer(&first, 1), asio::socket_base::message_peek, handler);
+                       }) ||
+                first == 0x16) {
                 return;
             }
 
             std::string data;
-            const auto headerLength = asio::read_until(
-                socket, asio::dynamic_buffer(data, MAX_REQUEST), "\r\n\r\n", ec);
-            if (ec) {
+            if (!await(io, socket, deadline, [&](auto handler) {
+                    asio::async_read_until(socket, asio::dynamic_buffer(data, MAX_REQUEST), "\r\n\r\n", handler);
+                })) {
                 return;
             }
+            const auto headerLength = data.find("\r\n\r\n") + 4;
             spdlog::info("запит: {}", data.substr(0, data.find('\r')));
 
             if (data.starts_with("GET /v1/join")) {
@@ -103,11 +161,10 @@ namespace gc::net {
             }
 
             const auto total = headerLength + *length;
-            if (data.size() < total) {
-                asio::read(socket, asio::dynamic_buffer(data, MAX_REQUEST),
-                           asio::transfer_exactly(total - data.size()), ec);
-            }
-            if (ec) {
+            if (data.size() < total && !await(io, socket, deadline, [&](auto handler) {
+                    asio::async_read(socket, asio::dynamic_buffer(data, MAX_REQUEST),
+                                     asio::transfer_exactly(total - data.size()), handler);
+                })) {
                 return;
             }
 

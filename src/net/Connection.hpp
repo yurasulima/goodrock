@@ -2,10 +2,9 @@
 
 #include <memory>
 #include <mutex>
+#include <rtc/rtc.hpp>
 #include <string>
 #include <vector>
-
-#include <rtc/rtc.hpp>
 
 #include "server/Session.hpp"
 
@@ -20,8 +19,12 @@ namespace gc::net {
         // Приймає SDP offer клієнта, повертає SDP answer
         std::string answer(const std::string& offer);
 
-        std::shared_ptr<server::Session> session() const { return session_; }
-        bool isClosed() const { return session_->isClosed(); }
+        std::shared_ptr<server::Session> session() const {
+            return session_;
+        }
+        bool isClosed() const {
+            return session_->isClosed();
+        }
 
     private:
         void addChannel(std::shared_ptr<rtc::DataChannel> channel);

@@ -2,7 +2,6 @@
 
 #include <spdlog/spdlog.h>
 
-#include <array>
 #include <chrono>
 #include <cstddef>
 #include <future>
@@ -10,10 +9,12 @@
 #include <utility>
 #include <variant>
 
+#include "protocol/BatchCodec.hpp"
+#include "protocol/Constants.hpp"
+#include "protocol/packets/NetworkSettingsPacket.hpp"
+
 namespace gc::net {
     namespace {
-
-        constexpr std::size_t MAX_BATCH = 4 * 1024 * 1024;
 
         std::string removeIdentity(std::string sdp) {
             if (const auto pos = sdp.find("a=identity:"); pos != std::string::npos) {
@@ -23,23 +24,11 @@ namespace gc::net {
             return sdp;
         }
 
-        // довжина, потім id пакета 193 (c1 01)
-        bool isNetworkSettingsRequest(const rtc::binary& batch) {
-            return batch.size() >= 3 && batch[1] == std::byte{0xc1} && batch[2] == std::byte{0x01};
-        }
-
         void sendNetworkSettings(rtc::DataChannel& channel) {
-            constexpr std::array<unsigned char, 14> RAW{
-                0x00,                     // fragment header
-                0x0c,                     // довжина пакета
-                0x8f, 0x01,               // NetworkSettings
-                0x00, 0x01,               // поріг стиснення 256
-                0x00, 0x00,               // deflate
-                0x00,                     // client throttle вимкнено
-                0x00,                     // поріг throttle
-                0x00, 0x00, 0x00, 0x00};  // throttle scalar
-            const auto* begin = reinterpret_cast<const std::byte*>(RAW.data());
-            channel.send(rtc::binary(begin, begin + RAW.size()));
+            const protocol::NetworkSettingsPacket packet;
+            protocol::BinaryWriter writer;
+            packet.write(writer);
+            channel.send(protocol::encodeInitial(std::to_underlying(packet.id()), writer.data()));
         }
 
     }  // namespace
@@ -99,7 +88,7 @@ namespace gc::net {
 
             // перший байт: скільки фрагментів ще буде
             buffer.insert(buffer.end(), data->begin() + 1, data->end());
-            if (buffer.size() > MAX_BATCH) {
+            if (buffer.size() > protocol::MAX_BATCH) {
                 buffer.clear();
                 return;
             }
@@ -109,7 +98,7 @@ namespace gc::net {
 
             if (compressed) {
                 session->push(std::move(buffer));
-            } else if (isNetworkSettingsRequest(buffer)) {
+            } else if (protocol::isNetworkSettingsRequest(buffer)) {
                 if (const auto ch = weak.lock()) {
                     sendNetworkSettings(*ch);
                     compressed = true;

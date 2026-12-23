@@ -11,7 +11,9 @@ namespace gc::world {
     public:
         static constexpr int SIZE = 16;
 
-        explicit Chunk(std::int32_t fillBlock) { blocks_.fill(fillBlock); }
+        explicit Chunk(std::int32_t fillBlock) {
+            blocks_.fill(fillBlock);
+        }
 
         void setBlock(int x, int y, int z, std::int32_t block) {
             blocks_.at(index(x, y, z)) = block;
@@ -20,7 +22,9 @@ namespace gc::world {
         std::vector<std::uint8_t> serialize() const;
 
     private:
-        static int index(int x, int y, int z) { return (x * SIZE + z) * SIZE + y; }
+        static int index(int x, int y, int z) {
+            return (x * SIZE + z) * SIZE + y;
+        }
 
         std::array<std::int32_t, SIZE * SIZE * SIZE> blocks_{};
     };

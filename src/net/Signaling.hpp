@@ -1,12 +1,13 @@
 #pragma once
 
+#include <asio.hpp>
+#include <condition_variable>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <mutex>
 #include <string>
 #include <vector>
-
-#include <asio.hpp>
 
 #include "Connection.hpp"
 #include "identity.hpp"
@@ -19,16 +20,27 @@ namespace gc::net {
     public:
         Signaling(server::Server& server, const std::string& keyPath);
 
+        // чекає, поки завершаться потоки клієнтів
+        ~Signaling();
+
         // блокує потік і приймає з'єднання
         void run(std::uint16_t port);
 
     private:
-        void handle(asio::ip::tcp::socket socket);
+        // свій io_context на клієнта, щоб обмежувати читання за часом
+        struct Client {
+            asio::io_context io;
+            asio::ip::tcp::socket socket{io};
+        };
+
+        void handle(Client& client);
         void join(asio::ip::tcp::socket& socket, const std::string& offer);
 
         server::Server& server_;
         const ServerIdentity identity_;
         std::mutex mutex_;
+        std::condition_variable finished_;
+        std::size_t activeClients_ = 0;  // під mutex_
         std::vector<std::shared_ptr<Connection>> connections_;
     };
 

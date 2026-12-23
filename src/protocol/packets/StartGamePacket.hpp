@@ -4,9 +4,11 @@
 
 namespace gc::protocol {
 
-    class StartGamePacket final : public Packet {
+    class StartGamePacket final : public OutboundPacket {
     public:
-        PacketId id() const override { return PacketId::START_GAME; }
+        PacketId id() const override {
+            return PacketId::START_GAME;
+        }
         void write(BinaryWriter& w) const override;
     };
 

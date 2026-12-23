@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <span>
 #include <vector>
@@ -8,5 +9,12 @@
 namespace gc::protocol {
 
     std::optional<std::vector<std::byte>> decompress(std::span<const std::byte> batch);
+
+    // батч після NetworkSettings: з байтом способу стиснення
     std::vector<std::byte> encode(std::uint32_t id, std::span<const std::uint8_t> body);
+    // батч до NetworkSettings: без нього
+    std::vector<std::byte> encodeInitial(std::uint32_t id, std::span<const std::uint8_t> body);
+
+    bool isNetworkSettingsRequest(std::span<const std::byte> batch);
+
 }  // namespace gc::protocol

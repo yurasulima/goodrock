@@ -4,6 +4,7 @@
 #include <stdexcept>
 
 #include "protocol/BinaryStream.hpp"
+#include "protocol/Constants.hpp"
 
 namespace gc::world {
 
@@ -23,7 +24,7 @@ namespace gc::world {
         }
 
         protocol::BinaryWriter writer;
-        for (int y = -4; y < 0; ++y) {  // порожні sub-chunk під нами
+        for (int y = -protocol::EMPTY_SUB_CHUNKS_BELOW; y < 0; ++y) {  // порожні sub-chunk під нами
             writer.u8(9);
             writer.u8(0);
             writer.u8(static_cast<std::uint8_t>(y));

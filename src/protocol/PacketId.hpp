@@ -16,12 +16,13 @@ namespace gc::protocol {
         CHUNK_RADIUS_UPDATED = 70,
         SET_LOCAL_PLAYER_AS_INITIALIZED = 113,
         NETWORK_CHUNK_PUBLISHER_UPDATE = 121,
+        NETWORK_SETTINGS = 143,
         PLAYER_AUTH_INPUT = 144,
         CREATIVE_CONTENT = 145,
         ITEM_REGISTRY = 162,
+        REQUEST_NETWORK_SETTINGS = 193,
         JIGSAW_STRUCTURE_DATA = 313,
         VOXEL_SHAPES = 337,
     };
-
 
 }  // namespace gc::protocol

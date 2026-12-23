@@ -4,9 +4,11 @@
 
 namespace gc::protocol {
 
-    class ResourcePackStackPacket final : public Packet {
+    class ResourcePackStackPacket final : public OutboundPacket {
     public:
-        PacketId id() const override { return PacketId::RESOURCE_PACK_STACK; }
+        PacketId id() const override {
+            return PacketId::RESOURCE_PACK_STACK;
+        }
         void write(BinaryWriter& writer) const override;
     };
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <memory>
 #include <mutex>
 #include <stop_token>
 #include <thread>
@@ -12,7 +13,6 @@ namespace gc::server {
 
     class Server {
     public:
-
         void addSession(std::shared_ptr<Session> session);
         void start();
         void stop();
@@ -25,8 +25,8 @@ namespace gc::server {
 
         std::mutex mutex_;
         std::vector<std::shared_ptr<Session>> sessions_;
-        std::jthread thread_;  // останнім, щоб знищувався першим? хз шо клауд має на увазі
-
+        // останнім: знищується першим і чекає потік, поки mutex_ і sessions_ ще живі
+        std::jthread thread_;
     };
 
 }  // namespace gc::server

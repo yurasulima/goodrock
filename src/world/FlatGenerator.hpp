@@ -5,7 +5,7 @@
 
 namespace gc::world {
 
-    // Дані одного чанка: камінь на висоті 0..15
-    std::vector<std::uint8_t> flatChunkPayload();
+    // Дані одного чанка (y 0..15): камінь, 3 шари землі, трава. Генерується один раз.
+    const std::vector<std::uint8_t>& flatChunkPayload();
 
 }  // namespace gc::world
