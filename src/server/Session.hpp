@@ -8,6 +8,7 @@
 #include <span>
 #include <vector>
 
+#include "ChunkCache.hpp"
 #include "protocol/BatchCodec.hpp"
 #include "protocol/BinaryStream.hpp"
 #include "protocol/packets/Packet.hpp"
@@ -23,7 +24,7 @@ namespace gc::server {
     class Session {
     public:
         void push(std::vector<std::byte> batch);  // мережевий потік
-        void tick();                              // ігровий потік
+        void tick(ChunkCache& cache);             // ігровий потік
         using Sender = std::function<void(const std::vector<std::byte>&)>;
         void setSender(Sender sender);
         void close() {
@@ -32,7 +33,10 @@ namespace gc::server {
         bool isClosed() const {
             return closed_;
         }
-
+        bool hasOutgoing() const {
+            return !outgoing_.empty() || !queued_.empty();
+        }
+        void flush();
     private:
         void send(const std::vector<std::byte>& data);
         void handlePacket(const RawPacket& packet);  // замість handleBatch
@@ -55,6 +59,13 @@ namespace gc::server {
         Sender sender_;
         protocol::PacketBatch outgoing_; // тільки ігровий потік
         std::mutex mutex_;
+        // батч перед кешованими чанками та самі чанки
+        struct Queued {
+            protocol::PacketBatch before;
+            const Messages* cached;
+        };
+        std::vector<Queued> queued_;
+        ChunkCache* cache_ = nullptr;
         std::vector<RawPacket> incoming_;  // під mutex_
     };
 

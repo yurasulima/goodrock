@@ -57,6 +57,22 @@ namespace gc::server {
         sender_ = std::move(sender);
     }
 
+    void Session::flush() {
+        for (auto& queued : queued_) {
+            for (const auto& message : queued.before.take()) {
+                send(message);
+            }
+            for (const auto& message : *queued.cached) {
+                send(message);
+            }
+        }
+        queued_.clear();
+
+        for (const auto& message : outgoing_.take()) {
+            send(message);
+        }
+    }
+
     void Session::send(const std::vector<std::byte>& data) {
         ZoneScoped;
         Sender sender;
@@ -154,12 +170,16 @@ namespace gc::server {
                 protocol::SPAWN_X, protocol::PLAYER_SPAWN_Y, protocol::SPAWN_Z,
                 static_cast<std::uint32_t>(radius * world::Chunk::SIZE)});
 
-        const auto& payload = world::flatChunkPayload();
-        for (int x = -radius; x <= radius; ++x) {
-            for (int z = -radius; z <= radius; ++z) {
-                const bool alreadySent = sentRadius_ > 0 && std::abs(x) <= sentRadius_ && std::abs(z) <= sentRadius_;
-                if (!alreadySent) {
-                    sendPacket(protocol::LevelChunkPacket{x, z, payload});
+        if (sentRadius_ == 0) {
+            // перший вхід: беремо готові стиснуті байти
+            queued_.push_back({std::exchange(outgoing_, {}), &cache_->get(radius)});
+        } else {
+            const auto& payload = world::flatChunkPayload();
+            for (int x = -radius; x <= radius; ++x) {
+                for (int z = -radius; z <= radius; ++z) {
+                    if (std::abs(x) > sentRadius_ || std::abs(z) > sentRadius_) {
+                        sendPacket(protocol::LevelChunkPacket{x, z, payload});
+                    }
                 }
             }
         }
@@ -191,7 +211,9 @@ namespace gc::server {
         }
     }
 
-    void Session::tick() {
+    void Session::tick(ChunkCache& cache) {
+        cache_ = &cache;
+
         std::vector<RawPacket> packets;
         {
             std::lock_guard lock{mutex_};
@@ -202,8 +224,5 @@ namespace gc::server {
             handlePacket(packet);
         }
 
-        for (const auto& message : outgoing_.take()) {
-            send(message);
-        }
     }
 }  // namespace gc::server

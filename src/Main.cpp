@@ -1,7 +1,7 @@
 #include <spdlog/spdlog.h>
 
 #include <exception>
-
+#include <atomic>
 #include "net/Signaling.hpp"
 #include "server/Server.hpp"
 

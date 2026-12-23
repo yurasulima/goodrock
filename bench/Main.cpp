@@ -4,7 +4,7 @@
 #include <chrono>
 #include <utility>
 #include <vector>
-
+#include <atomic>
 #include "protocol/BatchCodec.hpp"
 #include "protocol/BinaryStream.hpp"
 #include "server/Server.hpp"
@@ -22,10 +22,10 @@ static std::vector<std::byte> batch(PacketId id, const protocol::BinaryWriter& b
 int main() {
     spdlog::set_level(spdlog::level::warn);
 
-    constexpr int PLAYERS = 100;
+    constexpr int PLAYERS = 10000;
     server::Server server;  // start() не викликаємо: тікаємо самі
     std::vector<std::shared_ptr<server::Session>> sessions;
-    std::size_t bytes = 0;
+    std::atomic<std::size_t> bytes = 0;
 
     protocol::BinaryWriter packs, radius;
     packs.varuint(3);  // COMPLETED
@@ -50,7 +50,7 @@ int main() {
     };
 
     const double join = measure();
-    spdlog::warn("вхід {} гравців: {:.3f} мс, {} КБ", PLAYERS, join, bytes / 1024);
+    spdlog::warn("вхід {} гравців: {:.3f} мс, {} КБ", PLAYERS, join, bytes.load() / 1024);
 
     std::vector<double> times;
     for (int t = 0; t < 1000; ++t) {

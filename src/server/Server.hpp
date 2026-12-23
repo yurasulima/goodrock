@@ -6,6 +6,8 @@
 #include <stop_token>
 #include <thread>
 #include <vector>
+#include <taskflow/taskflow.hpp>
+#include <taskflow/algorithm/for_each.hpp>
 
 #include "Session.hpp"
 #include "TickStats.hpp"
@@ -20,6 +22,7 @@ namespace gc::server {
         void tick();
 
     private:
+
         void run(std::stop_token token);
 
         std::uint64_t tickCount_ = 0;
@@ -28,6 +31,8 @@ namespace gc::server {
         std::vector<std::shared_ptr<Session>> sessions_;
         // останнім: знищується першим і чекає потік, поки mutex_ і sessions_ ще живі
         TickStats tickStats_;
+        tf::Executor executor_;
+        ChunkCache chunkCache_;
         std::jthread thread_;
     };
 

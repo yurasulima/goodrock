@@ -45,10 +45,24 @@ namespace gc::server {
             spdlog::info("прибрано сесій: {}, лишилось: {}", removed, sessions_.size());
         }
         for (const auto& session : sessions_) {
-            session->tick();
+            session->tick(chunkCache_);
+        }
+
+        std::vector<Session*> pending;
+        for (const auto& session : sessions_) {
+            if (session->hasOutgoing()) {
+                pending.push_back(session.get());
+            }
+        }
+
+        if (!pending.empty()) {
+            tf::Taskflow flow;
+            flow.for_each(pending.begin(), pending.end(), [](Session* session) { session->flush(); });
+            executor_.run(flow).wait();
         }
 
         tickStats_.add(std::chrono::steady_clock::now() - start);
+
         FrameMark;
     }
 }  // namespace gc::server

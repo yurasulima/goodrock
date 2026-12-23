@@ -4,7 +4,8 @@ set_warnings("all", "extra")
 add_rules("mode.debug", "mode.release")
 add_rules("plugin.compile_commands.autoupdate", {outputdir = "build"})
 
-add_requires("tracy", "asio", "libdatachannel", "openssl3", "libdeflate", "spdlog")
+add_requires("taskflow", "asio", "libdatachannel", "openssl3", "libdeflate", "spdlog")
+add_requires("tracy", {configs = {on_demand = true}})
 add_requires("catch2 3.x")
 
 if is_plat("windows") then
@@ -27,7 +28,7 @@ target("goodcore")
     set_kind("static")
     add_files("src/**.cpp|Main.cpp")
     add_includedirs("src", {public = true})
-    add_packages("tracy", "asio", "libdatachannel", "openssl3", "libdeflate", "spdlog", {public = true})
+    add_packages("taskflow", "tracy", "asio", "libdatachannel", "openssl3", "libdeflate", "spdlog", {public = true})
 
 
 target("server")

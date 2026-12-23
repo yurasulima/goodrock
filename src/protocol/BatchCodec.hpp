@@ -17,7 +17,9 @@ namespace gc::protocol {
         void add(std::uint32_t id, std::span<const std::uint8_t> body);
 
         std::vector<std::vector<std::byte>> take();
-
+        bool empty() const {
+            return packets_.data().empty();
+        }
     private:
         BinaryWriter packets_;
     };
