@@ -2,6 +2,7 @@
 
 #include <string_view>
 
+#include "Chunk.hpp"
 #include "protocol/BinaryStream.hpp"
 
 namespace gc::world {
@@ -32,24 +33,21 @@ std::int32_t blockHash(std::string_view name) {
 }  // namespace
 
 // Sub-chunk -4..-1 порожні, sub-chunk 0 (y 0..15) суцільний камінь
-std::vector<std::uint8_t> flatChunkPayload() {
-    BinaryWriter w;
-    for (int y = -4; y < 0; ++y) {
-        w.u8(9);  // version
-        w.u8(0);  // no block storages
-        w.u8(static_cast<std::uint8_t>(y));
-    }
-    w.u8(9);
-    w.u8(1);  // one storage
-    w.u8(0);  // y index
-    w.u8(1);  // 0 bits per block, runtime palette
-    w.varint(blockHash("minecraft:stone"));
+    std::vector<std::uint8_t> flatChunkPayload() {
+    const auto stone = blockHash("minecraft:stone");
+    const auto dirt = blockHash("minecraft:dirt");
+    const auto grass = blockHash("minecraft:grass_block");
 
-    w.u8(1);      // biomes, first section: single value
-    w.varint(1);  // plains
-    for (int i = 1; i < 24; ++i) w.u8(0xff);  // same as previous
-    w.u8(0);  // border blocks
-    return w.data();
+    Chunk chunk{stone};
+    for (int x = 0; x < Chunk::SIZE; ++x) {
+        for (int z = 0; z < Chunk::SIZE; ++z) {
+            for (int y = 12; y < 15; ++y) {
+                chunk.setBlock(x, y, z, dirt);
+            }
+            chunk.setBlock(x, 15, z, grass);
+        }
+    }
+    return chunk.serialize();
 }
 
 }  // namespace gc::world

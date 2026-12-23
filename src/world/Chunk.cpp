@@ -1,0 +1,51 @@
+#include "Chunk.hpp"
+
+#include <algorithm>
+#include <stdexcept>
+
+#include "protocol/BinaryStream.hpp"
+
+namespace gc::world {
+
+    std::vector<std::uint8_t> Chunk::serialize() const {
+        // палітра: кожен різний блок один раз
+        std::vector<std::int32_t> palette;
+        std::vector<std::uint8_t> indices;
+        for (const auto block : blocks_) {
+            auto it = std::ranges::find(palette, block);
+            if (it == palette.end()) {
+                it = palette.insert(palette.end(), block);
+            }
+            indices.push_back(static_cast<std::uint8_t>(it - palette.begin()));
+        }
+        if (palette.size() > 256) {
+            throw std::length_error("забагато різних блоків");
+        }
+
+        protocol::BinaryWriter writer;
+        for (int y = -4; y < 0; ++y) {  // порожні sub-chunk під нами
+            writer.u8(9);
+            writer.u8(0);
+            writer.u8(static_cast<std::uint8_t>(y));
+        }
+
+        writer.u8(9);             // версія
+        writer.u8(1);             // одне сховище
+        writer.u8(0);             // номер sub-chunk
+        writer.u8((8 << 1) | 1);  // 8 біт на блок
+        writer.bytes(indices);
+        writer.varint(static_cast<std::int64_t>(palette.size()));
+        for (const auto block : palette) {
+            writer.varint(block);
+        }
+
+        writer.u8(1);      // біом: одне значення
+        writer.varint(1);  // plains
+        for (int i = 1; i < 24; ++i) {
+            writer.u8(0xff);  // як попередній
+        }
+        writer.u8(0);  // border blocks
+        return writer.data();
+    }
+
+}  // namespace gc::world
