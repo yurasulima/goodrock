@@ -11,5 +11,9 @@ namespace gc::protocol {
         virtual PacketId id() const = 0;
 
         virtual void write(BinaryWriter &writer) const = 0;
+        // перевизначають лише вхідні пакети
+        virtual void read(BinaryReader& /*reader*/) {
+            throw std::logic_error("read() не реалізовано");
+        }
     };
 }

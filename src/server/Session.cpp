@@ -14,6 +14,8 @@
 #include "protocol/packets/LevelChunkPacket.hpp"
 #include "protocol/packets/NetworkChunkPublisherUpdatePacket.hpp"
 #include "protocol/packets/PlayStatusPacket.hpp"
+#include "protocol/packets/RequestChunkRadiusPacket.hpp"
+#include "protocol/packets/ResourcePackClientResponsePacket.hpp"
 #include "protocol/packets/StartGamePacket.hpp"
 #include "protocol/packets/VoxelShapesPacket.hpp"
 #include "world/FlatGenerator.hpp"
@@ -79,7 +81,7 @@ namespace gc::server {
                         break;
                     case REQUEST_CHUNK_RADIUS:
                         if (state_ == State::SPAWNING) {
-                            handleChunkRadiusRequest();
+                            handleChunkRadiusRequest(packet);
                         }
                         break;
                     case SET_LOCAL_PLAYER_AS_INITIALIZED:
@@ -108,6 +110,34 @@ namespace gc::server {
         send(protocol::encode(std::to_underlying(id), body));
     }
 
+    void Session::handleChunkRadiusRequest(protocol::BinaryReader& reader) {
+        protocol::RequestChunkRadiusPacket request;
+        request.read(reader);
+        spdlog::info("клієнт просить радіус {}", request.radius());
+
+        // більше за CHUNK_RADIUS сервер поки не дає
+        const auto radius = std::clamp(request.radius(), 1, protocol::CHUNK_RADIUS);
+        sendPacket(protocol::ChunkRadiusUpdatedPacket{radius});
+
+        if (state_ == State::IN_GAME) {
+            return;  // чанки вже надіслані
+        }
+
+        sendPacket(protocol::NetworkChunkPublisherUpdatePacket{
+            8, 18, 8, static_cast<std::uint32_t>(radius * 16)});
+
+        const auto payload = world::flatChunkPayload();
+        for (int x = -radius; x <= radius; ++x) {
+            for (int z = -radius; z <= radius; ++z) {
+                sendPacket(protocol::LevelChunkPacket{x, z, payload});
+            }
+        }
+
+        using Status = protocol::PlayStatusPacket::Status;
+        sendPacket(protocol::PlayStatusPacket{Status::PLAYER_SPAWN});
+        sendPacket(protocol::CreativeContentPacket{});
+    }
+
     void Session::handleLogin() {
         using Status = protocol::PlayStatusPacket::Status;
         sendPacket(protocol::PlayStatusPacket{Status::LOGIN_SUCCESS});
@@ -117,17 +147,16 @@ namespace gc::server {
 
 
 
-    void Session::handleResourcePackResponse(protocol::BinaryReader &packet) {
-        constexpr std::uint64_t SEND_PACKS = 2;
-        constexpr std::uint64_t COMPLETED = 3;
+    void Session::handleResourcePackResponse(protocol::BinaryReader& reader) {
+        using Status = protocol::ResourcePackClientResponsePacket::Status;
 
-        const auto response = packet.varuint();
-        spdlog::info("відповідь про ресурси: {}", response);
+        protocol::ResourcePackClientResponsePacket response;
+        response.read(reader);
+        spdlog::info("відповідь про ресурси: {}", std::to_underlying(response.status()));
 
-        if (response == SEND_PACKS) {
+        if (response.status() == Status::SEND_PACKS) {
             sendPacket(protocol::ResourcePackStackPacket{});
-        } else if (response == COMPLETED) {
-
+        } else if (response.status() == Status::COMPLETED) {
             sendPacket(protocol::JigsawStructureDataPacket{});
             sendPacket(protocol::VoxelShapesPacket{});
             sendPacket(protocol::StartGamePacket{});
@@ -136,23 +165,7 @@ namespace gc::server {
         }
     }
 
-    void Session::handleChunkRadiusRequest() {
-        using protocol::CHUNK_RADIUS;
 
-        sendPacket(protocol::ChunkRadiusUpdatedPacket{CHUNK_RADIUS});
-        sendPacket(protocol::NetworkChunkPublisherUpdatePacket{8, 18, 8, CHUNK_RADIUS * 16});
-
-        const auto payload = world::flatChunkPayload();
-        for (int x = -CHUNK_RADIUS; x <= CHUNK_RADIUS; ++x) {
-            for (int z = -CHUNK_RADIUS; z <= CHUNK_RADIUS; ++z) {
-                sendPacket(protocol::LevelChunkPacket{x, z, payload});
-            }
-        }
-
-        using Status = protocol::PlayStatusPacket::Status;
-        sendPacket(protocol::PlayStatusPacket{Status::PLAYER_SPAWN});
-        sendPacket(protocol::CreativeContentPacket{});
-    }
 
     void Session::tick() {
         std::vector<std::vector<std::byte> > batches;

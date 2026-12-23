@@ -34,10 +34,9 @@ namespace gc::server {
         };
 
         State state_ = State::LOGIN;  // чіпає тільки ігровий потік, замок не потрібен
-
+        void handleChunkRadiusRequest(protocol::BinaryReader& reader);
         void handleLogin();
         void handleResourcePackResponse(protocol::BinaryReader& packet);
-        void handleChunkRadiusRequest();
         std::atomic<bool> closed_{false};
         Sender sender_;
         std::mutex mutex_;
