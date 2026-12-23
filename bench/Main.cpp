@@ -59,6 +59,8 @@ int main() {
         }
         times.push_back(measure());
     }
+    const auto worst = std::ranges::max_element(times) - times.begin();
+    spdlog::warn("найгірший тік №{}", worst);
     std::ranges::sort(times);
     spdlog::warn("тік: p50={:.3f} p99={:.3f} max={:.3f} мс", times[500], times[990], times.back());
 }

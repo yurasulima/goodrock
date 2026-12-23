@@ -3,44 +3,39 @@
 #include <libdeflate.h>
 #include <algorithm>
 #include <memory>
+#include <stdexcept>
+#include <spdlog/spdlog.h>
+#include <tracy/Tracy.hpp>
 
 #include "BinaryStream.hpp"
 #include "Constants.hpp"
 
 namespace gc::protocol {
-    void PacketBatch::add(std::uint32_t id, std::span<const std::uint8_t> body) {
-        BinaryWriter packet;
-        packet.varuint(id);
-        packet.bytes(body);
-        packets_.varuint(packet.data().size());
-        packets_.bytes(packet.data());
-    }
-
-    std::vector<std::vector<std::byte>> PacketBatch::take() {
-        if (packets_.data().empty()) {
-            return {};  // у цьому тіку нічого не було
-        }
-
-        BinaryWriter batch;
-        batch.u8(0xff);  // без стиснення
-        batch.bytes(std::exchange(packets_, {}).data());
-        const auto bytes = std::as_bytes(std::span{batch.data()});
-
-        const auto count = (bytes.size() + MAX_SEGMENT - 1) / MAX_SEGMENT;
-        std::vector<std::vector<std::byte>> messages;
-        for (std::size_t i = 0; i < count; ++i) {
-            const auto offset = i * MAX_SEGMENT;
-            const auto part = bytes.subspan(offset, std::min(MAX_SEGMENT, bytes.size() - offset));
-
-            auto& message = messages.emplace_back();
-            message.push_back(static_cast<std::byte>(count - 1 - i));  // скільки ще буде
-            message.insert(message.end(), part.begin(), part.end());
-        }
-        return messages;
-    }
 
 
     namespace {
+
+        std::vector<std::byte> deflate(std::span<const std::uint8_t> data) {
+            ZoneScoped;
+            thread_local const std::unique_ptr<libdeflate_compressor, decltype(&libdeflate_free_compressor)>
+
+            compressor{libdeflate_alloc_compressor(1), &libdeflate_free_compressor};
+
+            if (!compressor) {
+                throw std::runtime_error("не вдалося створити компресор");
+            }
+
+            std::vector<std::byte> out(1 + libdeflate_deflate_compress_bound(compressor.get(), data.size()));
+            out[0] = std::byte{0x00};
+            const auto size = libdeflate_deflate_compress(compressor.get(), data.data(), data.size(), out.data() + 1, out.size() - 1);
+
+            if (size == 0) {
+                throw std::runtime_error("не вдалося стиснути батч");
+            }
+            out.resize(1 + size);
+            return out;
+        }
+
 
         std::vector<std::byte> frame(std::uint32_t id, std::span<const std::uint8_t> body, bool withCompressionByte) {
             BinaryWriter packet;
@@ -60,6 +55,46 @@ namespace gc::protocol {
         }
 
     }  // namespace
+
+
+    void PacketBatch::add(std::uint32_t id, std::span<const std::uint8_t> body) {
+        BinaryWriter packet;
+        packet.varuint(id);
+        packet.bytes(body);
+        packets_.varuint(packet.data().size());
+        packets_.bytes(packet.data());
+    }
+
+    std::vector<std::vector<std::byte>> PacketBatch::take() {
+        ZoneScoped;
+        if (packets_.data().empty()) {
+            return {};  // у цьому тіку нічого не було
+        }
+
+      const auto packets = std::exchange(packets_, {});
+        std::vector<std::byte> bytes;
+        if (packets.data().size() >= COMPRESSION_THRESHOLD) {
+            bytes = deflate(packets.data());
+        } else {
+            bytes.push_back(std::byte{0xff});  // без стиснення якщо пакет і так маленький
+            const auto raw = std::as_bytes(std::span{packets.data()});
+            bytes.insert(bytes.end(), raw.begin(), raw.end());
+        }
+
+        const auto count = (bytes.size() + MAX_SEGMENT - 1) / MAX_SEGMENT;
+        std::vector<std::vector<std::byte>> messages;
+        for (std::size_t i = 0; i < count; ++i) {
+            const auto offset = i * MAX_SEGMENT;
+            const auto part = std::span{bytes}.subspan(offset, std::min(MAX_SEGMENT, bytes.size() - offset));
+
+            auto& message = messages.emplace_back();
+            message.push_back(static_cast<std::byte>(count - 1 - i));  // скільки ще буде
+            message.insert(message.end(), part.begin(), part.end());
+        }
+        return messages;
+    }
+
+
 
     std::vector<std::byte> encode(std::uint32_t id, std::span<const std::uint8_t> body) {
         return frame(id, body, true);
