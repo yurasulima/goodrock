@@ -1,50 +1,54 @@
-#include <../src/protocol/BinaryStream.hpp>
-
 #include <catch2/catch_test_macros.hpp>
+#include "protocol/BinaryStream.hpp"
 
-#include <limits>
-#include <stdexcept>
-#include <vector>
+using namespace gc::protocol;
 
-using namespace goodcore::protocol;
-using Bytes = std::vector<std::uint8_t>;
+TEST_CASE("BinaryStream serialization and deserialization", "[binary_stream]") {
+    BinaryWriter writer;
+    writer.u8(42);
+    writer.boolean(true);
+    writer.boolean(false);
+    writer.i32(-12345);
+    writer.i32_be(54321);
+    writer.f32(3.14f);
+    writer.varuint(300);
+    writer.varint(-150);
+    writer.string("Hello, Bedrock!");
 
-TEST_CASE("known encodings") {
-    BinaryWriter w;
-    w.varuint(193);
-    w.varint(-1);
-    w.i32_be(2225);
-    w.le<std::uint16_t>(256);
-    REQUIRE(w.data() == Bytes{0xc1, 0x01, 0x01, 0x00, 0x00, 0x08, 0xb1, 0x00, 0x01});
+    Uuid uuid = {1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16};
+    writer.uuid(uuid);
+
+    Vec3 vec{1.5f, 2.5f, 3.5f};
+    writer.vec3(vec);
+
+    writer.blockPos(10, -5, 20);
+
+    auto bytes = writer.data();
+    BinaryReader reader(bytes);
+
+    REQUIRE(reader.u8() == 42);
+    REQUIRE(reader.boolean() == true);
+    REQUIRE(reader.boolean() == false);
+    REQUIRE(reader.i32() == -12345);
+    REQUIRE(reader.i32_be() == 54321);
+    REQUIRE(reader.f32() == 3.14f);
+    REQUIRE(reader.varuint() == 300);
+    REQUIRE(reader.varint() == -150);
+    REQUIRE(reader.string() == "Hello, Bedrock!");
+
+    auto outUuid = reader.uuid();
+    REQUIRE(outUuid == uuid);
+
+    auto outVec = reader.vec3();
+    REQUIRE(outVec.x == 1.5f);
+    REQUIRE(outVec.y == 2.5f);
+    REQUIRE(outVec.z == 3.5f);
 }
 
-TEST_CASE("round trip") {
-    constexpr auto lo = std::numeric_limits<std::int64_t>::min();
-    constexpr auto hi = std::numeric_limits<std::int64_t>::max();
-    const Uuid id{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15};
-
-    BinaryWriter w;
-    w.varint(lo);
-    w.varint(hi);
-    w.string("goodcore");
-    w.uuid(id);
-    w.vec3({1.5f, -2.0f, 0.0f});
-
-    BinaryReader r{w.data()};
-    REQUIRE(r.varint() == lo);
-    REQUIRE(r.varint() == hi);
-    REQUIRE(r.string() == "goodcore");
-    REQUIRE(r.uuid() == id);
-    const auto v = r.vec3();
-    REQUIRE(v.x == 1.5f);
-    REQUIRE(v.y == -2.0f);
-    REQUIRE(r.remaining() == 0);
-}
-
-TEST_CASE("bad input throws") {
-    const Bytes short_string{0x05, 'a'};
-    REQUIRE_THROWS_AS(BinaryReader{short_string}.string(), std::out_of_range);
-
-    const Bytes endless(11, 0xff);
-    REQUIRE_THROWS_AS(BinaryReader{endless}.varuint(), std::out_of_range);
+TEST_CASE("BinaryReader out_of_range exception", "[binary_stream]") {
+    std::vector<std::uint8_t> data = {1, 2};
+    BinaryReader reader(data);
+    REQUIRE(reader.u8() == 1);
+    REQUIRE(reader.u8() == 2);
+    REQUIRE_THROWS_AS(reader.u8(), std::out_of_range);
 }

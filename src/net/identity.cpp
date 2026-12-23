@@ -9,7 +9,7 @@
 #include <format>
 #include <stdexcept>
 
-namespace goodcore::net {
+namespace gc::net {
 namespace {
 
 void check(bool ok, const char* what) {
@@ -104,7 +104,7 @@ std::string ServerIdentity::sign(std::string_view input) const {
     return fixed48(ECDSA_SIG_get0_r(sig.get())) + fixed48(ECDSA_SIG_get0_s(sig.get()));
 }
 
-std::string ServerIdentity::sign_answer(std::string sdp) const {
+std::string ServerIdentity::signAnswer(std::string sdp) const {
     using namespace std::chrono;
     const auto now = duration_cast<seconds>(system_clock::now().time_since_epoch()).count();
     const auto header = base64url(R"({"alg":"ES384"})");
@@ -132,4 +132,4 @@ std::string ServerIdentity::sign_answer(std::string sdp) const {
     return sdp;
 }
 
-}  // namespace goodcore::net
+}  // namespace gc::net

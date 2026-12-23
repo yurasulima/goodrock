@@ -22,11 +22,23 @@ namespace gc::server {
         void handleBatch(std::span<const std::byte> batch);
         void sendPacket(const  protocol::Packet& packet);
         void sendPacket(protocol::PacketId id, std::span<const std::uint8_t> body);
+        void close() { closed_ = true; }
+        bool isClosed() const { return closed_; }
     private:
+
+        enum class State {
+            LOGIN,
+            RESOURCE_PACKS,
+            SPAWNING,
+            IN_GAME,
+        };
+
+        State state_ = State::LOGIN;  // чіпає тільки ігровий потік, замок не потрібен
+
         void handleLogin();
-        void handleResourcePackResponse(gc::protocol::BinaryReader& packet);
+        void handleResourcePackResponse(protocol::BinaryReader& packet);
         void handleChunkRadiusRequest();
-        void sendAll(const std::vector<gc::protocol::Packet>& packets);
+        std::atomic<bool> closed_{false};
         Sender sender_;
         std::mutex mutex_;
         std::vector<std::vector<std::byte>> incoming_;

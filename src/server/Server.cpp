@@ -36,6 +36,12 @@ namespace gc::server {
         }
 
         std::lock_guard lock{mutex_};
+        const auto removed = std::erase_if(sessions_, [](const auto &session) {
+            return session->isClosed();
+        });
+        if (removed > 0) {
+            spdlog::info("прибрано сесій: {}, лишилось: {}", removed, sessions_.size());
+        }
         for (const auto &session: sessions_) {
             session->tick();
         }

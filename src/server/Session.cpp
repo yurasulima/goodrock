@@ -48,7 +48,7 @@ namespace gc::server {
     }
 
     void Session::handleBatch(std::span<const std::byte> batch) {
-        const auto plain = gc::protocol::decompress(batch);
+        const auto plain = protocol::decompress(batch);
         if (!plain) {
             spdlog::warn("не вдалося розпакувати батч");
             return;
@@ -60,24 +60,33 @@ namespace gc::server {
         try {
             while (reader.remaining() > 0) {
                  protocol::BinaryReader packet{reader.bytes(reader.varuint())};
-                using enum gc::protocol::PacketId;
-                const auto id = static_cast<gc::protocol::PacketId>(packet.varuint() & 0x3ff);
+                using enum protocol::PacketId;
+                const auto id = static_cast<protocol::PacketId>(packet.varuint() & 0x3ff);
                 if (id != PLAYER_AUTH_INPUT) {
                     spdlog::info("пакет id={}, тіло {} байт", std::to_underlying(id), packet.remaining());
                 }
 
                 switch (id) {
                     case LOGIN:
-                        handleLogin();
+                        if (state_ == State::LOGIN) {
+                            handleLogin();
+                        }
                         break;
                     case RESOURCE_PACK_CLIENT_RESPONSE:
-                        handleResourcePackResponse(packet);
+                        if (state_ == State::RESOURCE_PACKS) {
+                            handleResourcePackResponse(packet);
+                        }
                         break;
                     case REQUEST_CHUNK_RADIUS:
-                        handleChunkRadiusRequest();
+                        if (state_ == State::SPAWNING) {
+                            handleChunkRadiusRequest();
+                        }
                         break;
                     case SET_LOCAL_PLAYER_AS_INITIALIZED:
-                        spdlog::info("гравець заспавнився!");
+                        if (state_ == State::SPAWNING) {
+                            state_ = State::IN_GAME;
+                            spdlog::info("гравець заспавнився!");
+                        }
                         break;
                     default:
                         break;
@@ -88,8 +97,8 @@ namespace gc::server {
         }
     }
 
-    void Session::sendPacket(const gc::protocol::Packet& packet) {
-        gc::protocol::BinaryWriter writer;
+    void Session::sendPacket(const protocol::Packet& packet) {
+        protocol::BinaryWriter writer;
         packet.write(writer);
 
         sendPacket(packet.id(), writer.data());
@@ -100,23 +109,15 @@ namespace gc::server {
     }
 
     void Session::handleLogin() {
-
-
-        using Status = gc::protocol::PlayStatusPacket::Status;
-        sendPacket(gc::protocol::PlayStatusPacket{Status::LOGIN_SUCCESS});
-
-
-
-        sendPacket(gc::protocol::ResourcePacksInfoPacket{});
+        using Status = protocol::PlayStatusPacket::Status;
+        sendPacket(protocol::PlayStatusPacket{Status::LOGIN_SUCCESS});
+        sendPacket(protocol::ResourcePacksInfoPacket{});
+        state_ = State::RESOURCE_PACKS;
     }
 
-    void Session::sendAll(const std::vector<protocol::Packet> &packets) {
-        for (const auto &packet: packets) {
-            sendPacket(packet);
-        }
-    }
 
-    void Session::handleResourcePackResponse(gc::protocol::BinaryReader &packet) {
+
+    void Session::handleResourcePackResponse(protocol::BinaryReader &packet) {
         constexpr std::uint64_t SEND_PACKS = 2;
         constexpr std::uint64_t COMPLETED = 3;
 
@@ -124,13 +125,14 @@ namespace gc::server {
         spdlog::info("відповідь про ресурси: {}", response);
 
         if (response == SEND_PACKS) {
-            sendPacket(gc::protocol::ResourcePackStackPacket{});
+            sendPacket(protocol::ResourcePackStackPacket{});
         } else if (response == COMPLETED) {
 
             sendPacket(protocol::JigsawStructureDataPacket{});
             sendPacket(protocol::VoxelShapesPacket{});
             sendPacket(protocol::StartGamePacket{});
             sendPacket(protocol::ItemRegistryPacket{});
+            state_ = State::SPAWNING;
         }
     }
 
@@ -163,4 +165,4 @@ namespace gc::server {
             handleBatch(batch);
         }
     }
-} // namespace gc::server
+} // namespace server
