@@ -7,6 +7,7 @@ add_rules("plugin.compile_commands.autoupdate", {outputdir = "build"})
 add_requires("taskflow", "asio", "libdatachannel", "openssl3", "libdeflate", "spdlog")
 add_requires("tracy", {configs = {on_demand = true}})
 add_requires("catch2 3.x")
+add_requires("entt")
 
 if is_plat("windows") then
     add_cxflags("/utf-8")
@@ -28,7 +29,7 @@ target("goodcore")
     set_kind("static")
     add_files("src/**.cpp|Main.cpp")
     add_includedirs("src", {public = true})
-    add_packages("taskflow", "tracy", "asio", "libdatachannel", "openssl3", "libdeflate", "spdlog", {public = true})
+    add_packages("entt", "taskflow", "tracy", "asio", "libdatachannel", "openssl3", "libdeflate", "spdlog", {public = true})
 
 
 target("server")
@@ -47,4 +48,10 @@ target("bench")
     set_kind("binary")
     set_default(false)
     add_files("bench/Main.cpp")
+    add_deps("goodcore")
+
+target("bench_ecs")
+    set_kind("binary")
+    set_default(false)
+    add_files("bench/Ecs.cpp")
     add_deps("goodcore")
