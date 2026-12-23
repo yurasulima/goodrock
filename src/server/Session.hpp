@@ -8,7 +8,7 @@
 
 #include "protocol/BinaryStream.hpp"
 #include "protocol/PacketId.hpp"
-#include "protocol/Spawn.hpp"
+#include "protocol/packets/Packet.hpp"
 
 namespace gc::server {
 
@@ -20,6 +20,7 @@ namespace gc::server {
         void setSender(Sender sender);
         void send(const std::vector<std::byte>& data);
         void handleBatch(std::span<const std::byte> batch);
+        void sendPacket(const  protocol::Packet& packet);
         void sendPacket(protocol::PacketId id, std::span<const std::uint8_t> body);
     private:
         void handleLogin();

@@ -3,8 +3,20 @@
 #include <spdlog/spdlog.h>
 #include "protocol/BatchCodec.hpp"
 #include <utility>
-
+#include "protocol/packets/ResourcePacksInfoPacket.hpp"
+#include "protocol/packets/ResourcePackStackPacket.hpp"
 #include "protocol/BinaryStream.hpp"
+#include "protocol/Constants.hpp"
+#include "protocol/packets/ChunkRadiusUpdatedPacket.hpp"
+#include "protocol/packets/CreativeContentPacket.hpp"
+#include "protocol/packets/ItemRegistryPacket.hpp"
+#include "protocol/packets/JigsawStructureDataPacket.hpp"
+#include "protocol/packets/LevelChunkPacket.hpp"
+#include "protocol/packets/NetworkChunkPublisherUpdatePacket.hpp"
+#include "protocol/packets/PlayStatusPacket.hpp"
+#include "protocol/packets/StartGamePacket.hpp"
+#include "protocol/packets/VoxelShapesPacket.hpp"
+#include "world/FlatGenerator.hpp"
 
 namespace gc::server {
     void Session::push(std::vector<std::byte> batch) {
@@ -76,23 +88,31 @@ namespace gc::server {
         }
     }
 
+    void Session::sendPacket(const gc::protocol::Packet& packet) {
+        gc::protocol::BinaryWriter writer;
+        packet.write(writer);
+
+        sendPacket(packet.id(), writer.data());
+    }
+
     void Session::sendPacket(protocol::PacketId id, std::span<const std::uint8_t> body) {
         send(protocol::encode(std::to_underlying(id), body));
     }
 
     void Session::handleLogin() {
-        // токен поки НЕ перевіряється
-        constexpr std::array<std::uint8_t, 4> LOGIN_SUCCESS{};
-        sendPacket( protocol::PacketId::PLAY_STATUS, LOGIN_SUCCESS); // PlayStatus
 
-        // 4 прапорці + UUID (16) + порожня версія + 0 паків
-        constexpr std::array<std::uint8_t, 4 + 16 + 1 + 1> NO_PACKS{};
-        sendPacket(protocol::PacketId::RESOURCE_PACKS_INFO, NO_PACKS); // ResourcePacksInfo
+
+        using Status = gc::protocol::PlayStatusPacket::Status;
+        sendPacket(gc::protocol::PlayStatusPacket{Status::LOGIN_SUCCESS});
+
+
+
+        sendPacket(gc::protocol::ResourcePacksInfoPacket{});
     }
 
     void Session::sendAll(const std::vector<protocol::Packet> &packets) {
         for (const auto &packet: packets) {
-            sendPacket(static_cast<protocol::PacketId>(packet.id), packet.body);
+            sendPacket(packet);
         }
     }
 
@@ -104,22 +124,32 @@ namespace gc::server {
         spdlog::info("відповідь про ресурси: {}", response);
 
         if (response == SEND_PACKS) {
-            constexpr std::array<std::uint8_t, 10> STACK{
-                0x00, // паки не обов'язкові
-                0x00, // паків немає
-                0x01, '*', // версія базової гри
-                0x00, 0x00, 0x00, 0x00, // експериментів немає (uint32)
-                0x00, // експерименти не вмикались
-                0x00
-            }; // editor-паків немає
-            sendPacket(gc::protocol::PacketId::RESOURCE_PACK_STACK, STACK); // ResourcePackStack
+            sendPacket(gc::protocol::ResourcePackStackPacket{});
         } else if (response == COMPLETED) {
-            sendAll(protocol::start_game_packets());
+
+            sendPacket(protocol::JigsawStructureDataPacket{});
+            sendPacket(protocol::VoxelShapesPacket{});
+            sendPacket(protocol::StartGamePacket{});
+            sendPacket(protocol::ItemRegistryPacket{});
         }
     }
 
     void Session::handleChunkRadiusRequest() {
-        sendAll(protocol::spawn_packets());
+        using protocol::CHUNK_RADIUS;
+
+        sendPacket(protocol::ChunkRadiusUpdatedPacket{CHUNK_RADIUS});
+        sendPacket(protocol::NetworkChunkPublisherUpdatePacket{8, 18, 8, CHUNK_RADIUS * 16});
+
+        const auto payload = world::flatChunkPayload();
+        for (int x = -CHUNK_RADIUS; x <= CHUNK_RADIUS; ++x) {
+            for (int z = -CHUNK_RADIUS; z <= CHUNK_RADIUS; ++z) {
+                sendPacket(protocol::LevelChunkPacket{x, z, payload});
+            }
+        }
+
+        using Status = protocol::PlayStatusPacket::Status;
+        sendPacket(protocol::PlayStatusPacket{Status::PLAYER_SPAWN});
+        sendPacket(protocol::CreativeContentPacket{});
     }
 
     void Session::tick() {

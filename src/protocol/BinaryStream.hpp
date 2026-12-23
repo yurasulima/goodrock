@@ -62,7 +62,11 @@ public:
         f32(v.y);
         f32(v.z);
     }
-
+    void blockPos(std::int32_t x, std::int32_t y, std::int32_t z) {
+        varint(x);
+        varint(y);
+        varint(z);
+    }
     const std::vector<std::uint8_t>& data() const { return data_; }
 
 private:
