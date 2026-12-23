@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <utility>
+#include <tracy/Tracy.hpp>
 
 #include "protocol/BatchCodec.hpp"
 #include "protocol/BinaryStream.hpp"
@@ -37,6 +38,7 @@ namespace gc::server {
     }
 
     void Session::send(const std::vector<std::byte>& data) {
+        ZoneScoped;
         Sender sender;
         {
             std::lock_guard lock{mutex_};
@@ -54,6 +56,7 @@ namespace gc::server {
     }
 
     void Session::handleBatch(std::span<const std::byte> batch) {
+        ZoneScoped;
         const auto plain = protocol::decompress(batch);
         if (!plain) {
             spdlog::warn("не вдалося розпакувати батч");
@@ -102,6 +105,7 @@ namespace gc::server {
     }
 
     void Session::sendPacket(const protocol::OutboundPacket& packet) {
+        ZoneScoped;
         protocol::BinaryWriter writer;
         packet.write(writer);
         send(protocol::encode(std::to_underlying(packet.id()), writer.data()));
@@ -131,6 +135,8 @@ namespace gc::server {
 
     // надсилає лише чанки, яких клієнт ще не має
     void Session::sendChunks(std::int32_t radius) {
+
+        ZoneScoped;
         sendPacket(protocol::NetworkChunkPublisherUpdatePacket{
                 protocol::SPAWN_X, protocol::PLAYER_SPAWN_Y, protocol::SPAWN_Z,
                 static_cast<std::uint32_t>(radius * world::Chunk::SIZE)});

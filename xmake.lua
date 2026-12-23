@@ -4,7 +4,7 @@ set_warnings("all", "extra")
 add_rules("mode.debug", "mode.release")
 add_rules("plugin.compile_commands.autoupdate", {outputdir = "build"})
 
-add_requires("asio", "libdatachannel", "openssl3", "libdeflate", "spdlog")
+add_requires("tracy", "asio", "libdatachannel", "openssl3", "libdeflate", "spdlog")
 add_requires("catch2 3.x")
 
 if is_plat("windows") then
@@ -12,11 +12,23 @@ if is_plat("windows") then
     add_defines("_WIN32_WINNT=0x0A00")  -- Windows 10+
 end
 
+option("asan")
+    set_default(false)
+    set_showmenu(true)
+option_end()
+
+if has_config("asan") then
+    add_cxflags("/fsanitize=address", {force = true})
+    add_defines("_DISABLE_STRING_ANNOTATION", "_DISABLE_VECTOR_ANNOTATION")
+end
+
+
 target("goodcore")
     set_kind("static")
     add_files("src/**.cpp|Main.cpp")
     add_includedirs("src", {public = true})
-    add_packages("asio", "libdatachannel", "openssl3", "libdeflate", "spdlog", {public = true})
+    add_packages("tracy", "asio", "libdatachannel", "openssl3", "libdeflate", "spdlog", {public = true})
+
 
 target("server")
     set_kind("binary")
@@ -29,3 +41,9 @@ target("tests")
     add_files("tests/*.cpp")
     add_deps("goodcore")
     add_packages("catch2")
+
+target("bench")
+    set_kind("binary")
+    set_default(false)
+    add_files("bench/Main.cpp")
+    add_deps("goodcore")

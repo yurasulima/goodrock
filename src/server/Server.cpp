@@ -3,6 +3,7 @@
 #include <spdlog/spdlog.h>
 
 #include <chrono>
+#include <tracy/Tracy.hpp>
 
 namespace gc::server {
     void Server::addSession(std::shared_ptr<Session> session) {
@@ -30,6 +31,9 @@ namespace gc::server {
     }
 
     void Server::tick() {
+
+        ZoneScoped;
+        const auto start = std::chrono::steady_clock::now();
         tickCount_ += 1;
         if (tickCount_ % 20 == 0) {
             // spdlog::info("Tick {}", tickCount_);
@@ -43,5 +47,8 @@ namespace gc::server {
         for (const auto& session : sessions_) {
             session->tick();
         }
+
+        tickStats_.add(std::chrono::steady_clock::now() - start);
+        FrameMark;
     }
 }  // namespace gc::server

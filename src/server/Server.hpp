@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "Session.hpp"
+#include "TickStats.hpp"
 
 namespace gc::server {
 
@@ -16,16 +17,17 @@ namespace gc::server {
         void addSession(std::shared_ptr<Session> session);
         void start();
         void stop();
+        void tick();
 
     private:
         void run(std::stop_token token);
-        void tick();
 
         std::uint64_t tickCount_ = 0;
 
         std::mutex mutex_;
         std::vector<std::shared_ptr<Session>> sessions_;
         // останнім: знищується першим і чекає потік, поки mutex_ і sessions_ ще живі
+        TickStats tickStats_;
         std::jthread thread_;
     };
 

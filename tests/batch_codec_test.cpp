@@ -2,6 +2,8 @@
 #include "protocol/BatchCodec.hpp"
 #include <vector>
 #include <cstddef>
+#include <tracy/Tracy.hpp>
+
 
 using namespace gc::protocol;
 
