@@ -188,11 +188,12 @@ namespace gc::server {
             // перший вхід: беремо готові стиснуті байти
             queued_.push_back({std::exchange(outgoing_, {}), &cache_->get(radius)});
         } else {
-            const auto& payload = world::flatChunkPayload();
             for (int x = -radius; x <= radius; ++x) {
                 for (int z = -radius; z <= radius; ++z) {
                     if (std::abs(x) > sentRadius_ || std::abs(z) > sentRadius_) {
-                        sendPacket(protocol::LevelChunkPacket{x, z, payload});
+
+                        const auto data = cache_->payload(x, z);
+                        sendPacket(protocol::LevelChunkPacket{x, z, data});
                     }
                 }
             }

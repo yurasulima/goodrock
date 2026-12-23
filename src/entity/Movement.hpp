@@ -2,7 +2,8 @@
 
 #include <entt/entity/registry.hpp>
 
-namespace gc::entity {
+#include "world/BlockStorage.hpp"
 
-    void move(entt::registry& registry, float dt);
+namespace gc::entity {
+    void move(entt::registry& registry, const world::BlockStorage& blocks, float dt);
 }

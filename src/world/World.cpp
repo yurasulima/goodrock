@@ -1,9 +1,19 @@
 #include "World.hpp"
 
+#include "FlatGenerator.hpp"
 #include "entity/Movement.hpp"
 #include "entity/Wander.hpp"
 
 namespace gc::world {
+    World::World() {
+        for (int x = 14; x < 21; ++x) {
+            for (int z = 14; z < 21; ++z) {
+                blocks_.setBlock(x, 14, z, world::airBlock());
+                blocks_.setBlock(x, 15, z, world::airBlock());
+            }
+        }
+    }
+
     entt::entity World::addPlayer() {
         const auto e = registry_.create();
         registry_.emplace<entity::Position>(e, 8.f, 18.f, 8.f);  // точка спавну
@@ -38,8 +48,10 @@ namespace gc::world {
     }
 
     void World::tick(float dt) {
+
         applyCommands();
         entity::wander(registry_, dt);
-        entity::move(registry_, dt);
+        entity::move(registry_, blocks_, dt);
+        grid_.rebuild(registry_);
     }
 }

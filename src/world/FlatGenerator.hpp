@@ -3,9 +3,12 @@
 #include <cstdint>
 #include <vector>
 
+#include "Chunk.hpp"
+
 namespace gc::world {
+    std::int32_t airBlock();
+    Chunk makeFlatChunk();
 
-    // Дані одного чанка (y 0..15): камінь, 3 шари землі, трава. Генерується один раз.
+    // Дані одного плоского чанка для мережі. Генерується один раз.
     const std::vector<std::uint8_t>& flatChunkPayload();
-
-}  // namespace gc::world
+}

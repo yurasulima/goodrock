@@ -1,5 +1,5 @@
 #pragma once
-
+#include <unordered_set>
 #include <cstdint>
 #include <memory>
 #include <mutex>
@@ -16,7 +16,7 @@ namespace gc::server {
 
     struct PlayerLink {
         entt::entity entity;
-        bool mobsSent = false;
+        std::unordered_set<std::uint64_t> known;
     };
 
 
@@ -29,7 +29,7 @@ namespace gc::server {
         void tick();
 
     private:
-
+        std::unordered_set<std::uint64_t> known;
         void run(std::stop_token token);
         std::unordered_map<Session*, PlayerLink> players_;
         std::uint64_t tickCount_ = 0;
@@ -39,8 +39,10 @@ namespace gc::server {
         // останнім: знищується першим і чекає потік, поки mutex_ і sessions_ ще живі
         TickStats tickStats_;
         tf::Executor executor_;
-        ChunkCache chunkCache_;
+
+
         world::World world_;
+        ChunkCache chunkCache_{world_.blocks()};
         std::jthread thread_;
     };
 

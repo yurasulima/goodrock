@@ -20,7 +20,9 @@ namespace gc::world {
         }
 
         std::vector<std::uint8_t> serialize() const;
-
+        std::int32_t getBlock(int x, int y, int z) const {
+            return blocks_.at(index(x, y, z));
+        }
     private:
         static int index(int x, int y, int z) {
             return (x * SIZE + z) * SIZE + y;

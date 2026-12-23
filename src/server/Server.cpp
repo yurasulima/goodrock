@@ -1,11 +1,12 @@
 #include "Server.hpp"
-
+#include "entity/Components.hpp"
 #include <spdlog/spdlog.h>
 
 #include <chrono>
 #include <tracy/Tracy.hpp>
 
 #include "Replication.hpp"
+#include <utility>
 
 namespace gc::server {
     void Server::addSession(std::shared_ptr<Session> session) {
@@ -34,6 +35,10 @@ namespace gc::server {
 
     void Server::tick() {
         ZoneScoped;
+
+
+
+
         const auto start = std::chrono::steady_clock::now();
         tickCount_ += 1;
         if (tickCount_ % 20 == 0) {
@@ -66,9 +71,21 @@ namespace gc::server {
             }
         }
         world_.tick(0.05f);
+        // реплікація: світ тільки читається, кожна задача пише у свою сесію
+        std::vector<std::pair<Session*, PlayerLink*>> targets;
+        targets.reserve(players_.size());
         for (auto& [session, link] : players_) {
-            replicate(world_.registry(), *session, !link.mobsSent);
-            link.mobsSent = true;
+            targets.emplace_back(session, &link);
+        }
+
+        if (!targets.empty()) {
+            tf::Taskflow flow;
+            flow.for_each(targets.begin(), targets.end(), [this](const auto& target) {
+                replicate(world_.registry(), world_.grid(),
+                world_.registry().get<entity::Position>(target.second->entity),
+                *target.first, target.second->known);
+            });
+            executor_.run(flow).wait();
         }
         std::vector<Session *> pending;
         for (const auto &session: sessions_) {

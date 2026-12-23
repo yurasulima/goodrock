@@ -1,10 +1,12 @@
 #include <spdlog/spdlog.h>
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
+#include <cstdlib>
 #include <utility>
 #include <vector>
-#include <atomic>
+
 #include "protocol/BatchCodec.hpp"
 #include "protocol/BinaryStream.hpp"
 #include "server/Server.hpp"
@@ -19,11 +21,14 @@ static std::vector<std::byte> batch(PacketId id, const protocol::BinaryWriter& b
     return out;
 }
 
-int main() {
+// bench [гравців] [мобів]
+int main(int argc, char** argv) {
     spdlog::set_level(spdlog::level::warn);
 
-    constexpr int PLAYERS = 10000;
+    const int players = argc > 1 ? std::atoi(argv[1]) : 10000;
+    const int mobs = argc > 2 ? std::atoi(argv[2]) : 0;
     server::Server server;  // start() не викликаємо: тікаємо самі
+    server.spawnMobs(mobs);
     std::vector<std::shared_ptr<server::Session>> sessions;
     std::atomic<std::size_t> bytes = 0;
 
@@ -37,7 +42,7 @@ int main() {
     radius.varint(4);
     radius.u8(4);
 
-    for (int i = 0; i < PLAYERS; ++i) {
+    for (int i = 0; i < players; ++i) {
         auto s = std::make_shared<server::Session>();
         s->setSender([&bytes](const std::vector<std::byte>& data) { bytes += data.size(); });
         s->push(batch(PacketId::LOGIN));
@@ -55,8 +60,10 @@ int main() {
     };
 
     const double join = measure();
-    spdlog::warn("вхід {} гравців: {:.3f} мс, {} КБ", PLAYERS, join, bytes.load() / 1024);
+    spdlog::warn("гравців {}, мобів {}", players, mobs);
+    spdlog::warn("вхід: {:.3f} мс, {} КБ", join, bytes.load() / 1024);
 
+    bytes = 0;
     std::vector<double> times;
     for (int t = 0; t < 1000; ++t) {
         for (const auto& s : sessions) {
@@ -68,4 +75,5 @@ int main() {
     spdlog::warn("найгірший тік №{}", worst);
     std::ranges::sort(times);
     spdlog::warn("тік: p50={:.3f} p99={:.3f} max={:.3f} мс", times[500], times[990], times.back());
+    spdlog::warn("відправлено за тік: {} КБ", bytes.load() / 1000 / 1024);
 }

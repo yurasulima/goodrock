@@ -16,7 +16,7 @@ namespace gc::protocol {
         START_GAME = 11,
 
         ADD_ACTOR = 13,
-
+        REMOVE_ACTOR = 14,
         MOVE_ACTOR_ABSOLUTE = 18,
 
         LEVEL_CHUNK = 58,
