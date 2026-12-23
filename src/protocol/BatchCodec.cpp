@@ -1,13 +1,45 @@
 #include "BatchCodec.hpp"
 
 #include <libdeflate.h>
-
+#include <algorithm>
 #include <memory>
 
 #include "BinaryStream.hpp"
 #include "Constants.hpp"
 
 namespace gc::protocol {
+    void PacketBatch::add(std::uint32_t id, std::span<const std::uint8_t> body) {
+        BinaryWriter packet;
+        packet.varuint(id);
+        packet.bytes(body);
+        packets_.varuint(packet.data().size());
+        packets_.bytes(packet.data());
+    }
+
+    std::vector<std::vector<std::byte>> PacketBatch::take() {
+        if (packets_.data().empty()) {
+            return {};  // у цьому тіку нічого не було
+        }
+
+        BinaryWriter batch;
+        batch.u8(0xff);  // без стиснення
+        batch.bytes(std::exchange(packets_, {}).data());
+        const auto bytes = std::as_bytes(std::span{batch.data()});
+
+        const auto count = (bytes.size() + MAX_SEGMENT - 1) / MAX_SEGMENT;
+        std::vector<std::vector<std::byte>> messages;
+        for (std::size_t i = 0; i < count; ++i) {
+            const auto offset = i * MAX_SEGMENT;
+            const auto part = bytes.subspan(offset, std::min(MAX_SEGMENT, bytes.size() - offset));
+
+            auto& message = messages.emplace_back();
+            message.push_back(static_cast<std::byte>(count - 1 - i));  // скільки ще буде
+            message.insert(message.end(), part.begin(), part.end());
+        }
+        return messages;
+    }
+
+
     namespace {
 
         std::vector<std::byte> frame(std::uint32_t id, std::span<const std::uint8_t> body, bool withCompressionByte) {

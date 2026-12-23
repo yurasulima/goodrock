@@ -6,15 +6,27 @@
 #include <span>
 #include <vector>
 
-namespace gc::protocol {
+#include "BinaryStream.hpp"
 
-    std::optional<std::vector<std::byte>> decompress(std::span<const std::byte> batch);
+namespace gc::protocol {
+    class PacketBatch {
+    public:
+        void add(std::uint32_t id, std::span<const std::uint8_t> body);
+
+        std::vector<std::vector<std::byte>> take();
+
+    private:
+        BinaryWriter packets_;
+    };
+
+
+    std::optional<std::vector<std::byte> > decompress(std::span<const std::byte> batch);
 
     // батч після NetworkSettings: з байтом способу стиснення
     std::vector<std::byte> encode(std::uint32_t id, std::span<const std::uint8_t> body);
+
     // батч до NetworkSettings: без нього
     std::vector<std::byte> encodeInitial(std::uint32_t id, std::span<const std::uint8_t> body);
 
     bool isNetworkSettingsRequest(std::span<const std::byte> batch);
-
-}  // namespace gc::protocol
+} // namespace gc::protocol

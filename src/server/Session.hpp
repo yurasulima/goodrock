@@ -8,6 +8,7 @@
 #include <span>
 #include <vector>
 
+#include "protocol/BatchCodec.hpp"
 #include "protocol/BinaryStream.hpp"
 #include "protocol/packets/Packet.hpp"
 
@@ -46,6 +47,7 @@ namespace gc::server {
         std::int32_t sentRadius_ = 0;  // тільки ігровий потік
         std::atomic<bool> closed_{false};
         Sender sender_;
+        protocol::PacketBatch outgoing_; // тільки ігровий потік
         std::mutex mutex_;
         std::vector<std::vector<std::byte>> incoming_;
     };

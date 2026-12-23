@@ -5,7 +5,7 @@
 #include <string_view>
 
 namespace gc::protocol {
-
+    inline constexpr std::size_t MAX_SEGMENT = 10'000;  // даних в одному повідомленні NetherNet
     inline constexpr std::int32_t CHUNK_RADIUS = 4;
     // точка спавну: StartGame і NetworkChunkPublisherUpdate мають збігатися
     inline constexpr std::int32_t SPAWN_X = 8;

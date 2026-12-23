@@ -108,7 +108,9 @@ namespace gc::server {
         ZoneScoped;
         protocol::BinaryWriter writer;
         packet.write(writer);
-        send(protocol::encode(std::to_underlying(packet.id()), writer.data()));
+
+        outgoing_.add(std::to_underlying(packet.id()), writer.data());
+
     }
 
     void Session::handleChunkRadiusRequest(protocol::BinaryReader& reader) {
@@ -187,6 +189,10 @@ namespace gc::server {
 
         for (const auto& batch : batches) {
             handleBatch(batch);
+        }
+
+        for (const auto& message : outgoing_.take()) {
+            send(message);
         }
     }
 }  // namespace gc::server
