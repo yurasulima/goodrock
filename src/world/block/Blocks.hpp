@@ -65,7 +65,8 @@ namespace gc::world {
         std::int32_t hash;
         bool solid = true; // чи можна на ньому стояти
     };
-
+    // звичайний твердий блок без станів
+    constexpr Block simple(std::string_view name) { return {.name = name, .hash = blockHash(name)}; }
     namespace blocks {
         inline constexpr Block AIR{.name = "minecraft:air", .hash = blockHash("minecraft:air"), .solid = false};
         inline constexpr Block STONE{.name = "minecraft:stone", .hash = blockHash("minecraft:stone")};
@@ -86,9 +87,35 @@ namespace gc::world {
         inline constexpr Block OAK_LOG{
             .name = "minecraft:oak_log", .hash = blockHash("minecraft:oak_log", {{.key = "pillar_axis", .value = "y"}})
         };
+
+        inline constexpr Block STONE_BRICKS = simple("minecraft:stone_bricks");
+        inline constexpr Block BRICKS = simple("minecraft:brick_block");
+        inline constexpr Block SMOOTH_STONE = simple("minecraft:smooth_stone");
+        inline constexpr Block MOSSY_COBBLESTONE = simple("minecraft:mossy_cobblestone");
+        inline constexpr Block BIRCH_PLANKS = simple("minecraft:birch_planks");
+        inline constexpr Block SPRUCE_PLANKS = simple("minecraft:spruce_planks");
+        inline constexpr Block BOOKSHELF = simple("minecraft:bookshelf");
+        inline constexpr Block WHITE_WOOL = simple("minecraft:white_wool");
+        inline constexpr Block RED_WOOL = simple("minecraft:red_wool");
+        inline constexpr Block BLUE_WOOL = simple("minecraft:blue_wool");
+        inline constexpr Block GOLD_BLOCK = simple("minecraft:gold_block");
+        inline constexpr Block IRON_BLOCK = simple("minecraft:iron_block");
+        inline constexpr Block DIAMOND_BLOCK = simple("minecraft:diamond_block");
+        inline constexpr Block GLOWSTONE = simple("minecraft:glowstone");
+        inline constexpr Block SEA_LANTERN = simple("minecraft:sea_lantern");
+        inline constexpr Block GRAVEL = simple("minecraft:gravel");
+        inline constexpr Block CLAY = simple("minecraft:clay");
+        inline constexpr Block SNOW = simple("minecraft:snow");
+        inline constexpr Block OBSIDIAN = simple("minecraft:obsidian");
+        inline constexpr Block NETHERRACK = simple("minecraft:netherrack");
+
         // новий блок треба дописати і сюди
-        inline constexpr std::array ALL{AIR, STONE, DIRT, GRASS, SAND, BEDROCK, WATER,
-                                        COBBLESTONE, OAK_PLANKS, GLASS, OAK_LOG};
+        inline constexpr std::array ALL{
+            AIR, STONE, DIRT, GRASS, SAND, BEDROCK, WATER, COBBLESTONE, OAK_PLANKS, GLASS, OAK_LOG,
+            STONE_BRICKS, BRICKS, SMOOTH_STONE, MOSSY_COBBLESTONE, BIRCH_PLANKS, SPRUCE_PLANKS, BOOKSHELF,
+            WHITE_WOOL, RED_WOOL, BLUE_WOOL, GOLD_BLOCK, IRON_BLOCK, DIAMOND_BLOCK, GLOWSTONE, SEA_LANTERN,
+            GRAVEL, CLAY, SNOW, OBSIDIAN, NETHERRACK,
+        };
     }
 
     constexpr std::int32_t airBlock() { return blocks::AIR.hash; }
