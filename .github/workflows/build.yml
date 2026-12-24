@@ -182,6 +182,7 @@ jobs:
               "$SERVER_USERNAME@$SERVER_IP:C:/root/deploy/goodrock-release.zip"
 
 
+
       - name: Execute Deployment
         env:
           SERVER_PASSWORD: ${{ secrets.WINDOWS_SERVER_PASSWORD }}
@@ -196,6 +197,7 @@ jobs:
               -o ConnectTimeout=15 \
               "$SERVER_USERNAME@$SERVER_IP" \
               "powershell -NoProfile -ExecutionPolicy Bypass -File C:/root/deploy/deployGoodrock.ps1"
+
 
       - name: Deployment Completed
         run: |
