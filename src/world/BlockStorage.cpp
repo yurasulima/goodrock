@@ -4,12 +4,6 @@
 #include "block/Blocks.hpp"
 
 namespace gc::world {
-    namespace {
-        // поки що чанк має лише один sub-chunk
-        bool insideHeight(int y) {
-            return y >= 0 && y < Chunk::HEIGHT;
-        }
-    }
 
     BlockStorage::BlockStorage(int radius) {
         for (int cx = -radius; cx <= radius; ++cx) {
@@ -21,7 +15,7 @@ namespace gc::world {
 
 
     std::int32_t BlockStorage::getBlock(int x, int y, int z) const {
-        if (!insideHeight(y)) {
+        if (!Chunk::insideHeight(y)) {
             return airBlock();
         }
         const auto it = chunks_.find(key(x >> 4, z >> 4));
@@ -32,7 +26,7 @@ namespace gc::world {
     }
 
     bool BlockStorage::setBlock(int x, int y, int z, std::int32_t block) {
-        if (!insideHeight(y)) {
+        if (!Chunk::insideHeight(y)) {
             return false;
         }
         const auto it = chunks_.find(key(x >> 4, z >> 4));

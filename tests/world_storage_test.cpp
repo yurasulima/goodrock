@@ -21,5 +21,5 @@ TEST_CASE("setBlock міняє лише один блок") {
     REQUIRE(storage.setBlock(-17, 5, 33, airBlock()));
     CHECK(storage.getBlock(-17, 5, 33) == airBlock());
     CHECK(storage.getBlock(-16, 5, 33) == neighbour);
-    CHECK_FALSE(storage.setBlock(0, 32, 0, airBlock()));
+    CHECK_FALSE(storage.setBlock(0, 320, 0, airBlock()));
 }

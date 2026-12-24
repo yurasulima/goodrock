@@ -1,33 +1,39 @@
 #pragma once
 
-#include <array>
 #include <cstdint>
 #include <vector>
 
-namespace gc::world {
+#include "PalettedStorage.hpp"
 
-    // Поки що один sub-chunk: y від 0 до 15
+namespace gc::world {
+    // Стовпець 16x384x16: 24 куби один над одним
     class Chunk {
     public:
         static constexpr int SIZE = 16;
-        static constexpr int HEIGHT = SIZE * 2;
-        explicit Chunk(std::int32_t fillBlock) {
-            blocks_.fill(fillBlock);
+        static constexpr int MIN_Y = -64;
+        static constexpr int HEIGHT = 384;  // найвищий блок: 319
+        static constexpr int SUB_CHUNKS = HEIGHT / SIZE;
+
+        explicit Chunk(std::int32_t fillBlock) : subChunks_(SUB_CHUNKS, PalettedStorage{fillBlock}) {}
+
+        static bool insideHeight(int y) {
+            return y >= MIN_Y && y < MIN_Y + HEIGHT;
+        }
+
+        // y від -64 до 319, x і z від 0 до 15
+        std::int32_t getBlock(int x, int y, int z) const {
+            const int fromBottom = y - MIN_Y;
+            return subChunks_.at(fromBottom / SIZE).get(x, fromBottom % SIZE, z);
         }
 
         void setBlock(int x, int y, int z, std::int32_t block) {
-            blocks_.at(index(x, y, z)) = block;
+            const int fromBottom = y - MIN_Y;
+            subChunks_.at(fromBottom / SIZE).set(x, fromBottom % SIZE, z, block);
         }
 
-        std::int32_t getBlock(int x, int y, int z) const {
-            return blocks_.at(index(x, y, z));
-        }
+        const std::vector<PalettedStorage>& subChunks() const { return subChunks_; }
+
     private:
-        static int index(int x, int y, int z) {
-            return (x * SIZE + z) * HEIGHT + y;
-        }
-
-        std::array<std::int32_t, SIZE * SIZE * HEIGHT> blocks_{};
+        std::vector<PalettedStorage> subChunks_;  // знизу вгору
     };
-
-}  // namespace gc::world
+}
