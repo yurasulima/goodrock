@@ -110,11 +110,9 @@ namespace gc::server {
 
     void Server::relayChat(Session &session, const PlayerLink &link) {
         for (const auto &message: session.takeChat()) {
-            const auto id = world_.registry().get<entity::NetworkActor>(link.entity).runtimeId;
-            const auto author = nameFor(id);
-            spdlog::info("чат <{}> {}", author, message);
+            spdlog::info("чат <{}> {}", link.name, message);
             for (const auto &other: players_ | std::views::keys) {
-                other->sendPacket(protocol::TextPacket{author, message});
+                other->sendPacket(protocol::TextPacket{link.name, message});
             }
         }
     }
@@ -227,15 +225,14 @@ namespace gc::server {
 
                 // новенький і решта додають одне одного в список гравців
                 const auto id = world_.registry().get<entity::NetworkActor>(link.entity).runtimeId;
-                const auto name = nameFor(id);
+                link.name = session->identity().name.empty() ? nameFor(id) : session->identity().name;
                 for (auto &[other, otherLink]: players_) {
                     if (other == session.get()) {
                         continue;
                     }
                     const auto otherId = world_.registry().get<entity::NetworkActor>(otherLink.entity).runtimeId;
-                    const auto otherName = nameFor(otherId);
-                    other->sendPacket(protocol::PlayerListAddPacket{id, uuidFor(id), name});
-                    session->sendPacket(protocol::PlayerListAddPacket{otherId, uuidFor(otherId), otherName});
+                    other->sendPacket(protocol::PlayerListAddPacket{id, uuidFor(id), link.name});
+                    session->sendPacket(protocol::PlayerListAddPacket{otherId, uuidFor(otherId), otherLink.name});
                 }
             }
             if (const auto it = players_.find(session.get()); it != players_.end()) {
@@ -270,7 +267,7 @@ namespace gc::server {
         for (auto &[session, link]: players_) {
             const auto id = world_.registry().get<entity::NetworkActor>(link.entity).runtimeId;
             const auto &pos = world_.registry().get<entity::Position>(link.entity);
-            views.push_back({id, nameFor(id), {pos.x, pos.y, pos.z}, session->look()});
+            views.push_back({.id = id, .name = link.name, .position = {.x = pos.x, .y = pos.y, .z = pos.z}, .look = session->look()});
         }
 
         const auto replicateOne = [this, &views](const std::pair<Session *, PlayerLink *> &target) {

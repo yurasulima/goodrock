@@ -25,6 +25,7 @@ namespace gc::server {
         int chunkZ = 0;
         int radius = protocol::CHUNK_RADIUS;  // радіус чанків, які клієнт має
         std::unordered_set<std::uint64_t> knownPlayers;
+        std::string name;
     };
 
 
