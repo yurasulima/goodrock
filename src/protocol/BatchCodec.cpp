@@ -7,7 +7,7 @@
 #include <spdlog/spdlog.h>
 #include <tracy/Tracy.hpp>
 
-#include "BinaryStream.hpp"
+#include "protocol/Types.hpp"
 #include "Constants.hpp"
 
 namespace gc::protocol {

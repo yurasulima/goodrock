@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
-#include "protocol/BinaryStream.hpp"
+
+#include "protocol/Types.hpp"
 #include "protocol/packets/PlayStatusPacket.hpp"
 #include "protocol/packets/ChunkRadiusUpdatedPacket.hpp"
 #include "protocol/packets/ResourcePacksInfoPacket.hpp"

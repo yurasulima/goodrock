@@ -1,5 +1,5 @@
 #pragma once
-#include "protocol/BinaryStream.hpp"
+#include "../../core/BinaryStream.hpp"
 #include "protocol/PacketId.hpp"
 
 namespace gc::protocol {

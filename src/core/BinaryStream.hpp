@@ -11,15 +11,11 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include "core/Types.hpp"
+namespace gc::core {
 
-namespace gc::protocol {
 
-    struct Vec3 {
-        float x{}, y{}, z{};
-    };
 
-    // UUID bytes in the usual text order (as printed)
-    using Uuid = std::array<std::uint8_t, 16>;
 
     class BinaryWriter {
     public:

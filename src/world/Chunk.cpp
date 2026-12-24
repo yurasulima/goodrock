@@ -3,13 +3,13 @@
 #include <algorithm>
 #include <stdexcept>
 
-#include "protocol/BinaryStream.hpp"
+#include "core/BinaryStream.hpp"
 #include "protocol/Constants.hpp"
 
 namespace gc::world {
 
     std::vector<std::uint8_t> Chunk::serialize() const {
-        protocol::BinaryWriter writer;
+        core::BinaryWriter writer;
         for (int y = -protocol::EMPTY_SUB_CHUNKS_BELOW; y < 0; ++y) {  // порожні sub-chunk під нами
             writer.u8(9);
             writer.u8(0);

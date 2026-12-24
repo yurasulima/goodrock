@@ -6,8 +6,8 @@
 #include <utility>
 #include <tracy/Tracy.hpp>
 
+#include "protocol/Types.hpp"
 #include "protocol/BatchCodec.hpp"
-#include "protocol/BinaryStream.hpp"
 #include "protocol/Constants.hpp"
 #include "protocol/packets/AddActorPacket.hpp"
 #include "protocol/packets/ChunkRadiusUpdatedPacket.hpp"

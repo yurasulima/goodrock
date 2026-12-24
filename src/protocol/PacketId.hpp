@@ -1,5 +1,6 @@
 #pragma once
 
+#include "protocol/Types.hpp"
 #include <cstdint>
 
 namespace gc::protocol {
@@ -45,7 +46,7 @@ namespace gc::protocol {
         CREATIVE_CONTENT = 145,
 
         PACKET_VIOLATION_WARNING = 156,
-        
+
         ITEM_REGISTRY = 162,
 
         REQUEST_NETWORK_SETTINGS = 193,

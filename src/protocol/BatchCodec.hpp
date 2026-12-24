@@ -6,7 +6,7 @@
 #include <span>
 #include <vector>
 
-#include "BinaryStream.hpp"
+#include "protocol/Types.hpp"
 
 namespace gc::protocol {
 

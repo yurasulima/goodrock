@@ -3,10 +3,11 @@
 #include <string_view>
 
 #include "Chunk.hpp"
-#include "protocol/BinaryStream.hpp"
+#include "../core/BinaryStream.hpp"
 
+#include "protocol/Constants.hpp"
 namespace gc::world {
-    using protocol::BinaryWriter;
+    using core::BinaryWriter;
     namespace {
 
         // FNV-1a від стану блока у little-endian NBT

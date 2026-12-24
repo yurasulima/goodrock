@@ -1,8 +1,8 @@
 #include <catch2/catch_test_macros.hpp>
-#include "protocol/BinaryStream.hpp"
+#include "../src/core/BinaryStream.hpp"
 
-using namespace gc::protocol;
-
+ 
+using namespace gc::core;
 TEST_CASE("BinaryStream serialization and deserialization", "[binary_stream]") {
     BinaryWriter writer;
     writer.u8(42);

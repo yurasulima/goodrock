@@ -10,7 +10,8 @@
 #include <optional>
 #include "ChunkCache.hpp"
 #include "protocol/BatchCodec.hpp"
-#include "protocol/BinaryStream.hpp"
+
+#include "protocol/Types.hpp"
 #include "protocol/packets/Packet.hpp"
 #include <utility>
 #include <string>

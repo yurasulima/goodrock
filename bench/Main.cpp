@@ -8,7 +8,8 @@
 #include <vector>
 
 #include "protocol/BatchCodec.hpp"
-#include "protocol/BinaryStream.hpp"
+
+#include "protocol/Types.hpp"
 #include "server/Server.hpp"
 
 using namespace gc;
