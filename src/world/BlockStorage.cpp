@@ -1,6 +1,7 @@
 #include "BlockStorage.hpp"
 
 #include "FlatGenerator.hpp"
+#include "block/Blocks.hpp"
 
 namespace gc::world {
     namespace {

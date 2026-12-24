@@ -1,2 +1,4 @@
 .xmake/
 build/
+compile_commands.json
+CMakeLists.txt

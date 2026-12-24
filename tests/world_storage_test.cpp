@@ -1,7 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "world/BlockStorage.hpp"
-#include "world/FlatGenerator.hpp"
+#include "world/block/Blocks.hpp"
 
 using namespace gc::world;
 

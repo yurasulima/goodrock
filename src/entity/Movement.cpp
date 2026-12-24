@@ -5,7 +5,7 @@
 #include <tracy/Tracy.hpp>
 
 #include "Components.hpp"
-#include "world/FlatGenerator.hpp"
+#include "world/block/Blocks.hpp"
 
 namespace gc::entity {
     namespace {

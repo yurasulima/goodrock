@@ -24,7 +24,6 @@
 #include "protocol/packets/StartGamePacket.hpp"
 #include "protocol/packets/VoxelShapesPacket.hpp"
 #include "world/Chunk.hpp"
-#include "world/FlatGenerator.hpp"
 #include <cmath>
 
 #include "protocol/packets/PlayerStatePackets.hpp"
@@ -46,7 +45,7 @@ namespace gc::server {
                 protocol::BinaryReader packet{reader.bytes(reader.varuint())};
                 const auto id = static_cast<protocol::PacketId>(packet.varuint() & 0x3ff);
                 const auto body = packet.bytes(packet.remaining());
-                parsed.push_back({id, {body.begin(), body.end()}});
+                parsed.push_back({.id = id, .body = {body.begin(), body.end()}});
             }
         } catch (const std::out_of_range &e) {
             spdlog::warn("битий пакет: {}", e.what());

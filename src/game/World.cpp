@@ -5,6 +5,8 @@
 #include "entity/Wander.hpp"
 #include <cmath>
 
+#include "world/block/Blocks.hpp"
+
 namespace gc::game {
     World::World() {
         for (int x = 14; x < 21; ++x) {

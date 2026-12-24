@@ -15,6 +15,7 @@
 #include "protocol/packets/TextPacket.hpp"
 #include "protocol/packets/UpdateBlockPacket.hpp"
 #include "world/FlatGenerator.hpp"
+#include "world/block/Blocks.hpp"
 
 namespace gc::server {
     namespace {
