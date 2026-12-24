@@ -18,6 +18,9 @@ jobs:
     name: Build Windows Release
     runs-on: windows-latest
 
+    env:
+      XMAKE_PKG_INSTALLDIR: ${{ github.workspace }}\.xmake-packages
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
@@ -27,10 +30,24 @@ jobs:
         with:
           xmake-version: latest
           actions-cache-folder: .xmake-cache
-          package-cache: true
+
+      - name: Restore packages
+        id: packages
+        uses: actions/cache/restore@v5
+        with:
+          path: .xmake-packages
+          key: packages-${{ runner.os }}-${{ hashFiles('xmake.lua') }}
+          restore-keys: packages-${{ runner.os }}-
 
       - name: Configure Release
         run: xmake f -m release -y -vD
+
+      - name: Save packages
+        if: steps.packages.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: .xmake-packages
+          key: ${{ steps.packages.outputs.cache-primary-key }}
 
       - name: Build Server
         run: xmake build -y server
