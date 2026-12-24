@@ -7,5 +7,4 @@
 
 namespace gc::world {
     Chunk makeFlatChunk();
-    Chunk generateChunk(int cx, int cz); 
 }

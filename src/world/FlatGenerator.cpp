@@ -8,9 +8,6 @@ namespace gc::world {
 
 
 
-    Chunk generateChunk(int /*cx*/, int /*cz*/) {
-        return makeFlatChunk();
-    }
     Chunk makeFlatChunk() {
         Chunk chunk{airBlock()};
         const auto stone = blockHash("minecraft:stone");

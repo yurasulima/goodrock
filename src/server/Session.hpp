@@ -10,7 +10,7 @@
 #include <optional>
 #include "ChunkCache.hpp"
 #include "protocol/BatchCodec.hpp"
-
+#include "protocol/packets/InventoryTransactionPacket.hpp"
 #include "protocol/Types.hpp"
 #include "protocol/packets/Packet.hpp"
 #include <utility>
@@ -31,6 +31,7 @@ namespace gc::server {
     class Session {
     public:
         std::vector<BlockPos> takeBreaks() { return std::exchange(breaks_, {}); }
+        std::vector<protocol::BlockClick> takeClicks() { return std::exchange(clicks_, {}); }
         // позиція ніг з останнього пакета клієнта
         const std::optional<protocol::Vec3> &position() const {
             return position_;
@@ -84,6 +85,7 @@ namespace gc::server {
         };
 
         std::vector<BlockPos> breaks_;
+        std::vector<protocol::BlockClick> clicks_;
         std::vector<std::string> chat_;  // тільки ігровий потік
         std::optional<protocol::Vec3> position_; // тільки ігровий потік
         State state_ = State::LOGIN; // чіпає тільки ігровий потік, замок не потрібен

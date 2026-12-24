@@ -5,6 +5,7 @@
 #include "entity/Wander.hpp"
 #include <cmath>
 
+#include "world/TerrainGenerator.hpp"
 #include "world/block/Blocks.hpp"
 
 namespace gc::game {
@@ -16,11 +17,7 @@ namespace gc::game {
             }
         }
 
-        const auto wall = blocks_.getBlock(0, 0, 0);  // камінь
-        for (int z = 0; z < 16; ++z) {
-            blocks_.setBlock(2, 16, z, wall);
-            blocks_.setBlock(2, 17, z, wall);
-        }
+
         blocks_.takeChanges();  // гравців ще немає, розсилати нікому
     }
 
@@ -35,7 +32,10 @@ namespace gc::game {
         const int side = static_cast<int>(std::ceil(std::sqrt(static_cast<float>(count))));
         const float step = 136.f / static_cast<float>(side);  // від -60 до 76
         for (int i = 0; i < count; ++i) {
-            commands_.push(SpawnMob{{-60.f + (i % side) * step, 16.f, -60.f + (i / side) * step}});
+            const float x = -60.f + (i % side) * step;
+            const float z = -60.f + (i / side) * step;
+            const int ground = world::surfaceHeight(static_cast<int>(std::floor(x)), static_cast<int>(std::floor(z)));
+            commands_.push(SpawnMob{{.x = x, .y = static_cast<float>(ground + 1), .z = z}});
         }
     }
 

@@ -1,6 +1,6 @@
 #include "BlockStorage.hpp"
 
-#include "FlatGenerator.hpp"
+#include "TerrainGenerator.hpp"
 #include "block/Blocks.hpp"
 
 namespace gc::world {
@@ -8,7 +8,7 @@ namespace gc::world {
     BlockStorage::BlockStorage(int radius) {
         for (int cx = -radius; cx <= radius; ++cx) {
             for (int cz = -radius; cz <= radius; ++cz) {
-                chunks_.emplace(key(cx, cz), makeFlatChunk());
+                chunks_.emplace(key(cx, cz), generateChunk(cx, cz));
             }
         }
     }

@@ -28,8 +28,32 @@
 
 #include "protocol/packets/PlayerStatePackets.hpp"
 #include "protocol/packets/TextPacket.hpp"
+#include "protocol/packets/InventoryContentPacket.hpp"
+#include "world/item/Items.hpp"
+
 
 namespace gc::server {
+
+    namespace {
+        std::vector<protocol::ItemEntry> itemEntries() {
+            std::vector<protocol::ItemEntry> entries;
+            for (const auto& item : world::HOTBAR) {
+                entries.push_back({.name = item.block.name, .id = item.id});
+            }
+            return entries;
+        }
+
+        std::vector<protocol::ItemStack> startInventory() {
+            std::vector<protocol::ItemStack> slots(36);  // 9 швидких і 27 решти
+            for (std::size_t i = 0; i < world::HOTBAR.size(); ++i) {
+                const auto& item = world::HOTBAR[i];
+                slots[i] = {.id = item.id, .count = 1, .block = item.block.hash};
+            }
+            return slots;
+        }
+    }
+
+
     void Session::push(std::vector<std::byte> batch) {
         ZoneScoped;
         const auto plain = protocol::decompress(batch);
@@ -185,6 +209,16 @@ namespace gc::server {
                         }
                     }
                     break;
+
+                case INVENTORY_TRANSACTION:
+                    if (state_ == State::IN_GAME) {
+                        protocol::InventoryTransactionPacket transaction;
+                        transaction.read(packet);
+                        if (const auto& click = transaction.click(); click && clicks_.size() < 64) {
+                            clicks_.push_back(*click);
+                        }
+                    }
+                    break;
                 case PACKET_VIOLATION_WARNING: {
                     const auto type = packet.varint();
                     const auto severity = packet.varint();
@@ -226,6 +260,8 @@ namespace gc::server {
             sendPacket(protocol::UpdateMovementPacket{});
             sendPacket(protocol::PlayStatusPacket{protocol::PlayStatusPacket::Status::PLAYER_SPAWN});
             sendPacket(protocol::CreativeContentPacket{});
+
+            sendPacket(protocol::InventoryContentPacket{startInventory()});  // <- оцей
         }
         sentRadius_ = radius;  // решту чанків дошле Server
     }
@@ -259,7 +295,7 @@ namespace gc::server {
             sendPacket(protocol::JigsawStructureDataPacket{});
             sendPacket(protocol::VoxelShapesPacket{});
             sendPacket(protocol::StartGamePacket{});
-            sendPacket(protocol::ItemRegistryPacket{});
+            sendPacket(protocol::ItemRegistryPacket{itemEntries()});
             state_ = State::SPAWNING;
         }
     }

@@ -24,10 +24,13 @@ namespace gc::protocol {
         UPDATE_BLOCK = 21,
 
         UPDATE_ATTRIBUTES = 29,
+        INVENTORY_TRANSACTION = 30,
 
         PLAYER_ACTION = 36,
 
         SET_ACTOR_DATA = 39,
+
+        INVENTORY_CONTENT = 49,
 
         LEVEL_CHUNK = 58,
 

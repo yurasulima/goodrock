@@ -22,7 +22,7 @@ namespace gc::entity {
 
         // незавантажений чанк вважаємо стіною
         bool solid(const world::BlockStorage& blocks, float x, float y, float z) {
-            return !loaded(blocks, x, z) || blocks.getBlock(cell(x), cell(y), cell(z)) != world::airBlock();
+            return !loaded(blocks, x, z) || world::isSolid(blocks.getBlock(cell(x), cell(y), cell(z)));
         }
     }
 

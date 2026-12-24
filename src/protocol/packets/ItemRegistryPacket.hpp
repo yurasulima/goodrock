@@ -1,15 +1,26 @@
 #pragma once
 
+#include <cstdint>
+#include <string_view>
+#include <utility>
+#include <vector>
+
 #include "Packet.hpp"
 
 namespace gc::protocol {
-
-    class ItemRegistryPacket final : public OutboundPacket {
-    public:
-        PacketId id() const override {
-            return PacketId::ITEM_REGISTRY;
-        }
-        void write(BinaryWriter& writer) const override;
+    struct ItemEntry {
+        std::string_view name;
+        std::int16_t id;
     };
 
-}  // namespace gc::protocol
+    // каже клієнту, який номер у якого предмета
+    class ItemRegistryPacket final : public OutboundPacket {
+    public:
+        explicit ItemRegistryPacket(std::vector<ItemEntry> items) : items_{std::move(items)} {}
+        PacketId id() const override { return PacketId::ITEM_REGISTRY; }
+        void write(BinaryWriter& writer) const override;
+
+    private:
+        std::vector<ItemEntry> items_;
+    };
+}

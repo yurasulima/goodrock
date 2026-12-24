@@ -44,6 +44,7 @@ namespace gc::server {
         void sendReady(Session& session, PlayerLink& link);
         void relayChat(Session& session, const PlayerLink& link);
         void breakBlocks(Session& session);
+        void placeBlocks(Session& session);
         void sendBlockChanges();
         void unloadChunks();
         std::uint64_t tickCount_ = 0;

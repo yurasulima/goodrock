@@ -1,7 +1,7 @@
 #include "Server.hpp"
 
 #include <spdlog/spdlog.h>
-
+#include "world/item/Items.hpp"
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
@@ -24,6 +24,11 @@ namespace gc::server {
 
         std::string nameFor(std::uint64_t id) {
             return "Гравець " + std::to_string(id);
+        }
+        // клієнту не довіряємо: лише блоки поруч із гравцем
+        bool inReach(const Session &session, int x, int y, int z) {
+            const auto &p = session.position();
+            return p && std::abs(x - p->x) <= 8 && std::abs(y - p->y) <= 8 && std::abs(z - p->z) <= 8;
         }
     }
 
@@ -116,16 +121,36 @@ namespace gc::server {
 
     void Server::breakBlocks(Session &session) {
         for (const auto [x, y, z]: session.takeBreaks()) {
-            const auto &p = session.position();
-            // клієнту не довіряємо: лише блоки поруч із гравцем
-            const bool inReach = p && std::abs(x - p->x) <= 8 && std::abs(y - p->y) <= 8 && std::abs(z - p->z) <= 8;
-            if (!inReach || !world_.blocks().setBlock(x, y, z, world::airBlock())) {
+            if (!inReach(session, x, y, z) || !world_.blocks().setBlock(x, y, z, world::airBlock())) {
                 // відмова: повертаємо клієнту справжній блок
                 session.sendPacket(protocol::UpdateBlockPacket{x, y, z, world_.blocks().getBlock(x, y, z)});
             }
         }
     }
+    void Server::placeBlocks(Session &session) {
+        // сусід із кожного боку: низ, верх, північ, південь, захід, схід
+        static constexpr BlockPos SIDES[]{{0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}, {-1, 0, 0}, {1, 0, 0}};
 
+        for (const auto &click: session.takeClicks()) {
+            const bool known = click.face >= 0 && click.face < 6
+                               && click.slot >= 0 && click.slot < static_cast<int>(world::HOTBAR.size());
+            if (!known || !inReach(session, click.x, click.y, click.z)) {
+                continue;
+            }
+            const auto side = SIDES[click.face];
+            const int x = click.x + side.x;
+            const int y = click.y + side.y;
+            const int z = click.z + side.z;
+
+            auto &blocks = world_.blocks();
+            const bool canPlace = world::isSolid(blocks.getBlock(click.x, click.y, click.z))  // є до чого ставити
+                                  && !world::isSolid(blocks.getBlock(x, y, z));               // місце вільне
+            if (!canPlace || !blocks.setBlock(x, y, z, world::HOTBAR[click.slot].block.hash)) {
+                // відмова: повертаємо клієнту справжній блок
+                session.sendPacket(protocol::UpdateBlockPacket{x, y, z, blocks.getBlock(x, y, z)});
+            }
+        }
+    }
     void Server::sendBlockChanges() {
         const auto changes = world_.blocks().takeChanges();
         if (changes.empty()) {
@@ -218,6 +243,7 @@ namespace gc::server {
                 }
                 sendReady(*session, it->second);
                 breakBlocks(*session);
+                placeBlocks(*session);
                 relayChat(*session, it->second);
             }
         }
