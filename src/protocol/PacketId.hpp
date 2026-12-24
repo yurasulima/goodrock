@@ -18,7 +18,7 @@ namespace gc::protocol {
         ADD_PLAYER = 12,
         ADD_ACTOR = 13,
         REMOVE_ACTOR = 14,
-        
+
         MOVE_ACTOR_ABSOLUTE = 18,
 
         UPDATE_BLOCK = 21,
@@ -44,6 +44,8 @@ namespace gc::protocol {
         PLAYER_AUTH_INPUT = 144,
         CREATIVE_CONTENT = 145,
 
+        PACKET_VIOLATION_WARNING = 156,
+        
         ITEM_REGISTRY = 162,
 
         REQUEST_NETWORK_SETTINGS = 193,

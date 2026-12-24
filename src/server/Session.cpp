@@ -186,7 +186,15 @@ namespace gc::server {
                         }
                     }
                     break;
-
+                case PACKET_VIOLATION_WARNING: {
+                    const auto type = packet.varint();
+                    const auto severity = packet.varint();
+                    const auto badId = packet.varint();
+                    const auto context = packet.string();
+                    spdlog::error("клієнт скаржиться: пакет {}, тип {}, рівень {}: {}",
+                                  badId, type, severity, context);
+                    break;
+                }
                 default:
                     break;
             }
