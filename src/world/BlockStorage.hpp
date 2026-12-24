@@ -9,8 +9,11 @@ namespace gc::world {
     class BlockStorage {
     public:
         // створює плоскі чанки в радіусі від (0, 0)
-        explicit BlockStorage(int radius);
-
+        explicit BlockStorage(int radius); 
+        // тільки з послідовної фази
+        void insert(int cx, int cz, const Chunk& chunk) {
+            chunks_.try_emplace(key(cx, cz), chunk);
+        }
         // поза чанками та по висоті 0..15 повертає повітря
         std::int32_t getBlock(int x, int y, int z) const;
         // false, якщо там немає чанка

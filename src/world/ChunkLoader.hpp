@@ -1,0 +1,45 @@
+#pragma once
+#include <taskflow/core/executor.hpp>
+
+#include "BlockStorage.hpp"
+#include "FlatGenerator.hpp"
+
+
+namespace gc::world {
+    class ChunkLoader {
+    public:
+        void request(tf::Executor &executor, const BlockStorage &blocks, int cx, int cz) {
+            if (blocks.chunk(cx, cz) || !pending_.emplace(cx, cz).second) {
+                return;
+            };
+            executor.silent_async([this, cx, cz] {
+                const auto chunk = world::generateChunk(cx, cz);
+                std::lock_guard lock{mutex_};
+                ready_.push_back({cx, cz, chunk});
+            });
+        };
+        void collect(world::BlockStorage& blocks) {
+            std::vector<Ready> ready;
+            {
+
+                std::lock_guard lock{mutex_};
+                ready.swap(ready_);
+            }
+            for (const auto& [cx, cz, chunk] : ready) {
+                blocks.insert(cx, cz, chunk);
+                pending_.erase({cx, cz});
+
+            }
+
+        }
+
+    private:
+        struct Ready {
+            int cx, cz;
+            world::Chunk chunk;
+        };
+        std::set<std::pair<int, int>> pending_;
+        std::mutex mutex_;
+        std::vector<Ready> ready_;
+    };
+}

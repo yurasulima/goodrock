@@ -43,13 +43,19 @@ namespace gc::world {
         static const auto air = blockHash("minecraft:air");
         return air;
     }
-
+    Chunk generateChunk(int /*cx*/, int /*cz*/) {
+        return makeFlatChunk();
+    }
     Chunk makeFlatChunk() {
-        Chunk chunk{blockHash("minecraft:stone")};
+        Chunk chunk{airBlock()};
+        const auto stone = blockHash("minecraft:stone");
         const auto dirt = blockHash("minecraft:dirt");
         const auto grass = blockHash("minecraft:grass_block");
         for (int x = 0; x < Chunk::SIZE; ++x) {
             for (int z = 0; z < Chunk::SIZE; ++z) {
+                for (int y = 0; y < 12; ++y) {
+                    chunk.setBlock(x, y, z, stone);
+                }
                 for (int y = 12; y < 15; ++y) {
                     chunk.setBlock(x, y, z, dirt);
                 }

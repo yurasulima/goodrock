@@ -12,11 +12,17 @@
 #include "Session.hpp"
 #include "TickStats.hpp"
 #include <unordered_map>
+
+#include "world/ChunkLoader.hpp"
+
 namespace gc::server {
 
     struct PlayerLink {
         entt::entity entity;
         std::unordered_set<std::uint64_t> known;
+        std::vector<std::pair<int, int>> wanted; // ще не надіслані чанки
+        int chunkX = 0;  // чанк, навколо якого клієнт має чанки
+        int chunkZ = 0;
     };
 
 
@@ -32,12 +38,15 @@ namespace gc::server {
         std::unordered_set<std::uint64_t> known;
         void run(std::stop_token token);
         std::unordered_map<Session*, PlayerLink> players_;
+        void streamChunks(Session& session, PlayerLink& link, const protocol::Vec3& position);
+        void sendReady(Session& session, PlayerLink& link);
         std::uint64_t tickCount_ = 0;
 
         std::mutex mutex_;
         std::vector<std::shared_ptr<Session>> sessions_;
         // останнім: знищується першим і чекає потік, поки mutex_ і sessions_ ще живі
         TickStats tickStats_;
+        world::ChunkLoader loader_;
         tf::Executor executor_;
 
 

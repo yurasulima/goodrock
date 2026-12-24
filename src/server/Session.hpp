@@ -45,6 +45,12 @@ namespace gc::server {
         bool isInGame() const {
             return state_ == State::IN_GAME;
         }
+
+        int radius() const { return sentRadius_; }
+        void sendCenter(int x, int y, int z);
+        void sendChunk(int cx, int cz);
+
+
     private:
         void send(const std::vector<std::byte>& data);
         void handlePacket(const RawPacket& packet);  // замість handleBatch

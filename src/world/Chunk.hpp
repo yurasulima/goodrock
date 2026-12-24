@@ -10,7 +10,7 @@ namespace gc::world {
     class Chunk {
     public:
         static constexpr int SIZE = 16;
-
+        static constexpr int HEIGHT = SIZE * 2;
         explicit Chunk(std::int32_t fillBlock) {
             blocks_.fill(fillBlock);
         }
@@ -25,10 +25,10 @@ namespace gc::world {
         }
     private:
         static int index(int x, int y, int z) {
-            return (x * SIZE + z) * SIZE + y;
+            return (x * SIZE + z) * HEIGHT + y;
         }
 
-        std::array<std::int32_t, SIZE * SIZE * SIZE> blocks_{};
+        std::array<std::int32_t, SIZE * SIZE * HEIGHT> blocks_{};
     };
 
 }  // namespace gc::world

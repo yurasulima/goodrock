@@ -12,6 +12,12 @@ namespace gc::world {
                 blocks_.setBlock(x, 15, z, world::airBlock());
             }
         }
+
+        const auto wall = blocks_.getBlock(0, 0, 0);  // камінь
+        for (int z = 0; z < 16; ++z) {
+            blocks_.setBlock(2, 16, z, wall);
+            blocks_.setBlock(2, 17, z, wall);
+        }
     }
 
     entt::entity World::addPlayer() {

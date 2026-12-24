@@ -11,6 +11,8 @@ namespace gc::world {
     class World {
     public:
         World();
+
+        world::BlockStorage& blocks() { return blocks_; }
         const world::BlockStorage& blocks() const { return blocks_; }
         entt::entity addPlayer();
         void spawnMobs(int count);

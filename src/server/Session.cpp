@@ -74,6 +74,15 @@ namespace gc::server {
         }
     }
 
+    void Session::sendCenter(int x, int y, int z) {
+        sendPacket(protocol::NetworkChunkPublisherUpdatePacket{
+                x, y, z, static_cast<std::uint32_t>(sentRadius_ * world::Chunk::SIZE)});
+    }
+
+    void Session::sendChunk(int cx, int cz) {
+        const auto data = cache_->payload(cx, cz);
+        sendPacket(protocol::LevelChunkPacket{cx, cz, data});
+    }
     void Session::send(const std::vector<std::byte>& data) {
         ZoneScoped;
         Sender sender;

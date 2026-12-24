@@ -1,7 +1,8 @@
 #include "Server.hpp"
 #include "entity/Components.hpp"
 #include <spdlog/spdlog.h>
-
+#include <cmath>
+#include <cstdlib>
 #include <chrono>
 #include <tracy/Tracy.hpp>
 
@@ -33,20 +34,61 @@ namespace gc::server {
         }
     }
 
-    void Server::tick() {
-        ZoneScoped;
-
-
-
-
-        const auto start = std::chrono::steady_clock::now();
-        tickCount_ += 1;
-        if (tickCount_ % 20 == 0) {
-            // spdlog::info("Tick {}", tickCount_);
+    void Server::streamChunks(Session &session, PlayerLink &link, const protocol::Vec3 &p) {
+        constexpr float LIMIT = 30'000'000.f; // клієнту не довіряємо
+        const int radius = session.radius();
+        if (radius == 0 || std::abs(p.x) > LIMIT || std::abs(p.z) > LIMIT) {
+            return;
+        }
+        const int cx = static_cast<int>(std::floor(p.x / 16.f));
+        const int cz = static_cast<int>(std::floor(p.z / 16.f));
+        if (cx == link.chunkX && cz == link.chunkZ) {
+            return;
         }
 
+        session.sendCenter(static_cast<int>(std::floor(p.x)), static_cast<int>(std::floor(p.y)),
+                           static_cast<int>(std::floor(p.z)));
+        for (int x = cx - radius; x <= cx + radius; ++x) {
+            for (int z = cz - radius; z <= cz + radius; ++z) {
+                // лише ті, яких не було у квадраті навколо старого центру
+                if (std::abs(x - link.chunkX) > radius || std::abs(z - link.chunkZ) > radius) {
+                    link.wanted.emplace_back(x, z);
+                    loader_.request(executor_, world_.blocks(), x, z);
+                }
+            }
+        }
+        link.chunkX = cx;
+        link.chunkZ = cz;
+    }
+
+    void Server::sendReady(Session &session, PlayerLink &link) {
+        const int radius = session.radius();
+        int budget = 16; // чанків на гравця за тік
+        std::erase_if(link.wanted, [&](const auto &pos) {
+            const auto [x, z] = pos;
+            if (std::abs(x - link.chunkX) > radius || std::abs(z - link.chunkZ) > radius) {
+                return true; // гравець уже пішов далі
+            }
+            if (budget == 0 || !world_.blocks().chunk(x, z)) {
+                return false;
+            }
+            --budget;
+            session.sendChunk(x, z);
+            return true;
+        });
+    }
+
+      void Server::tick() {
+        ZoneScoped;
+        using Clock = std::chrono::steady_clock;
+
+        const auto start = Clock::now();
+        tickCount_ += 1;
+
         std::lock_guard lock{mutex_};
-        const auto removed = std::erase_if(sessions_, [this](const auto &session) {
+        const auto t0 = Clock::now();
+
+        const auto removed = std::erase_if(sessions_, [this](const auto& session) {
             if (!session->isClosed()) {
                 return false;
             }
@@ -59,6 +101,8 @@ namespace gc::server {
         if (removed > 0) {
             spdlog::info("прибрано сесій: {}, лишилось: {}", removed, sessions_.size());
         }
+        loader_.collect(world_.blocks());
+
         for (const auto& session : sessions_) {
             session->tick(chunkCache_);
             if (session->isInGame() && !players_.contains(session.get())) {
@@ -67,41 +111,53 @@ namespace gc::server {
             if (const auto it = players_.find(session.get()); it != players_.end()) {
                 if (const auto& p = session->position()) {
                     world_.setPosition(it->second.entity, {p->x, p->y, p->z});
+                    streamChunks(*session, it->second, *p);
                 }
+                sendReady(*session, it->second);
             }
         }
+        const auto t1 = Clock::now();
+
         world_.tick(0.05f);
+        const auto t2 = Clock::now();
+
         // реплікація: світ тільки читається, кожна задача пише у свою сесію
         std::vector<std::pair<Session*, PlayerLink*>> targets;
         targets.reserve(players_.size());
         for (auto& [session, link] : players_) {
             targets.emplace_back(session, &link);
         }
-
         if (!targets.empty()) {
             tf::Taskflow flow;
             flow.for_each(targets.begin(), targets.end(), [this](const auto& target) {
                 replicate(world_.registry(), world_.grid(),
-                world_.registry().get<entity::Position>(target.second->entity),
-                *target.first, target.second->known);
+                          world_.registry().get<entity::Position>(target.second->entity),
+                          *target.first, target.second->known);
             });
             executor_.run(flow).wait();
         }
-        std::vector<Session *> pending;
-        for (const auto &session: sessions_) {
+        const auto t3 = Clock::now();
+
+        std::vector<Session*> pending;
+        for (const auto& session : sessions_) {
             if (session->hasOutgoing()) {
                 pending.push_back(session.get());
             }
         }
-
         if (!pending.empty()) {
             tf::Taskflow flow;
-            flow.for_each(pending.begin(), pending.end(), [](Session *session) { session->flush(); });
+            flow.for_each(pending.begin(), pending.end(), [](Session* session) { session->flush(); });
             executor_.run(flow).wait();
         }
+        const auto t4 = Clock::now();
 
-        tickStats_.add(std::chrono::steady_clock::now() - start);
+        const auto ms = [](auto d) { return std::chrono::duration<double, std::milli>(d).count(); };
+        if (ms(t4 - start) > 10) {
+            spdlog::warn("повільний тік {:.1f}: lock={:.1f} sessions={:.1f} world={:.1f} repl={:.1f} flush={:.1f}",
+                         ms(t4 - start), ms(t0 - start), ms(t1 - t0), ms(t2 - t1), ms(t3 - t2), ms(t4 - t3));
+        }
 
+        tickStats_.add(t4 - start);
         FrameMark;
     }
 } // namespace gc::server

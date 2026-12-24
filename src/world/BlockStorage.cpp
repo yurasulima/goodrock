@@ -6,7 +6,7 @@ namespace gc::world {
     namespace {
         // поки що чанк має лише один sub-chunk
         bool insideHeight(int y) {
-            return y >= 0 && y < Chunk::SIZE;
+            return y >= 0 && y < Chunk::HEIGHT;
         }
     }
 
@@ -17,6 +17,7 @@ namespace gc::world {
             }
         }
     }
+
 
     std::int32_t BlockStorage::getBlock(int x, int y, int z) const {
         if (!insideHeight(y)) {

@@ -15,7 +15,7 @@ namespace gc::protocol {
     inline constexpr std::int32_t PLAYER_SPAWN_Y = 18;
 
     inline constexpr int EMPTY_SUB_CHUNKS_BELOW = 4;  // y від -64 до -1
-    inline constexpr int SENT_SUB_CHUNKS = EMPTY_SUB_CHUNKS_BELOW + 1;
+    inline constexpr int SENT_SUB_CHUNKS = EMPTY_SUB_CHUNKS_BELOW + 2;
 
     inline constexpr std::size_t MAX_BATCH = 4 * 1024 * 1024;
 
