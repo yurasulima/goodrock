@@ -40,6 +40,7 @@ namespace gc::server {
         std::unordered_map<Session*, PlayerLink> players_;
         void streamChunks(Session& session, PlayerLink& link, const protocol::Vec3& position);
         void sendReady(Session& session, PlayerLink& link);
+        void relayChat(Session& session, const PlayerLink& link);
         void breakBlocks(Session& session);
         std::uint64_t tickCount_ = 0;
         bool blocksChanged_ = false;

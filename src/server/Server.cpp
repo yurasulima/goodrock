@@ -5,17 +5,19 @@
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
+#include <ranges>
 #include <tracy/Tracy.hpp>
 #include <utility>
-
+#include <string>
 #include "Replication.hpp"
 #include "entity/Components.hpp"
+#include "protocol/packets/TextPacket.hpp"
 #include "protocol/packets/UpdateBlockPacket.hpp"
 #include "world/FlatGenerator.hpp"
 
 namespace gc::server {
     namespace {
-        constexpr std::size_t MIN_PARALLEL = 4;  // менше не варте передачі в інший потік
+        constexpr std::size_t MIN_PARALLEL = 4; // менше не варте передачі в інший потік
     }
 
     void Server::addSession(std::shared_ptr<Session> session) {
@@ -42,8 +44,8 @@ namespace gc::server {
         }
     }
 
-    void Server::streamChunks(Session& session, PlayerLink& link, const protocol::Vec3& p) {
-        constexpr float LIMIT = 30'000'000.f;  // клієнту не довіряємо
+    void Server::streamChunks(Session &session, PlayerLink &link, const protocol::Vec3 &p) {
+        constexpr float LIMIT = 30'000'000.f; // клієнту не довіряємо
         const int radius = session.radius();
         if (radius == 0 || std::abs(p.x) > LIMIT || std::abs(p.z) > LIMIT) {
             return;
@@ -69,13 +71,13 @@ namespace gc::server {
         link.chunkZ = cz;
     }
 
-    void Server::sendReady(Session& session, PlayerLink& link) {
+    void Server::sendReady(Session &session, PlayerLink &link) {
         const int radius = session.radius();
-        int budget = 16;  // чанків на гравця за тік
-        std::erase_if(link.wanted, [&](const auto& pos) {
+        int budget = 16; // чанків на гравця за тік
+        std::erase_if(link.wanted, [&](const auto &pos) {
             const auto [x, z] = pos;
             if (std::abs(x - link.chunkX) > radius || std::abs(z - link.chunkZ) > radius) {
-                return true;  // гравець уже пішов далі
+                return true; // гравець уже пішов далі
             }
             if (budget == 0 || !world_.blocks().chunk(x, z)) {
                 return false;
@@ -86,9 +88,20 @@ namespace gc::server {
         });
     }
 
-    void Server::breakBlocks(Session& session) {
-        for (const auto [x, y, z] : session.takeBreaks()) {
-            const auto& p = session.position();
+    void Server::relayChat(Session &session, const PlayerLink &link) {
+        for (const auto &message: session.takeChat()) {
+            const auto id = world_.registry().get<entity::NetworkActor>(link.entity).runtimeId;
+            const auto author = "Гравець " + std::to_string(id);
+            spdlog::info("чат <{}> {}", author, message);
+            for (const auto &other: players_ | std::views::keys) {
+                other->sendPacket(protocol::TextPacket{author, message});
+            }
+        }
+    }
+
+    void Server::breakBlocks(Session &session) {
+        for (const auto [x, y, z]: session.takeBreaks()) {
+            const auto &p = session.position();
             // клієнту не довіряємо: лише блоки поруч із гравцем
             const bool inReach = p && std::abs(x - p->x) <= 8 && std::abs(y - p->y) <= 8 && std::abs(z - p->z) <= 8;
             if (!inReach || !world_.blocks().setBlock(x, y, z, world::airBlock())) {
@@ -97,7 +110,7 @@ namespace gc::server {
                 continue;
             }
             blocksChanged_ = true;
-            for (auto& [other, link] : players_) {
+            for (auto &[other, link]: players_) {
                 other->sendPacket(protocol::UpdateBlockPacket{x, y, z, world::airBlock()});
             }
         }
@@ -113,7 +126,7 @@ namespace gc::server {
         std::lock_guard lock{mutex_};
         const auto t0 = Clock::now();
 
-        const auto removed = std::erase_if(sessions_, [this](const auto& session) {
+        const auto removed = std::erase_if(sessions_, [this](const auto &session) {
             if (!session->isClosed()) {
                 return false;
             }
@@ -129,22 +142,23 @@ namespace gc::server {
 
         loader_.collect(world_.blocks());
         if (blocksChanged_) {
-            chunkCache_.invalidate();  // щоб нові гравці отримали вже зламаний світ
+            chunkCache_.invalidate(); // щоб нові гравці отримали вже зламаний світ
             blocksChanged_ = false;
         }
 
-        for (const auto& session : sessions_) {
+        for (const auto &session: sessions_) {
             session->tick(chunkCache_);
             if (session->isInGame() && !players_.contains(session.get())) {
                 players_.emplace(session.get(), PlayerLink{world_.addPlayer()});
             }
             if (const auto it = players_.find(session.get()); it != players_.end()) {
-                if (const auto& p = session->position()) {
+                if (const auto &p = session->position()) {
                     world_.setPosition(it->second.entity, {p->x, p->y, p->z});
                     streamChunks(*session, it->second, *p);
                 }
                 sendReady(*session, it->second);
                 breakBlocks(*session);
+                relayChat(*session, it->second);
             }
         }
         const auto t1 = Clock::now();
@@ -153,18 +167,18 @@ namespace gc::server {
         const auto t2 = Clock::now();
 
         // реплікація: світ тільки читається, кожна задача пише у свою сесію
-        std::vector<std::pair<Session*, PlayerLink*>> targets;
+        std::vector<std::pair<Session *, PlayerLink *> > targets;
         targets.reserve(players_.size());
-        for (auto& [session, link] : players_) {
+        for (auto &[session, link]: players_) {
             targets.emplace_back(session, &link);
         }
-        const auto replicateOne = [this](const std::pair<Session*, PlayerLink*>& target) {
+        const auto replicateOne = [this](const std::pair<Session *, PlayerLink *> &target) {
             replicate(world_.registry(), world_.grid(),
                       world_.registry().get<entity::Position>(target.second->entity),
                       *target.first, target.second->known);
         };
         if (targets.size() < MIN_PARALLEL) {
-            for (const auto& target : targets) {
+            for (const auto &target: targets) {
                 replicateOne(target);
             }
         } else {
@@ -174,19 +188,19 @@ namespace gc::server {
         }
         const auto t3 = Clock::now();
 
-        std::vector<Session*> pending;
-        for (const auto& session : sessions_) {
+        std::vector<Session *> pending;
+        for (const auto &session: sessions_) {
             if (session->hasOutgoing()) {
                 pending.push_back(session.get());
             }
         }
         if (pending.size() < MIN_PARALLEL) {
-            for (auto* session : pending) {
+            for (auto *session: pending) {
                 session->flush();
             }
         } else {
             tf::Taskflow flow;
-            flow.for_each(pending.begin(), pending.end(), [](Session* session) { session->flush(); });
+            flow.for_each(pending.begin(), pending.end(), [](Session *session) { session->flush(); });
             executor_.run(flow).wait();
         }
         const auto t4 = Clock::now();
@@ -200,4 +214,4 @@ namespace gc::server {
         tickStats_.add(t4 - start);
         FrameMark;
     }
-}  // namespace gc::server
+} // namespace gc::server

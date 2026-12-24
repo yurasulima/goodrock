@@ -12,13 +12,14 @@ namespace gc::protocol {
         RESOURCE_PACKS_INFO = 6,
         RESOURCE_PACK_STACK = 7,
         RESOURCE_PACK_CLIENT_RESPONSE = 8,
-
+        TEXT = 9,
+        
         START_GAME = 11,
 
         ADD_ACTOR = 13,
         REMOVE_ACTOR = 14,
         MOVE_ACTOR_ABSOLUTE = 18,
-        
+
         UPDATE_BLOCK = 21,
 
         PLAYER_ACTION = 36,

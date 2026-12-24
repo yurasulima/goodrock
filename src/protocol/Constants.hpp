@@ -7,7 +7,7 @@
 namespace gc::protocol {
     inline constexpr std::uint16_t COMPRESSION_THRESHOLD = 256;
     inline constexpr std::size_t MAX_SEGMENT = 10'000;  // даних в одному повідомленні NetherNet
-    inline constexpr std::int32_t CHUNK_RADIUS = 4;
+    inline constexpr std::int32_t CHUNK_RADIUS = 74;
     // точка спавну: StartGame і NetworkChunkPublisherUpdate мають збігатися
     inline constexpr std::int32_t SPAWN_X = 8;
     inline constexpr std::int32_t SPAWN_Z = 8;

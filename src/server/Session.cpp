@@ -1,7 +1,6 @@
 #include "Session.hpp"
 
 #include <spdlog/spdlog.h>
-
 #include <algorithm>
 #include <cstdlib>
 #include <utility>
@@ -27,6 +26,9 @@
 #include "world/Chunk.hpp"
 #include "world/FlatGenerator.hpp"
 #include <cmath>
+
+#include "protocol/packets/TextPacket.hpp"
+
 namespace gc::server {
     void Session::push(std::vector<std::byte> batch) {
         ZoneScoped;
@@ -37,7 +39,7 @@ namespace gc::server {
         }
 
         std::vector<RawPacket> parsed;
-        protocol::BinaryReader reader{{reinterpret_cast<const std::uint8_t*>(plain->data()), plain->size()}};
+        protocol::BinaryReader reader{{reinterpret_cast<const std::uint8_t *>(plain->data()), plain->size()}};
         try {
             while (reader.remaining() > 0) {
                 protocol::BinaryReader packet{reader.bytes(reader.varuint())};
@@ -45,7 +47,7 @@ namespace gc::server {
                 const auto body = packet.bytes(packet.remaining());
                 parsed.push_back({id, {body.begin(), body.end()}});
             }
-        } catch (const std::out_of_range& e) {
+        } catch (const std::out_of_range &e) {
             spdlog::warn("битий пакет: {}", e.what());
         }
 
@@ -59,36 +61,38 @@ namespace gc::server {
     }
 
     void Session::flush() {
-        for (auto& queued : queued_) {
-            for (const auto& message : queued.before.take()) {
+        for (auto &queued: queued_) {
+            for (const auto &message: queued.before.take()) {
                 send(message);
             }
-            for (const auto& message : *queued.cached) {
+            for (const auto &message: *queued.cached) {
                 send(message);
             }
         }
         queued_.clear();
 
-        for (const auto& message : outgoing_.take()) {
+        for (const auto &message: outgoing_.take()) {
             send(message);
         }
     }
 
     void Session::sendCenter(int x, int y, int z) {
         sendPacket(protocol::NetworkChunkPublisherUpdatePacket{
-                x, y, z, static_cast<std::uint32_t>(sentRadius_ * world::Chunk::SIZE)});
+            x, y, z, static_cast<std::uint32_t>(sentRadius_ * world::Chunk::SIZE)
+        });
     }
 
     void Session::sendChunk(int cx, int cz) {
         const auto data = cache_->payload(cx, cz);
         sendPacket(protocol::LevelChunkPacket{cx, cz, data});
     }
-    void Session::send(const std::vector<std::byte>& data) {
+
+    void Session::send(const std::vector<std::byte> &data) {
         ZoneScoped;
         Sender sender;
         {
             std::lock_guard lock{mutex_};
-            sender = sender_;  // копія під замком
+            sender = sender_; // копія під замком
         }
 
         if (!sender) {
@@ -96,12 +100,12 @@ namespace gc::server {
         }
         try {
             sender(data);
-        } catch (const std::exception& e) {
+        } catch (const std::exception &e) {
             spdlog::warn("не вдалося надіслати: {}", e.what());
         }
     }
 
-    void Session::handlePacket(const RawPacket& raw) {
+    void Session::handlePacket(const RawPacket &raw) {
         ZoneScoped;
         protocol::BinaryReader packet{raw.body};
         using enum protocol::PacketId;
@@ -136,20 +140,35 @@ namespace gc::server {
                     break;
                 case PLAYER_AUTH_INPUT:
                     if (state_ == State::IN_GAME) {
-                        packet.f32();  // pitch
-                        packet.f32();  // yaw
+                        packet.f32(); // pitch
+                        packet.f32(); // yaw
                         auto p = packet.vec3();
                         // клієнту не довіряємо: NaN зламає просторову сітку
                         if (std::isfinite(p.x) && std::isfinite(p.y) && std::isfinite(p.z)) {
-                            p.y -= 1.62f;  // клієнт шле висоту очей
+                            p.y -= 1.62f; // клієнт шле висоту очей
                             position_ = p;
                         }
                     }
                     break;
-
+                case TEXT:
+                    if (state_ == State::IN_GAME) {
+                        packet.boolean();  // localize
+                        packet.u8();       // категорія
+                        if (packet.u8() != protocol::TextPacket::CHAT) {
+                            break;
+                        }
+                        packet.string();   // ім'я від клієнта: не довіряємо, ігноруємо
+                        auto message = packet.string();
+                        // прибираємо керуючі символи (UTF-8 не зачіпається)
+                        std::erase_if(message, [](unsigned char c) { return c < 32 || c == 127; });
+                        if (!message.empty() && message.size() <= 512 && chat_.size() < 4) {
+                            chat_.push_back(std::move(message));
+                        }
+                    }
+                    break;
                 case PLAYER_ACTION:
                     if (state_ == State::IN_GAME) {
-                        packet.varuint();  // runtime id
+                        packet.varuint(); // runtime id
                         const auto action = packet.varint();
                         const int x = static_cast<int>(packet.varint());
                         const int y = static_cast<int>(packet.varint());
@@ -165,21 +184,20 @@ namespace gc::server {
                 default:
                     break;
             }
-        } catch (const std::out_of_range& e) {
+        } catch (const std::out_of_range &e) {
             spdlog::warn("битий пакет: {}", e.what());
         }
     }
 
-    void Session::sendPacket(const protocol::OutboundPacket& packet) {
+    void Session::sendPacket(const protocol::OutboundPacket &packet) {
         ZoneScoped;
         protocol::BinaryWriter writer;
         packet.write(writer);
 
         outgoing_.add(std::to_underlying(packet.id()), writer.data());
-
     }
 
-    void Session::handleChunkRadiusRequest(protocol::BinaryReader& reader) {
+    void Session::handleChunkRadiusRequest(protocol::BinaryReader &reader) {
         protocol::RequestChunkRadiusPacket request;
         request.read(reader);
         spdlog::info("клієнт просить радіус {}", request.radius());
@@ -203,11 +221,11 @@ namespace gc::server {
 
     // надсилає лише чанки, яких клієнт ще не має
     void Session::sendChunks(std::int32_t radius) {
-
         ZoneScoped;
         sendPacket(protocol::NetworkChunkPublisherUpdatePacket{
-                protocol::SPAWN_X, protocol::PLAYER_SPAWN_Y, protocol::SPAWN_Z,
-                static_cast<std::uint32_t>(radius * world::Chunk::SIZE)});
+            protocol::SPAWN_X, protocol::PLAYER_SPAWN_Y, protocol::SPAWN_Z,
+            static_cast<std::uint32_t>(radius * world::Chunk::SIZE)
+        });
 
         if (sentRadius_ == 0) {
             // перший вхід: беремо готові стиснуті байти
@@ -216,7 +234,6 @@ namespace gc::server {
             for (int x = -radius; x <= radius; ++x) {
                 for (int z = -radius; z <= radius; ++z) {
                     if (std::abs(x) > sentRadius_ || std::abs(z) > sentRadius_) {
-
                         const auto data = cache_->payload(x, z);
                         sendPacket(protocol::LevelChunkPacket{x, z, data});
                     }
@@ -233,7 +250,7 @@ namespace gc::server {
         state_ = State::RESOURCE_PACKS;
     }
 
-    void Session::handleResourcePackResponse(protocol::BinaryReader& reader) {
+    void Session::handleResourcePackResponse(protocol::BinaryReader &reader) {
         using Status = protocol::ResourcePackClientResponsePacket::Status;
 
         protocol::ResourcePackClientResponsePacket response;
@@ -251,7 +268,7 @@ namespace gc::server {
         }
     }
 
-    void Session::tick(ChunkCache& cache) {
+    void Session::tick(ChunkCache &cache) {
         cache_ = &cache;
 
         std::vector<RawPacket> packets;
@@ -260,9 +277,8 @@ namespace gc::server {
             packets.swap(incoming_);
         }
 
-        for (const auto& packet : packets) {
+        for (const auto &packet: packets) {
             handlePacket(packet);
         }
-
     }
-}  // namespace gc::server
+} // namespace gc::server
