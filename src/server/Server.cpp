@@ -117,6 +117,12 @@ namespace gc::server {
         }
     }
 
+    void Server::announce(const std::string &message) {
+        for (const auto &session: players_ | std::views::keys) {
+            session->sendPacket(protocol::SystemTextPacket{message});
+        }
+    }
+
     void Server::breakBlocks(Session &session) {
         for (const auto [x, y, z]: session.takeBreaks()) {
             if (!inReach(session, x, y, z) || !world_.blocks().setBlock(x, y, z, world::airBlock())) {
@@ -200,10 +206,12 @@ namespace gc::server {
             if (const auto it = players_.find(session.get()); it != players_.end()) {
                 const auto id = world_.registry().get<entity::NetworkActor>(it->second.entity).runtimeId;
                 world_.commands().push(game::Despawn{it->second.entity});
+                const auto name = std::move(it->second.name);
                 players_.erase(it);
                 for (auto &[other, link]: players_) {
                     other->sendPacket(protocol::PlayerListRemovePacket{uuidFor(id)});
                 }
+                announce("§e" + name + " виходить із гри");
             }
             return true;
         });
@@ -234,6 +242,7 @@ namespace gc::server {
                     other->sendPacket(protocol::PlayerListAddPacket{id, uuidFor(id), link.name});
                     session->sendPacket(protocol::PlayerListAddPacket{otherId, uuidFor(otherId), otherLink.name});
                 }
+                announce("§e" + link.name + " приєднується до гри");
             }
             if (const auto it = players_.find(session.get()); it != players_.end()) {
                 if (const auto &p = session->position()) {

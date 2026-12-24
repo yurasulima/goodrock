@@ -27,4 +27,23 @@ namespace gc::protocol {
         std::string_view author_;
         std::string_view message_;
     };
+
+    // повідомлення від самого сервера, без автора
+    class SystemTextPacket final : public OutboundPacket {
+    public:
+        explicit SystemTextPacket(std::string_view message) : message_{message} {}
+        PacketId id() const override { return PacketId::TEXT; }
+        void write(BinaryWriter& writer) const override {
+            writer.boolean(false);  // не перекладати
+            writer.u8(0);           // категорія: лише текст
+            writer.u8(0);           // тип: простий текст
+            writer.string(message_);
+            writer.string("");      // xuid
+            writer.string("");      // platform chat id
+            writer.boolean(false);  // без відфільтрованої версії
+        }
+
+    private:
+        std::string_view message_;
+    };
 }

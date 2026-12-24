@@ -45,6 +45,7 @@ namespace gc::server {
         void streamChunks(Session& session, PlayerLink& link, const protocol::Vec3& position);
         void sendReady(Session& session, PlayerLink& link);
         void relayChat(Session& session, const PlayerLink& link);
+        void announce(const std::string& message);
         void breakBlocks(Session& session);
         void placeBlocks(Session& session);
         void sendBlockChanges();
