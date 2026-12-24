@@ -17,6 +17,7 @@ option_end()
 add_requires("tracy", {configs = {tracy_enable = has_config("profile"), on_demand = true}})
 add_requires("catch2 3.x")
 add_requires("entt")
+add_requires("rocksdb v11.12")
 
 if is_plat("windows") then
     add_cxflags("/utf-8")
@@ -41,6 +42,7 @@ target("goodcore")
     set_kind("static")
     add_files("src/**.cpp|Main.cpp")
     add_includedirs("src", {public = true})
+    add_packages("rocksdb")
     add_packages("entt", "taskflow", "tracy", "asio", "libdatachannel", "openssl3", "libdeflate", "spdlog", {public = true})
 
 
