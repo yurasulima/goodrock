@@ -1,11 +1,18 @@
+#include <spdlog/async.h>
+#include <spdlog/sinks/stdout_color_sinks.h>
 #include <spdlog/spdlog.h>
 
 #include <exception>
-#include <atomic>
+
 #include "net/Signaling.hpp"
 #include "server/Server.hpp"
 
 int main() {
+    // друкує окремий потік, гра на консоль не чекає
+    spdlog::set_default_logger(
+        spdlog::create_async_nb<spdlog::sinks::stdout_color_sink_mt>("Server"));
+
+    int code = 0;
     try {
         gc::server::Server server;
         server.spawnMobs(100);
@@ -15,6 +22,8 @@ int main() {
         signaling.run(10000);
     } catch (const std::exception& e) {
         spdlog::critical("сервер зупинено: {}", e.what());
-        return 1;
+        code = 1;
     }
+    spdlog::shutdown();  // додрукувати все, що лишилося в черзі
+    return code;
 }
