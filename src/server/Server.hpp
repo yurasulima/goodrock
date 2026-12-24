@@ -54,7 +54,7 @@ namespace gc::server {
         tf::Executor executor_;
 
 
-        game::World world_;
+        game::World world_{protocol::CHUNK_RADIUS};
         ChunkCache chunkCache_{world_.blocks()};
         std::jthread thread_;
     };

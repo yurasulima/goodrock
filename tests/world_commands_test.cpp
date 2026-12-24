@@ -5,7 +5,7 @@
 using namespace gc;
 
 TEST_CASE("команди виконуються на наступному тіку") {
-    game::World world;
+    game::World world{4};
     world.spawnMobs(3);
     const auto view = [&] { return world.registry().view<const entity::NetworkActor>(); };
     CHECK(view().size() == 0);

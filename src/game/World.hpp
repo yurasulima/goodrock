@@ -5,13 +5,12 @@
 #include "CommandBuffer.hpp"
 #include "entity/SpatialGrid.hpp"
 #include "world/BlockStorage.hpp"
-#include "protocol/Constants.hpp"
 
 namespace gc::game {
     class World {
     public:
         World();
-
+        explicit World(int radius);
         world::BlockStorage& blocks() { return blocks_; }
         const world::BlockStorage& blocks() const { return blocks_; }
         entt::entity addPlayer();
@@ -24,7 +23,7 @@ namespace gc::game {
         }
         const entity::SpatialGrid& grid() const { return grid_; }
     private:
-        world::BlockStorage blocks_{protocol::CHUNK_RADIUS};
+        world::BlockStorage blocks_;
         void applyCommands();
         CommandBuffer commands_;
         std::uint64_t nextId_ = 2;  // 1 це гравець

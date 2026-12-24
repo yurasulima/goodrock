@@ -1,6 +1,6 @@
 #include "World.hpp"
 
-#include "world/FlatGenerator.hpp"
+ 
 #include "entity/Movement.hpp"
 #include "entity/Wander.hpp"
 #include <cmath>
@@ -8,7 +8,7 @@
 #include "world/block/Blocks.hpp"
 
 namespace gc::game {
-    World::World() {
+    World::World(int radius) : blocks_{radius} {
         for (int x = 14; x < 21; ++x) {
             for (int z = 14; z < 21; ++z) {
                 blocks_.setBlock(x, 14, z, world::airBlock());
