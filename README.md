@@ -1,5 +1,7 @@
 # Goodrock
 
+**Українська** | [English](README.en.md)
+
 Ядро сервера Minecraft Bedrock, написане з нуля на C++23. Проєкт у розробці.
 
 ## Що вже вміє
@@ -21,3 +23,6 @@ xmake run server
 Перша збірка довга, бо збирається RocksDB.
 
 Неофіційний проєкт, не пов'язаний з Mojang чи Microsoft.
+
+## Ліцензія
+[MIT](LICENSE)
