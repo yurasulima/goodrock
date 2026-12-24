@@ -41,6 +41,7 @@ jobs:
       - name: Run Tests
         run: xmake run tests
 
+
       - name: Prepare Release Package
         shell: pwsh
         run: |
@@ -62,13 +63,28 @@ jobs:
               Select-Object -First 1
 
           if (-not $serverExe) {
-              throw "server.exe not found in build directory!"
+              throw "server.exe not found!"
           }
 
           $releaseDir = $serverExe.Directory.FullName
 
           Write-Host "Release directory: $releaseDir"
 
+          # Копіюємо PEM із кореня репозиторію
+          $pemSource = Join-Path $PWD "server_key.pem"
+
+          if (-not (Test-Path $pemSource -PathType Leaf)) {
+              throw "server_key.pem not found in repository root!"
+          }
+
+          Copy-Item `
+              -Path $pemSource `
+              -Destination (Join-Path $releaseDir "server_key.pem") `
+              -Force
+
+          Write-Host "Copied server_key.pem to Release."
+
+          # Перевірка файлів
           foreach ($file in $requiredFiles) {
               $path = Join-Path $releaseDir $file
 
@@ -80,9 +96,10 @@ jobs:
                   throw "Release file is empty: $path"
               }
 
-              Write-Host "Found: $file"
+              Write-Host "Verified: $file"
           }
 
+          # Створення пакета
           $packageDir = Join-Path $PWD "goodrock-release"
 
           New-Item -ItemType Directory -Path $packageDir -Force |
@@ -100,7 +117,7 @@ jobs:
               -DestinationPath "$PWD\goodrock-release.zip" `
               -Force
 
-          Write-Host "Release package created:"
+          Write-Host "Release package created successfully."
           Get-Item "goodrock-release.zip" |
               Select-Object Name, Length
 
