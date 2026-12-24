@@ -22,7 +22,7 @@ namespace gc::protocol {
             w.string("");      // xuid
             w.string("");      // playfab id
             w.string("");      // platform chat id
-            w.i32(0);          // платформа
+            w.i32(-1);         // платформа: Unknown (0 не є значенням enum)
             writeSkin(w);
             w.boolean(false);  // teacher
             w.boolean(false);  // host

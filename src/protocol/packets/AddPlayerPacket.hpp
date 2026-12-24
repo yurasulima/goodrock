@@ -50,7 +50,7 @@ namespace gc::protocol {
             w.varuint(0);             // links
             w.boolean(false);         // не сидить на блоці
             w.string("");             // device id
-            w.i32(0);                 // платформа
+            w.i32(-1);                // платформа: Unknown (0 не є значенням enum)
         }
 
     private:
