@@ -18,6 +18,10 @@ namespace gc::protocol {
         ADD_ACTOR = 13,
         REMOVE_ACTOR = 14,
         MOVE_ACTOR_ABSOLUTE = 18,
+        
+        UPDATE_BLOCK = 21,
+
+        PLAYER_ACTION = 36,
 
         LEVEL_CHUNK = 58,
 

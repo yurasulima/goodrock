@@ -107,7 +107,7 @@ namespace gc::server {
         using enum protocol::PacketId;
 
         if (raw.id != PLAYER_AUTH_INPUT) {
-            spdlog::info("пакет id={}, тіло {} байт", std::to_underlying(raw.id), packet.remaining());
+            spdlog::debug("пакет id={}, тіло {} байт", std::to_underlying(raw.id), packet.remaining());
         }
 
         try {
@@ -146,6 +146,22 @@ namespace gc::server {
                         }
                     }
                     break;
+
+                case PLAYER_ACTION:
+                    if (state_ == State::IN_GAME) {
+                        packet.varuint();  // runtime id
+                        const auto action = packet.varint();
+                        const int x = static_cast<int>(packet.varint());
+                        const int y = static_cast<int>(packet.varint());
+                        const int z = static_cast<int>(packet.varint());
+                        spdlog::info("дія {} над блоком {} {} {}", action, x, y, z);
+                        constexpr int CREATIVE_DESTROY = 13;
+                        if (action == CREATIVE_DESTROY && breaks_.size() < 64) {
+                            breaks_.push_back({.x = x, .y = y, .z = z});
+                        }
+                    }
+                    break;
+
                 default:
                     break;
             }

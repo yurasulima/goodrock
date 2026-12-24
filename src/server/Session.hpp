@@ -12,17 +12,20 @@
 #include "protocol/BatchCodec.hpp"
 #include "protocol/BinaryStream.hpp"
 #include "protocol/packets/Packet.hpp"
-
+#include <utility>
 namespace gc::server {
     struct RawPacket {
         protocol::PacketId id;
         std::vector<std::uint8_t> body;
     };
 
-
+    struct BlockPos {
+        int x, y, z;
+    };
 
     class Session {
     public:
+        std::vector<BlockPos> takeBreaks() { return std::exchange(breaks_, {}); }
         // позиція ніг з останнього пакета клієнта
         const std::optional<protocol::Vec3>& position() const {
             return position_;
@@ -62,6 +65,7 @@ namespace gc::server {
             SPAWNING,
             IN_GAME,
         };
+        std::vector<BlockPos> breaks_;
         std::optional<protocol::Vec3> position_;  // тільки ігровий потік
         State state_ = State::LOGIN;  // чіпає тільки ігровий потік, замок не потрібен
         void handleChunkRadiusRequest(protocol::BinaryReader& reader);

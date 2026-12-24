@@ -40,8 +40,9 @@ namespace gc::server {
         std::unordered_map<Session*, PlayerLink> players_;
         void streamChunks(Session& session, PlayerLink& link, const protocol::Vec3& position);
         void sendReady(Session& session, PlayerLink& link);
+        void breakBlocks(Session& session);
         std::uint64_t tickCount_ = 0;
-
+        bool blocksChanged_ = false;
         std::mutex mutex_;
         std::vector<std::shared_ptr<Session>> sessions_;
         // останнім: знищується першим і чекає потік, поки mutex_ і sessions_ ще живі

@@ -35,7 +35,11 @@ namespace gc::server {
             }
             return messages;
         }
-
+        void invalidate() {
+            for (auto& messages : cache_) {
+                messages.clear();
+            }
+        }
         explicit ChunkCache(const world::BlockStorage& blocks) : blocks_{blocks} {}
 
         std::vector<std::uint8_t> payload(int cx, int cz) const {
