@@ -141,13 +141,18 @@ namespace gc::server {
                     break;
                 case PLAYER_AUTH_INPUT:
                     if (state_ == State::IN_GAME) {
-                        packet.f32(); // pitch
-                        packet.f32(); // yaw
+                        const float pitch = packet.f32();
+                        const float yaw = packet.f32();
                         auto p = packet.vec3();
-                        // клієнту не довіряємо: NaN зламає просторову сітку
                         if (std::isfinite(p.x) && std::isfinite(p.y) && std::isfinite(p.z)) {
-                            p.y -= 1.62f; // клієнт шле висоту очей
+                            p.y -= 1.62f;
                             position_ = p;
+                        }
+                        packet.f32();  // move vector x
+                        packet.f32();  // move vector z
+                        const float headYaw = packet.f32();
+                        if (std::isfinite(pitch) && std::isfinite(yaw) && std::isfinite(headYaw)) {
+                            look_ = {.pitch = pitch, .yaw = yaw, .headYaw = headYaw};
                         }
                     }
                     break;

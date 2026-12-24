@@ -11,6 +11,7 @@
 #include <string>
 #include "Replication.hpp"
 #include "entity/Components.hpp"
+#include "protocol/packets/PlayerListPacket.hpp"
 #include "protocol/packets/TextPacket.hpp"
 #include "protocol/packets/UpdateBlockPacket.hpp"
 #include "world/FlatGenerator.hpp"
@@ -18,6 +19,10 @@
 namespace gc::server {
     namespace {
         constexpr std::size_t MIN_PARALLEL = 4; // менше не варте передачі в інший потік
+
+        std::string nameFor(std::uint64_t id) {
+            return "Гравець " + std::to_string(id);
+        }
     }
 
     void Server::addSession(std::shared_ptr<Session> session) {
@@ -96,7 +101,7 @@ namespace gc::server {
     void Server::relayChat(Session &session, const PlayerLink &link) {
         for (const auto &message: session.takeChat()) {
             const auto id = world_.registry().get<entity::NetworkActor>(link.entity).runtimeId;
-            const auto author = "Гравець " + std::to_string(id);
+            const auto author = nameFor(id);
             spdlog::info("чат <{}> {}", author, message);
             for (const auto &other: players_ | std::views::keys) {
                 other->sendPacket(protocol::TextPacket{author, message});
@@ -136,8 +141,12 @@ namespace gc::server {
                 return false;
             }
             if (const auto it = players_.find(session.get()); it != players_.end()) {
+                const auto id = world_.registry().get<entity::NetworkActor>(it->second.entity).runtimeId;
                 world_.commands().push(world::Despawn{it->second.entity});
                 players_.erase(it);
+                for (auto &[other, link]: players_) {
+                    other->sendPacket(protocol::PlayerListRemovePacket{uuidFor(id)});
+                }
             }
             return true;
         });
@@ -156,6 +165,19 @@ namespace gc::server {
             if (session->isInGame() && !players_.contains(session.get())) {
                 auto& link = players_.emplace(session.get(), PlayerLink{world_.addPlayer()}).first->second;
                 link.radius = std::min(session->radius(), protocol::CHUNK_RADIUS);
+
+                // новенький і решта додають одне одного в список гравців
+                const auto id = world_.registry().get<entity::NetworkActor>(link.entity).runtimeId;
+                const auto name = nameFor(id);
+                for (auto &[other, otherLink]: players_) {
+                    if (other == session.get()) {
+                        continue;
+                    }
+                    const auto otherId = world_.registry().get<entity::NetworkActor>(otherLink.entity).runtimeId;
+                    const auto otherName = nameFor(otherId);
+                    other->sendPacket(protocol::PlayerListAddPacket{id, uuidFor(id), name});
+                    session->sendPacket(protocol::PlayerListAddPacket{otherId, uuidFor(otherId), otherName});
+                }
             }
             if (const auto it = players_.find(session.get()); it != players_.end()) {
                 if (const auto &p = session->position()) {
@@ -178,10 +200,21 @@ namespace gc::server {
         for (auto &[session, link]: players_) {
             targets.emplace_back(session, &link);
         }
-        const auto replicateOne = [this](const std::pair<Session *, PlayerLink *> &target) {
+        std::vector<PlayerView> views;
+        views.reserve(players_.size());
+        for (auto &[session, link]: players_) {
+            const auto id = world_.registry().get<entity::NetworkActor>(link.entity).runtimeId;
+            const auto &pos = world_.registry().get<entity::Position>(link.entity);
+            views.push_back({id, nameFor(id), {pos.x, pos.y, pos.z}, session->look()});
+        }
+
+        const auto replicateOne = [this, &views](const std::pair<Session *, PlayerLink *> &target) {
             replicate(world_.registry(), world_.grid(),
                       world_.registry().get<entity::Position>(target.second->entity),
                       *target.first, target.second->known);
+
+            const auto self = world_.registry().get<entity::NetworkActor>(target.second->entity).runtimeId;
+            replicatePlayers(views, self, *target.first, target.second->knownPlayers);
         };
         if (targets.size() < MIN_PARALLEL) {
             for (const auto &target: targets) {

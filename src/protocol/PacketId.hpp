@@ -15,9 +15,10 @@ namespace gc::protocol {
         TEXT = 9,
 
         START_GAME = 11,
-
+        ADD_PLAYER = 12,
         ADD_ACTOR = 13,
         REMOVE_ACTOR = 14,
+        
         MOVE_ACTOR_ABSOLUTE = 18,
 
         UPDATE_BLOCK = 21,
@@ -27,8 +28,10 @@ namespace gc::protocol {
         PLAYER_ACTION = 36,
 
         SET_ACTOR_DATA = 39,
-        
+
         LEVEL_CHUNK = 58,
+
+        PLAYER_LIST = 63,
 
         REQUEST_CHUNK_RADIUS = 69,
         CHUNK_RADIUS_UPDATED = 70,

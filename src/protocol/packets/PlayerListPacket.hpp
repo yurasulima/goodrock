@@ -1,0 +1,84 @@
+#pragma once
+
+#include <string>
+#include <string_view>
+
+#include "Packet.hpp"
+
+namespace gc::protocol {
+    class PlayerListAddPacket final : public OutboundPacket {
+    public:
+        PlayerListAddPacket(std::uint64_t id, const Uuid& uuid, std::string_view name)
+            : entityId_{id}, uuid_{uuid}, name_{name} {}
+        PacketId id() const override { return PacketId::PLAYER_LIST; }
+
+        void write(BinaryWriter& w) const override {
+            w.varuint(1);      // один запис
+            w.varuint(1);      // варіант: додати
+            w.u8(0);           // стара дія: додати
+            w.uuid(uuid_);
+            w.varint(static_cast<std::int64_t>(entityId_));
+            w.string(name_);
+            w.string("");      // xuid
+            w.string("");      // playfab id
+            w.string("");      // platform chat id
+            w.i32(0);          // платформа
+            writeSkin(w);
+            w.boolean(false);  // teacher
+            w.boolean(false);  // host
+            w.boolean(false);  // sub client
+            w.i32(-1);         // колір гравця: білий
+        }
+
+    private:
+        // тимчасовий білий скін 64x64 для всіх
+        static void writeSkin(BinaryWriter& w) {
+            static const std::string pixels(64 * 64 * 4, '\xff');
+            w.string("goodcore.default");  // skin id
+            w.string(R"({"geometry":{"default":"geometry.humanoid.custom"}})");
+            w.le(std::uint32_t{64});       // ширина
+            w.le(std::uint32_t{64});       // висота
+            w.string(pixels);
+            w.varuint(0);                  // анімації
+            w.le(std::uint32_t{0});        // ширина плаща
+            w.le(std::uint32_t{0});        // висота плаща
+            w.string("");                  // пікселі плаща
+            w.string("{}");                // геометрія
+            w.string("");                  // версія geometry engine
+            w.string("");                  // дані анімації
+            w.string("");                  // cape id
+            w.string("goodcore.default");  // full id
+            w.u8(1);                       // руки: широкі
+            w.i32(0);                      // колір шкіри
+            w.varuint(0);                  // persona pieces
+            w.varuint(0);                  // кольори частин
+            w.boolean(false);              // premium
+            w.boolean(false);              // persona
+            w.boolean(false);              // плащ на класичному скіні
+            w.boolean(true);               // primary user
+            w.boolean(true);               // override appearance
+            w.string("True");              // trusted
+            w.string("");                  // profile hash
+        }
+
+        std::uint64_t entityId_;
+        Uuid uuid_;
+        std::string_view name_;
+    };
+
+    class PlayerListRemovePacket final : public OutboundPacket {
+    public:
+        explicit PlayerListRemovePacket(const Uuid& uuid) : uuid_{uuid} {}
+        PacketId id() const override { return PacketId::PLAYER_LIST; }
+
+        void write(BinaryWriter& w) const override {
+            w.varuint(1);  // один запис
+            w.varuint(0);  // варіант: прибрати
+            w.u8(1);       // стара дія: прибрати
+            w.uuid(uuid_);
+        }
+
+    private:
+        Uuid uuid_;
+    };
+}  // namespace gc::protocol

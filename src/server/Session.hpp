@@ -25,6 +25,7 @@ namespace gc::server {
     struct BlockPos {
         int x, y, z;
     };
+    struct Look { float pitch = 0, yaw = 0, headYaw = 0; };
 
     class Session {
     public:
@@ -33,7 +34,7 @@ namespace gc::server {
         const std::optional<protocol::Vec3> &position() const {
             return position_;
         }
-
+        const Look& look() const { return look_; }
         std::vector<std::string> takeChat() { return std::exchange(chat_, {}); }
 
         void push(std::vector<std::byte> batch); // мережевий потік
@@ -70,7 +71,7 @@ namespace gc::server {
 
     private:
         void send(const std::vector<std::byte> &data);
-
+        Look look_;
         void handlePacket(const RawPacket &packet); // замість handleBatch
         void sendChunks(std::int32_t radius);
 
