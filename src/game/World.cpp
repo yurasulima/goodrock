@@ -1,10 +1,11 @@
 #include "World.hpp"
 
-#include "FlatGenerator.hpp"
+#include "world/FlatGenerator.hpp"
 #include "entity/Movement.hpp"
 #include "entity/Wander.hpp"
+#include <cmath>
 
-namespace gc::world {
+namespace gc::game {
     World::World() {
         for (int x = 14; x < 21; ++x) {
             for (int z = 14; z < 21; ++z) {

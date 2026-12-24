@@ -7,9 +7,15 @@
 
 #include "entity/Components.hpp"
 
-namespace gc::world {
-    struct SpawnMob { entity::Position position; };
-    struct Despawn { entt::entity target; };
+namespace gc::game {
+    struct SpawnMob {
+        entity::Position position;
+    };
+
+    struct Despawn {
+        entt::entity target;
+    };
+
     using Command = std::variant<SpawnMob, Despawn>;
 
     class CommandBuffer {

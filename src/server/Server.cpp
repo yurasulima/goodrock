@@ -142,7 +142,7 @@ namespace gc::server {
             }
             if (const auto it = players_.find(session.get()); it != players_.end()) {
                 const auto id = world_.registry().get<entity::NetworkActor>(it->second.entity).runtimeId;
-                world_.commands().push(world::Despawn{it->second.entity});
+                world_.commands().push(game::Despawn{it->second.entity});
                 players_.erase(it);
                 for (auto &[other, link]: players_) {
                     other->sendPacket(protocol::PlayerListRemovePacket{uuidFor(id)});

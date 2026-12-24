@@ -8,7 +8,7 @@
 #include <vector>
 #include <taskflow/taskflow.hpp>
 #include <taskflow/algorithm/for_each.hpp>
-#include "world/World.hpp"
+#include "game/World.hpp"
 #include "Session.hpp"
 #include "TickStats.hpp"
 #include <unordered_map>
@@ -54,7 +54,7 @@ namespace gc::server {
         tf::Executor executor_;
 
 
-        world::World world_;
+        game::World world_;
         ChunkCache chunkCache_{world_.blocks()};
         std::jthread thread_;
     };

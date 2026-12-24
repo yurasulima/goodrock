@@ -7,7 +7,7 @@
 #include "world/BlockStorage.hpp"
 #include "protocol/Constants.hpp"
 
-namespace gc::world {
+namespace gc::game {
     class World {
     public:
         World();
