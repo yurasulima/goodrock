@@ -30,21 +30,6 @@ namespace gc::net {
             return out;
         }
 
-        std::string base64url(std::string_view in) {
-            auto out = base64(in);
-            for (auto& c : out) {
-                if (c == '+') {
-                    c = '-';
-                } else if (c == '/') {
-                    c = '_';
-                }
-            }
-            while (!out.empty() && out.back() == '=') {
-                out.pop_back();
-            }
-            return out;
-        }
-
         // P-384 numbers are always 48 bytes, big-endian, zero padded.
         std::string fixed48(const BIGNUM* n) {
             std::string out(48, '\0');
@@ -59,26 +44,41 @@ namespace gc::net {
             return base64url(fixed48(n));
         }
 
-        // {"fingerprint":[{"algorithm":"sha-256","digest":"AA:.."}]}
-        std::string fingerprintsJson(std::string_view sdp) {
-            constexpr std::string_view PREFIX = "a=fingerprint:";
-            std::string list;
-            for (auto pos = sdp.find(PREFIX); pos != std::string_view::npos; pos = sdp.find(PREFIX, pos + 1)) {
-                const auto start = pos + PREFIX.size();
-                const auto line = sdp.substr(start, sdp.find_first_of("\r\n", start) - start);
-                const auto space = line.find(' ');
-                check(space != std::string_view::npos, "bad fingerprint");
-                if (!list.empty()) {
-                    list += ',';
-                }
-                list += std::format(R"({{"algorithm":"{}","digest":"{}"}})", line.substr(0, space),
-                                    line.substr(space + 1));
-            }
-            check(!list.empty(), "no fingerprint in SDP");
-            return std::format(R"({{"fingerprint":[{}]}})", list);
-        }
-
     }  // namespace
+
+    std::string base64url(std::string_view in) {
+        auto out = base64(in);
+        for (auto& c : out) {
+            if (c == '+') {
+                c = '-';
+            } else if (c == '/') {
+                c = '_';
+            }
+        }
+        while (!out.empty() && out.back() == '=') {
+            out.pop_back();
+        }
+        return out;
+    }
+
+    // {"fingerprint":[{"algorithm":"sha-256","digest":"AA:.."}]}
+    std::string fingerprintsJson(std::string_view sdp) {
+        constexpr std::string_view PREFIX = "a=fingerprint:";
+        std::string list;
+        for (auto pos = sdp.find(PREFIX); pos != std::string_view::npos; pos = sdp.find(PREFIX, pos + 1)) {
+            const auto start = pos + PREFIX.size();
+            const auto line = sdp.substr(start, sdp.find_first_of("\r\n", start) - start);
+            const auto space = line.find(' ');
+            check(space != std::string_view::npos, "bad fingerprint");
+            if (!list.empty()) {
+                list += ',';
+            }
+            list += std::format(R"({{"algorithm":"{}","digest":"{}"}})", line.substr(0, space),
+                                line.substr(space + 1));
+        }
+        check(!list.empty(), "no fingerprint in SDP");
+        return std::format(R"({{"fingerprint":[{}]}})", list);
+    }
 
     ServerIdentity::ServerIdentity(const std::string& keyPath) {
         if (BIO* in = BIO_new_file(keyPath.c_str(), "r")) {

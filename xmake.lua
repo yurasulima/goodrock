@@ -19,6 +19,7 @@ add_requires("catch2 3.x")
 add_requires("entt")
 add_requires("rocksdb v11.12")
 add_requires("nlohmann_json")
+add_requires("cpp-httplib", {configs = {ssl = true}})
 if is_plat("windows") then
     add_cxflags("/utf-8")
     add_defines("_WIN32_WINNT=0x0A00")  -- Windows 10+
@@ -42,7 +43,7 @@ target("goodcore")
     set_kind("static")
     add_files("src/**.cpp|Main.cpp")
     add_includedirs("src", {public = true})
-    add_packages("rocksdb", "nlohmann_json")
+    add_packages("rocksdb", "nlohmann_json", "cpp-httplib")
     add_packages("entt", "taskflow", "tracy", "asio", "libdatachannel", "openssl3", "libdeflate", "spdlog", {public = true})
 
 
@@ -56,7 +57,7 @@ target("tests")
     set_default(false)
     add_files("tests/*.cpp")
     add_deps("goodcore")
-    add_packages("catch2")
+    add_packages("catch2", "nlohmann_json")
 
 target("bench")
     set_kind("binary")

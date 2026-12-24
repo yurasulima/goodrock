@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "Connection.hpp"
+#include "MicrosoftKeys.hpp"
 #include "identity.hpp"
 #include "server/Server.hpp"
 
@@ -38,6 +39,7 @@ namespace gc::net {
 
         server::Server& server_;
         const ServerIdentity identity_;
+        MicrosoftKeys keys_;
         std::mutex mutex_;
         std::condition_variable finished_;
         std::size_t activeClients_ = 0;  // під mutex_

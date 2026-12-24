@@ -8,6 +8,10 @@
 
 namespace gc::net {
 
+    std::string base64url(std::string_view in);
+    // відбитки ключів DTLS з SDP у тому вигляді, в якому їх підписують
+    std::string fingerprintsJson(std::string_view sdp);
+
     // Server operator identity for NetherNet SDP answers (ES384).
     class ServerIdentity {
     public:

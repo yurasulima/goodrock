@@ -175,7 +175,13 @@ namespace gc::net {
     }
 
     void Signaling::join(asio::ip::tcp::socket& socket, const std::string& offer) {
+        using namespace std::chrono;
+        const auto now = duration_cast<seconds>(system_clock::now().time_since_epoch()).count();
+        // виняток, якщо гравець не той, за кого себе видає: тоді з'єднання не буде
+        auto player = verifyOffer(offer, [this](const std::string& id) { return keys_.find(id); }, now);
+
         const auto connection = std::make_shared<Connection>();
+        connection->session()->setIdentity(std::move(player));
         const auto answer = connection->answer(offer);
         reply(socket, "application/sdp", identity_.signAnswer(answer));
         server_.addSession(connection->session());
