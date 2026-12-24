@@ -2,10 +2,17 @@
 
 #include <cstdint>
 #include <unordered_map>
+#include <utility>
+#include <vector>
 
 #include "Chunk.hpp"
 
 namespace gc::world {
+    struct BlockChange {
+        int x, y, z;
+        std::int32_t block;
+    };
+
     class BlockStorage {
     public:
         // створює плоскі чанки в радіусі від (0, 0)
@@ -22,11 +29,14 @@ namespace gc::world {
             const auto it = chunks_.find(key(cx, cz));
             return it == chunks_.end() ? nullptr : &it->second;
         }
+        // віддає зміни, накопичені з минулого виклику
+        std::vector<BlockChange> takeChanges() { return std::exchange(changes_, {}); }
     private:
         static std::uint64_t key(int cx, int cz) {
             return (static_cast<std::uint64_t>(static_cast<std::uint32_t>(cx)) << 32) | static_cast<std::uint32_t>(cz);
         }
 
         std::unordered_map<std::uint64_t, Chunk> chunks_;
+        std::vector<BlockChange> changes_;
     };
 }

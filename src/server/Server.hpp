@@ -44,6 +44,7 @@ namespace gc::server {
         void sendReady(Session& session, PlayerLink& link);
         void relayChat(Session& session, const PlayerLink& link);
         void breakBlocks(Session& session);
+        void sendBlockChanges();
         std::uint64_t tickCount_ = 0;
         bool blocksChanged_ = false;
         std::mutex mutex_;
@@ -51,9 +52,8 @@ namespace gc::server {
         // останнім: знищується першим і чекає потік, поки mutex_ і sessions_ ще живі
         TickStats tickStats_;
         world::ChunkLoader loader_;
-        tf::Executor executor_;
-
-
+        tf::Executor executor_; 
+        tf::Executor background_{2};
         game::World world_{protocol::CHUNK_RADIUS};
         ChunkCache chunkCache_{world_.blocks()};
         std::jthread thread_;

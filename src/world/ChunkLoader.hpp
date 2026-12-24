@@ -6,12 +6,13 @@
 
 
 namespace gc::world {
+    static constexpr std::size_t MAX_PENDING = 64;
     class ChunkLoader {
     public:
         void request(tf::Executor &executor, const BlockStorage &blocks, int cx, int cz) {
-            if (blocks.chunk(cx, cz) || !pending_.emplace(cx, cz).second) {
+            if (pending_.size() >= MAX_PENDING || blocks.chunk(cx, cz) || !pending_.emplace(cx, cz).second) {
                 return;
-            };
+            }
             executor.silent_async([this, cx, cz] {
                 const auto chunk = world::generateChunk(cx, cz);
                 std::lock_guard lock{mutex_};

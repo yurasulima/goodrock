@@ -69,12 +69,11 @@ namespace gc::server {
                 // лише ті, яких не було у квадраті навколо старого центру
                 if (std::abs(x - link.chunkX) > link.radius || std::abs(z - link.chunkZ) > link.radius) {
                     link.wanted.emplace_back(x, z);
-                    loader_.request(executor_, world_.blocks(), x, z);
                 }
             }
         }
         // спершу найближчі
-        std::ranges::sort(link.wanted, {}, [&](const auto& pos) {
+        std::ranges::sort(link.wanted, {}, [&](const auto &pos) {
             return std::abs(pos.first - cx) + std::abs(pos.second - cz);
         });
         link.chunkX = cx;
@@ -90,7 +89,11 @@ namespace gc::server {
             if (std::abs(x - link.chunkX) > radius || std::abs(z - link.chunkZ) > radius) {
                 return true; // гравець уже пішов далі
             }
-            if (budget == 0 || !world_.blocks().chunk(x, z)) {
+            if (!world_.blocks().chunk(x, z)) {
+                loader_.request(background_, world_.blocks(), x, z);
+                return false; // ще не готовий, спитаємо наступного тіку
+            }
+            if (budget == 0) {
                 return false;
             }
             --budget;
@@ -118,11 +121,22 @@ namespace gc::server {
             if (!inReach || !world_.blocks().setBlock(x, y, z, world::airBlock())) {
                 // відмова: повертаємо клієнту справжній блок
                 session.sendPacket(protocol::UpdateBlockPacket{x, y, z, world_.blocks().getBlock(x, y, z)});
-                continue;
             }
-            blocksChanged_ = true;
-            for (auto &[other, link]: players_) {
-                other->sendPacket(protocol::UpdateBlockPacket{x, y, z, world::airBlock()});
+        }
+    }
+
+    void Server::sendBlockChanges() {
+        const auto changes = world_.blocks().takeChanges();
+        if (changes.empty()) {
+            return;
+        }
+        blocksChanged_ = true;  // кеш чанків скинемо на початку наступного тіка
+        for (const auto &session: sessions_) {
+            if (session->radius() == 0) {
+                continue;  // ще не отримав жодного чанка
+            }
+            for (const auto &[x, y, z, block]: changes) {
+                session->sendPacket(protocol::UpdateBlockPacket{x, y, z, block});
             }
         }
     }
@@ -164,7 +178,7 @@ namespace gc::server {
         for (const auto &session: sessions_) {
             session->tick(chunkCache_);
             if (session->isInGame() && !players_.contains(session.get())) {
-                auto& link = players_.emplace(session.get(), PlayerLink{world_.addPlayer()}).first->second;
+                auto &link = players_.emplace(session.get(), PlayerLink{world_.addPlayer()}).first->second;
                 link.radius = std::min(session->radius(), protocol::CHUNK_RADIUS);
 
                 // новенький і решта додають одне одного в список гравців
@@ -190,6 +204,7 @@ namespace gc::server {
                 relayChat(*session, it->second);
             }
         }
+        sendBlockChanges();
         const auto t1 = Clock::now();
 
         world_.tick(0.05f);

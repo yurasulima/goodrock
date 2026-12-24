@@ -23,3 +23,15 @@ TEST_CASE("setBlock міняє лише один блок") {
     CHECK(storage.getBlock(-16, 5, 33) == neighbour);
     CHECK_FALSE(storage.setBlock(0, 320, 0, airBlock()));
 }
+
+TEST_CASE("BlockStorage запам'ятовує зміни") {
+    BlockStorage storage{0};
+    storage.setBlock(1, 5, 2, airBlock());
+    storage.setBlock(1000, 5, 0, airBlock());  // чанка немає, зміни теж
+
+    const auto changes = storage.takeChanges();
+    REQUIRE(changes.size() == 1);
+    CHECK(changes[0].x == 1);
+    CHECK(changes[0].block == airBlock());
+    CHECK(storage.takeChanges().empty());  // вдруге вже порожньо
+}

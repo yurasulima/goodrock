@@ -21,6 +21,7 @@ namespace gc::game {
             blocks_.setBlock(2, 16, z, wall);
             blocks_.setBlock(2, 17, z, wall);
         }
+        blocks_.takeChanges();  // гравців ще немає, розсилати нікому
     }
 
     entt::entity World::addPlayer() {
