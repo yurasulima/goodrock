@@ -6,8 +6,13 @@
 #include <vector>
 #include <unordered_set>
 #include "Chunk.hpp"
-
+#include "ChunkSource.hpp"
 namespace gc::world {
+
+    struct ChunkCopy {
+        int cx, cz;
+        Chunk chunk;
+    };
     struct BlockChange {
         int x, y, z;
         std::int32_t block;
@@ -16,7 +21,8 @@ namespace gc::world {
     class BlockStorage {
     public:
         // створює плоскі чанки в радіусі від (0, 0)
-        explicit BlockStorage(int radius); 
+        // завантажує чанки в радіусі від (0, 0)
+        explicit BlockStorage(int radius, const ChunkSource& source = {});
         // тільки з послідовної фази
         void insert(int cx, int cz, const Chunk& chunk) {
             chunks_.try_emplace(key(cx, cz), chunk);
@@ -39,17 +45,19 @@ namespace gc::world {
                 const auto id = item.first;
                 const int cx = static_cast<std::int32_t>(id >> 32);
                 const int cz = static_cast<std::int32_t>(id );
-                return !modified_.contains(id) && !needed(cx, cz);
+                return !modified_.contains(id) && !saving_.contains(id) && !needed(cx, cz);
             });
-        }
+        }// копії змінених чанків; далі треба викликати endSave
+        std::vector<ChunkCopy> beginSave();
+        void endSave(bool ok);
 
     private:
         static std::uint64_t key(int cx, int cz) {
             return (static_cast<std::uint64_t>(static_cast<std::uint32_t>(cx)) << 32) | static_cast<std::uint32_t>(cz);
         }
-
+        std::unordered_set<std::uint64_t> modified_;  // змінені, ще не збережені
+        std::unordered_set<std::uint64_t> saving_;    // саме зараз пишуться на диск
         std::unordered_map<std::uint64_t, Chunk> chunks_;
         std::vector<BlockChange> changes_;
-        std::unordered_set<std::uint64_t> modified_;  // чанки, де міняли блоки
     };
 }

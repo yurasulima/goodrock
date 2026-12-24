@@ -6,7 +6,8 @@
 
 #include "net/Signaling.hpp"
 #include "server/Server.hpp"
-
+#include <memory>
+#include "storage/RocksDbStore.hpp"
 int main() {
     // друкує окремий потік, гра на консоль не чекає
     spdlog::set_default_logger(
@@ -14,7 +15,7 @@ int main() {
 
     int code = 0;
     try {
-        gc::server::Server server;
+        gc::server::Server server{std::make_shared<gc::storage::RocksDbStore>("world_data")};
         server.spawnMobs(100);
         server.start();
 

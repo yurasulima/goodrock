@@ -6,7 +6,7 @@
 #include "world/ChunkCodec.hpp"
 #include "world/ChunkSource.hpp"
 #include "world/block/Blocks.hpp"
-
+#include "world/ChunkSaver.hpp"
 using namespace gc;
 using namespace gc::world;
 
@@ -42,4 +42,21 @@ TEST_CASE("чанк зі сховища важливіший за генерат
     const ChunkSource source{store};
     CHECK(source.load(0, 0).getBlock(1, 20, 2) == blocks::GLASS.hash);
     CHECK(source.load(5, 5).getBlock(1, 20, 2) != blocks::GLASS.hash);  // цього в сховищі немає
+}
+
+TEST_CASE("збережений блок є після перезапуску") {
+    const auto store = std::make_shared<storage::MemoryStore>();
+    {
+        BlockStorage blocks{0, ChunkSource{store}};
+        blocks.setBlock(1, 20, 2, blocks::GLASS.hash);
+        tf::Executor executor{1};
+        ChunkSaver saver{store};
+        CHECK(blocks.unload([](int, int) { return false; }) == 0);  // ще не збережено
+        saver.update(executor, blocks);
+        executor.wait_for_all();
+        saver.update(executor, blocks);
+        CHECK(blocks.unload([](int, int) { return false; }) == 1);
+    }
+    const BlockStorage again{0, ChunkSource{store}};
+    CHECK(again.getBlock(1, 20, 2) == blocks::GLASS.hash);
 }

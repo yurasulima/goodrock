@@ -12,9 +12,9 @@
 #include "Session.hpp"
 #include "TickStats.hpp"
 #include <unordered_map>
-
+#include "storage/MemoryStore.hpp"
 #include "world/ChunkLoader.hpp"
-
+#include "world/ChunkSaver.hpp"
 namespace gc::server {
 
     struct PlayerLink {
@@ -30,6 +30,8 @@ namespace gc::server {
 
     class Server {
     public:
+        // без аргументу світ живе лише в пам'яті
+        explicit Server(std::shared_ptr<storage::KeyValueStore> store = std::make_shared<storage::MemoryStore>());
         void addSession(std::shared_ptr<Session> session);
         void spawnMobs(int count) { world_.spawnMobs(count); }
         void start();
@@ -37,7 +39,6 @@ namespace gc::server {
         void tick();
 
     private:
-        std::unordered_set<std::uint64_t> known;
         void run(std::stop_token token);
         std::unordered_map<Session*, PlayerLink> players_;
         void streamChunks(Session& session, PlayerLink& link, const protocol::Vec3& position);
@@ -53,10 +54,12 @@ namespace gc::server {
         std::vector<std::shared_ptr<Session>> sessions_;
         // останнім: знищується першим і чекає потік, поки mutex_ і sessions_ ще живі
         TickStats tickStats_;
-        world::ChunkLoader loader_;
+        world::ChunkSource source_;
+        world::ChunkLoader loader_{source_};
+        world::ChunkSaver saver_;
         tf::Executor executor_; 
         tf::Executor background_{2};
-        game::World world_{protocol::CHUNK_RADIUS};
+        game::World world_{protocol::CHUNK_RADIUS, source_};
         ChunkCache chunkCache_{world_.blocks()};
         std::jthread thread_;
     };

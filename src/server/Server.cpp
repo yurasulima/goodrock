@@ -31,7 +31,7 @@ namespace gc::server {
             return p && std::abs(x - p->x) <= 8 && std::abs(y - p->y) <= 8 && std::abs(z - p->z) <= 8;
         }
     }
-
+    Server::Server(std::shared_ptr<storage::KeyValueStore> store) : source_{store}, saver_{std::move(store)} {}
     void Server::addSession(std::shared_ptr<Session> session) {
         std::lock_guard lock{mutex_};
         sessions_.push_back(std::move(session));
@@ -249,6 +249,7 @@ namespace gc::server {
         }
         sendBlockChanges();
         if (tickCount_ % 100 == 0) {
+            saver_.update(background_, world_.blocks());
             unloadChunks();  // 100 тіків = 5 секунд
         }
         const auto t1 = Clock::now();

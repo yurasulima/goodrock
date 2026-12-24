@@ -9,8 +9,7 @@
 namespace gc::game {
     class World {
     public:
-        World();
-        explicit World(int radius);
+        explicit World(int radius, const world::ChunkSource& source = {});
         world::BlockStorage& blocks() { return blocks_; }
         const world::BlockStorage& blocks() const { return blocks_; }
         entt::entity addPlayer();

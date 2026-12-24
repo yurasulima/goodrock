@@ -9,17 +9,7 @@
 #include "world/block/Blocks.hpp"
 
 namespace gc::game {
-    World::World(int radius) : blocks_{radius} {
-        for (int x = 14; x < 21; ++x) {
-            for (int z = 14; z < 21; ++z) {
-                blocks_.setBlock(x, 14, z, world::airBlock());
-                blocks_.setBlock(x, 15, z, world::airBlock());
-            }
-        }
-
-
-        blocks_.takeChanges();  // гравців ще немає, розсилати нікому
-    }
+    World::World(int radius, const world::ChunkSource& source) : blocks_{radius, source} {}
 
     entt::entity World::addPlayer() {
         const auto e = registry_.create();
