@@ -1,7 +1,8 @@
 #include "PalettedStorage.hpp"
 
 #include <algorithm>
-
+#include <stdexcept>
+#include <utility>
 namespace gc::world {
     namespace {
         // найменший дозволений розмір, у який влазить такий номер
@@ -31,6 +32,29 @@ namespace gc::world {
             resize(bitsFor(index));
         }
         setIndex(cellAt(x, y, z), index);
+    }
+
+    PalettedStorage::PalettedStorage(int bits, std::vector<std::int32_t> palette, std::vector<std::uint32_t> words)
+        : bits_{bits}, palette_{std::move(palette)}, words_{std::move(words)} {
+        if (palette_.empty() || static_cast<int>(words_.size()) != wordCount(bits_)) {
+            throw std::runtime_error("зіпсований шар чанка");
+        }
+        for (int cell = 0; cell < VOLUME; ++cell) {
+            if (indexAt(cell) >= static_cast<int>(palette_.size())) {
+                throw std::runtime_error("номер блока поза палітрою");
+            }
+        }
+    }
+
+    int PalettedStorage::wordCount(int bits) {
+        if (bits == 0) {
+            return 0;
+        }
+        if (bits < 0 || bits > 16 || bitsFor((1 << bits) - 1) != bits) {
+            throw std::runtime_error("недозволений розмір номера");
+        }
+        const int perWord = 32 / bits;
+        return (VOLUME + perWord - 1) / perWord;
     }
 
     int PalettedStorage::indexAt(int cell) const {

@@ -14,7 +14,11 @@ namespace gc::world {
 
         std::int32_t get(int x, int y, int z) const;
         void set(int x, int y, int z, std::int32_t block);
+        // готові дані з диска; std::runtime_error, якщо вони суперечливі
+        PalettedStorage(int bits, std::vector<std::int32_t> palette, std::vector<std::uint32_t> words);
 
+        // скільки 32-бітних слів займає шар
+        static int wordCount(int bits);
         int bits() const { return bits_; }
         const std::vector<std::int32_t>& palette() const { return palette_; }
         const std::vector<std::uint32_t>& words() const { return words_; }

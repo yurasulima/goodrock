@@ -2,7 +2,7 @@
 
 #include <cstdint>
 #include <vector>
-
+#include <utility>
 #include "PalettedStorage.hpp"
 
 namespace gc::world {
@@ -13,8 +13,8 @@ namespace gc::world {
         static constexpr int MIN_Y = -64;
         static constexpr int HEIGHT = 384;  // найвищий блок: 319
         static constexpr int SUB_CHUNKS = HEIGHT / SIZE;
-
         explicit Chunk(std::int32_t fillBlock) : subChunks_(SUB_CHUNKS, PalettedStorage{fillBlock}) {}
+        explicit Chunk(std::vector<PalettedStorage> subChunks) : subChunks_{std::move(subChunks)} {}
 
         static bool insideHeight(int y) {
             return y >= MIN_Y && y < MIN_Y + HEIGHT;
