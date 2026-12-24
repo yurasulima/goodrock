@@ -1,40 +1,192 @@
-name: build
+
+name: Deploy GoodCore to Windows Server
 
 on:
   push:
-    branches: [main, master]
-    tags: ['v*']
+    branches:
+      - main
+      - master
+    tags:
+      - 'v*'
   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   build:
-    name: ${{ matrix.os }}
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            flags: ''
-          - os: ubuntu-24.04
-            flags: --cc=gcc-14 --cxx=g++-14 --ld=g++-14
+    name: Build Windows Release
+    runs-on: windows-latest
 
     steps:
-      - uses: actions/checkout@v6
+      - name: Checkout code
+        uses: actions/checkout@v6
 
-      - uses: xmake-io/github-action-setup-xmake@v1
+      - name: Set up XMake
+        uses: xmake-io/github-action-setup-xmake@v1
         with:
           xmake-version: latest
           actions-cache-folder: .xmake-cache
           package-cache: true
 
-      - name: Configure
-        run: xmake f -m release -y -vD ${{ matrix.flags }}
+      - name: Configure Release
+        run: xmake f -m release -y -vD
 
-      - name: Build
-        run: xmake -y
+      - name: Build Server
+        run: xmake build -y server
 
-      - name: Test
+      - name: Build Tests
+        run: xmake build -y tests
+
+      - name: Run Tests
+        run: xmake run tests
+
+      - name: Prepare Release Package
+        shell: pwsh
         run: |
-          xmake build -y tests
-          xmake run tests
+          $ErrorActionPreference = "Stop"
+
+          $requiredFiles = @(
+              "server.exe",
+              "goodcore.lib",
+              "server_key.pem"
+          )
+
+          Write-Host "Searching for Release directory..."
+
+          $serverExe = Get-ChildItem `
+              -Path "build" `
+              -Filter "server.exe" `
+              -File `
+              -Recurse |
+              Select-Object -First 1
+
+          if (-not $serverExe) {
+              throw "server.exe not found in build directory!"
+          }
+
+          $releaseDir = $serverExe.Directory.FullName
+
+          Write-Host "Release directory: $releaseDir"
+
+          foreach ($file in $requiredFiles) {
+              $path = Join-Path $releaseDir $file
+
+              if (-not (Test-Path $path -PathType Leaf)) {
+                  throw "Required release file not found: $path"
+              }
+
+              if ((Get-Item $path).Length -eq 0) {
+                  throw "Release file is empty: $path"
+              }
+
+              Write-Host "Found: $file"
+          }
+
+          $packageDir = Join-Path $PWD "goodrock-release"
+
+          New-Item -ItemType Directory -Path $packageDir -Force |
+              Out-Null
+
+          foreach ($file in $requiredFiles) {
+              Copy-Item `
+                  -Path (Join-Path $releaseDir $file) `
+                  -Destination $packageDir `
+                  -Force
+          }
+
+          Compress-Archive `
+              -Path "$packageDir\*" `
+              -DestinationPath "$PWD\goodrock-release.zip" `
+              -Force
+
+          Write-Host "Release package created:"
+          Get-Item "goodrock-release.zip" |
+              Select-Object Name, Length
+
+      - name: Upload Release Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: goodrock-release
+          path: goodrock-release.zip
+          if-no-files-found: error
+          retention-days: 3
+
+  deploy:
+    name: Deploy to Windows Server
+    runs-on: ubuntu-latest
+    needs: build
+
+    if: github.event_name == 'push'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Download Release Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: goodrock-release
+          path: release
+
+      - name: Install SSHPass
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y sshpass
+
+      - name: Test SSH Connection
+        env:
+          SERVER_PASSWORD: ${{ secrets.WINDOWS_SERVER_PASSWORD }}
+          SERVER_USERNAME: ${{ secrets.WINDOWS_SERVER_USERNAME }}
+          SERVER_IP: ${{ secrets.WINDOWS_SERVER_IP }}
+        run: |
+          set -e
+
+          sshpass -p "$SERVER_PASSWORD" \
+            ssh \
+              -o StrictHostKeyChecking=no \
+              -o ConnectTimeout=15 \
+              "$SERVER_USERNAME@$SERVER_IP" \
+              "powershell -NoProfile -Command \"Write-Host 'SSH connection successful'; hostname; whoami\""
+
+      - name: Upload Release Archive
+        env:
+          SERVER_PASSWORD: ${{ secrets.WINDOWS_SERVER_PASSWORD }}
+          SERVER_USERNAME: ${{ secrets.WINDOWS_SERVER_USERNAME }}
+          SERVER_IP: ${{ secrets.WINDOWS_SERVER_IP }}
+        run: |
+          set -e
+
+          sshpass -p "$SERVER_PASSWORD" \
+            scp \
+              -o StrictHostKeyChecking=no \
+              -o ConnectTimeout=15 \
+              release/goodrock-release.zip \
+              "$SERVER_USERNAME@$SERVER_IP:C:/root/deploy/goodrock-release.zip"
+
+
+      - name: Execute Deployment
+        env:
+          SERVER_PASSWORD: ${{ secrets.WINDOWS_SERVER_PASSWORD }}
+          SERVER_USERNAME: ${{ secrets.WINDOWS_SERVER_USERNAME }}
+          SERVER_IP: ${{ secrets.WINDOWS_SERVER_IP }}
+        run: |
+          set -e
+
+          sshpass -p "$SERVER_PASSWORD" \
+            ssh \
+              -o StrictHostKeyChecking=no \
+              -o ConnectTimeout=15 \
+              "$SERVER_USERNAME@$SERVER_IP" \
+              "powershell -NoProfile -ExecutionPolicy Bypass -File C:/root/deploy/deployGoodrock.ps1"
+
+      - name: Deployment Completed
+        run: |
+          echo "========================================"
+          echo "GOODCORE DEPLOYMENT COMPLETED"
+          echo "========================================"
+          echo "Application: GoodCore"
+          echo "Executable: server.exe"
+          echo "Branch/Tag: ${{ github.ref_name }}"
+          echo "Target: C:/root/servers/goodrock"
+          echo "Time: $(date)"

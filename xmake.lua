@@ -55,3 +55,5 @@ target("bench_ecs")
     set_default(false)
     add_files("bench/Ecs.cpp")
     add_deps("goodcore")
+
+
