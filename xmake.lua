@@ -12,6 +12,7 @@ add_requires("entt")
 if is_plat("windows") then
     add_cxflags("/utf-8")
     add_defines("_WIN32_WINNT=0x0A00")  -- Windows 10+
+    add_defines("TRACY_TIMER_QPC")
 end
 
 option("asan")
