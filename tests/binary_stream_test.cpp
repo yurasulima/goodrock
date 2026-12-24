@@ -1,7 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
-#include "../src/core/BinaryStream.hpp"
+#include "core/BinaryStream.hpp"
 
- 
+
 using namespace gc::core;
 TEST_CASE("BinaryStream serialization and deserialization", "[binary_stream]") {
     BinaryWriter writer;

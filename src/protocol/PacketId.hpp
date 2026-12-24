@@ -1,6 +1,5 @@
 #pragma once
 
-#include "protocol/Types.hpp"
 #include <cstdint>
 
 namespace gc::protocol {

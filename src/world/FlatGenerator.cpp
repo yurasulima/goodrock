@@ -3,7 +3,7 @@
 #include <string_view>
 
 #include "Chunk.hpp"
-#include "../core/BinaryStream.hpp"
+#include "core/BinaryStream.hpp"
 
 #include "protocol/Constants.hpp"
 namespace gc::world {
