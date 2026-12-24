@@ -49,8 +49,7 @@ jobs:
 
           $requiredFiles = @(
               "server.exe",
-              "goodcore.lib",
-              "server_key.pem"
+              "goodcore.lib"
           )
 
           Write-Host "Searching for Release directory..."
@@ -69,20 +68,6 @@ jobs:
           $releaseDir = $serverExe.Directory.FullName
 
           Write-Host "Release directory: $releaseDir"
-
-          # Копіюємо PEM із кореня репозиторію
-          $pemSource = Join-Path $PWD "server_key.pem"
-
-          if (-not (Test-Path $pemSource -PathType Leaf)) {
-              throw "server_key.pem not found in repository root!"
-          }
-
-          Copy-Item `
-              -Path $pemSource `
-              -Destination (Join-Path $releaseDir "server_key.pem") `
-              -Force
-
-          Write-Host "Copied server_key.pem to Release."
 
           # Перевірка файлів
           foreach ($file in $requiredFiles) {
