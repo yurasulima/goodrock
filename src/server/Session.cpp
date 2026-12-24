@@ -27,6 +27,7 @@
 #include "world/FlatGenerator.hpp"
 #include <cmath>
 
+#include "protocol/packets/PlayerStatePackets.hpp"
 #include "protocol/packets/TextPacket.hpp"
 
 namespace gc::server {
@@ -197,50 +198,33 @@ namespace gc::server {
         outgoing_.add(std::to_underlying(packet.id()), writer.data());
     }
 
-    void Session::handleChunkRadiusRequest(protocol::BinaryReader &reader) {
+
+
+    void Session::handleChunkRadiusRequest(protocol::BinaryReader& reader) {
         protocol::RequestChunkRadiusPacket request;
         request.read(reader);
         spdlog::info("клієнт просить радіус {}", request.radius());
 
-        // більше за CHUNK_RADIUS сервер поки не дає
-        const auto radius = std::clamp(request.radius(), 1, protocol::CHUNK_RADIUS);
+        const auto radius = std::clamp(request.radius(), 1, protocol::MAX_VIEW_RADIUS);
         sendPacket(protocol::ChunkRadiusUpdatedPacket{radius});
 
-        if (radius == sentRadius_) {
-            return;
-        }
-        const bool firstTime = sentRadius_ == 0;
-        sendChunks(radius);
-
-        if (firstTime) {
-            using Status = protocol::PlayStatusPacket::Status;
-            sendPacket(protocol::PlayStatusPacket{Status::PLAYER_SPAWN});
+        if (sentRadius_ == 0) {
+            sendChunks(std::min(radius, protocol::CHUNK_RADIUS));
+            sendPacket(protocol::SetPlayerFlagsPacket{});
+            sendPacket(protocol::UpdateMovementPacket{});
+            sendPacket(protocol::PlayStatusPacket{protocol::PlayStatusPacket::Status::PLAYER_SPAWN});
             sendPacket(protocol::CreativeContentPacket{});
         }
+        sentRadius_ = radius;  // решту чанків дошле Server
     }
 
-    // надсилає лише чанки, яких клієнт ще не має
+    // тільки перший вхід: готові стиснуті байти
     void Session::sendChunks(std::int32_t radius) {
         ZoneScoped;
         sendPacket(protocol::NetworkChunkPublisherUpdatePacket{
-            protocol::SPAWN_X, protocol::PLAYER_SPAWN_Y, protocol::SPAWN_Z,
-            static_cast<std::uint32_t>(radius * world::Chunk::SIZE)
-        });
-
-        if (sentRadius_ == 0) {
-            // перший вхід: беремо готові стиснуті байти
-            queued_.push_back({std::exchange(outgoing_, {}), &cache_->get(radius)});
-        } else {
-            for (int x = -radius; x <= radius; ++x) {
-                for (int z = -radius; z <= radius; ++z) {
-                    if (std::abs(x) > sentRadius_ || std::abs(z) > sentRadius_) {
-                        const auto data = cache_->payload(x, z);
-                        sendPacket(protocol::LevelChunkPacket{x, z, data});
-                    }
-                }
-            }
-        }
-        sentRadius_ = radius;
+                protocol::SPAWN_X, protocol::PLAYER_SPAWN_Y, protocol::SPAWN_Z,
+                static_cast<std::uint32_t>(radius * world::Chunk::SIZE)});
+        queued_.push_back({std::exchange(outgoing_, {}), &cache_->get(radius)});
     }
 
     void Session::handleLogin() {

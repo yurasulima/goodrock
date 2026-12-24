@@ -23,6 +23,7 @@ namespace gc::server {
         std::vector<std::pair<int, int>> wanted; // ще не надіслані чанки
         int chunkX = 0;  // чанк, навколо якого клієнт має чанки
         int chunkZ = 0;
+        int radius = protocol::CHUNK_RADIUS;  // радіус чанків, які клієнт має
     };
 
 

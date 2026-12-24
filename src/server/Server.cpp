@@ -52,7 +52,7 @@ namespace gc::server {
         }
         const int cx = static_cast<int>(std::floor(p.x / 16.f));
         const int cz = static_cast<int>(std::floor(p.z / 16.f));
-        if (cx == link.chunkX && cz == link.chunkZ) {
+        if (cx == link.chunkX && cz == link.chunkZ && radius == link.radius) {
             return;
         }
 
@@ -61,14 +61,19 @@ namespace gc::server {
         for (int x = cx - radius; x <= cx + radius; ++x) {
             for (int z = cz - radius; z <= cz + radius; ++z) {
                 // лише ті, яких не було у квадраті навколо старого центру
-                if (std::abs(x - link.chunkX) > radius || std::abs(z - link.chunkZ) > radius) {
+                if (std::abs(x - link.chunkX) > link.radius || std::abs(z - link.chunkZ) > link.radius) {
                     link.wanted.emplace_back(x, z);
                     loader_.request(executor_, world_.blocks(), x, z);
                 }
             }
         }
+        // спершу найближчі
+        std::ranges::sort(link.wanted, {}, [&](const auto& pos) {
+            return std::abs(pos.first - cx) + std::abs(pos.second - cz);
+        });
         link.chunkX = cx;
         link.chunkZ = cz;
+        link.radius = radius;
     }
 
     void Server::sendReady(Session &session, PlayerLink &link) {
@@ -149,7 +154,8 @@ namespace gc::server {
         for (const auto &session: sessions_) {
             session->tick(chunkCache_);
             if (session->isInGame() && !players_.contains(session.get())) {
-                players_.emplace(session.get(), PlayerLink{world_.addPlayer()});
+                auto& link = players_.emplace(session.get(), PlayerLink{world_.addPlayer()}).first->second;
+                link.radius = std::min(session->radius(), protocol::CHUNK_RADIUS);
             }
             if (const auto it = players_.find(session.get()); it != players_.end()) {
                 if (const auto &p = session->position()) {

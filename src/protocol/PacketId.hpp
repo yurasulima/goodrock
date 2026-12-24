@@ -13,7 +13,7 @@ namespace gc::protocol {
         RESOURCE_PACK_STACK = 7,
         RESOURCE_PACK_CLIENT_RESPONSE = 8,
         TEXT = 9,
-        
+
         START_GAME = 11,
 
         ADD_ACTOR = 13,
@@ -22,8 +22,12 @@ namespace gc::protocol {
 
         UPDATE_BLOCK = 21,
 
+        UPDATE_ATTRIBUTES = 29,
+
         PLAYER_ACTION = 36,
 
+        SET_ACTOR_DATA = 39,
+        
         LEVEL_CHUNK = 58,
 
         REQUEST_CHUNK_RADIUS = 69,
