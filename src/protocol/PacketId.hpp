@@ -3,7 +3,6 @@
 #include <cstdint>
 
 namespace gc::protocol {
-
     enum class PacketId : std::uint32_t {
         LOGIN = 1,
 
@@ -26,9 +25,14 @@ namespace gc::protocol {
         UPDATE_ATTRIBUTES = 29,
         INVENTORY_TRANSACTION = 30,
 
+        INTERACT = 33,
+
         PLAYER_ACTION = 36,
 
         SET_ACTOR_DATA = 39,
+
+        CONTAINER_OPEN = 46,
+        CONTAINER_CLOSE = 47,
 
         INVENTORY_CONTENT = 49,
 
@@ -43,9 +47,13 @@ namespace gc::protocol {
 
         NETWORK_CHUNK_PUBLISHER_UPDATE = 121,
 
+
         NETWORK_SETTINGS = 143,
         PLAYER_AUTH_INPUT = 144,
         CREATIVE_CONTENT = 145,
+
+        ITEM_STACK_REQUEST = 147,
+        ITEM_STACK_RESPONSE = 148,
 
         PACKET_VIOLATION_WARNING = 156,
 
@@ -57,5 +65,4 @@ namespace gc::protocol {
 
         VOXEL_SHAPES = 337,
     };
-
-}  // namespace gc::protocol
+} // namespace gc::protocol

@@ -26,9 +26,11 @@ namespace gc::protocol {
                 }
             }
             const auto type = r.varuint();
-            for (auto count = r.varuint(); count > 0; --count) {
+            const auto actions = r.varuint();
+            for (auto left = actions; left > 0; --left) {
                 skipAction(r);
             }
+            dropped_ = type == NORMAL && actions > 0;
             if (type != USE_ITEM) {
                 return;
             }
@@ -47,7 +49,8 @@ namespace gc::protocol {
         }
 
         const std::optional<BlockClick>& click() const { return click_; }
-
+        // гравець викинув предмет клавішею
+        bool dropped() const { return dropped_; }
     private:
         static constexpr std::uint64_t USE_ITEM = 2;
         static constexpr std::int64_t CLICK_BLOCK = 0;
@@ -75,7 +78,8 @@ namespace gc::protocol {
             r.varuint();  // блок
             r.string();   // дані предмета
         }
-
+        static constexpr std::uint64_t NORMAL = 0;
+        bool dropped_ = false;
         std::optional<BlockClick> click_;
     };
 }

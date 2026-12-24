@@ -9,6 +9,7 @@
 namespace gc::protocol {
     struct ItemStack {
         std::int16_t id = 0;  // 0: порожній слот
+        std::int32_t stackId = 0;
         std::uint16_t count = 0;
         std::int32_t block = 0;  // хеш блока, який ставить предмет
     };
@@ -22,24 +23,23 @@ namespace gc::protocol {
         void write(BinaryWriter& w) const override {
             w.varuint(0);  // вікно: інвентар гравця
             w.varuint(slots_.size());
-            std::int64_t stackId = 1;
             for (const auto& slot : slots_) {
-                writeStack(w, slot, stackId++);
+                writeStack(w, slot);
             }
             w.u8(0);               // контейнер
             w.boolean(false);      // не динамічний
-            writeStack(w, {}, 0);  // предмет-сховище: немає
+            writeStack(w, {});
         }
 
     private:
-        static void writeStack(BinaryWriter& w, const ItemStack& stack, std::int64_t stackId) {
+        static void writeStack(BinaryWriter& w, const ItemStack& stack) {
             const bool empty = stack.id == 0;
             w.le(static_cast<std::uint16_t>(stack.id));
             w.le(stack.count);
             w.varuint(0);  // metadata
             w.boolean(!empty);
             if (!empty) {
-                w.varint(stackId);  // унікальний номер стака
+                w.varint(stack.stackId);
             }
             w.varuint(static_cast<std::uint32_t>(stack.block));
             if (empty) {

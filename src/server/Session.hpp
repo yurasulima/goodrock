@@ -16,6 +16,8 @@
 #include <utility>
 #include <string>
 
+#include "game/Inventory.hpp"
+
 
 namespace gc::server {
     struct RawPacket {
@@ -70,13 +72,22 @@ namespace gc::server {
         void sendCenter(int x, int y, int z);
 
         void sendChunk(int cx, int cz);
+        const game::Inventory& inventory() const { return inventory_; }
 
     private:
+
+        void sendInventory();
+        void handleInteract(protocol::BinaryReader &reader);
+        void handleContainerClose(protocol::BinaryReader &reader);
+        void handleStackRequests(protocol::BinaryReader &reader);
+
+        game::Inventory inventory_;  // тільки ігровий потік
+        bool inventoryOpen_ = false;
+
         void send(const std::vector<std::byte> &data);
         Look look_;
         void handlePacket(const RawPacket &packet); // замість handleBatch
         void sendChunks(std::int32_t radius);
-
         enum class State {
             LOGIN,
             RESOURCE_PACKS,

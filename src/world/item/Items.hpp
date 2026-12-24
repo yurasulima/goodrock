@@ -64,5 +64,4 @@ namespace gc::world {
         Item{blocks::GLASS, 20},
         Item{blocks::BEDROCK, 7},
     };
-    static_assert(HOTBAR.size() == 9);
 }

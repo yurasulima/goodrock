@@ -133,8 +133,9 @@ namespace gc::server {
 
         for (const auto &click: session.takeClicks()) {
             const bool known = click.face >= 0 && click.face < 6
-                               && click.slot >= 0 && click.slot < static_cast<int>(world::HOTBAR.size());
-            if (!known || !inReach(session, click.x, click.y, click.z)) {
+                         && click.slot >= 0 && click.slot < game::Inventory::HOTBAR;
+            const auto *item = known ? world::findItem(session.inventory().at(click.slot).id) : nullptr;
+            if (!item || !inReach(session, click.x, click.y, click.z)) {
                 continue;
             }
             const auto side = SIDES[click.face];
@@ -145,7 +146,8 @@ namespace gc::server {
             auto &blocks = world_.blocks();
             const bool canPlace = world::isSolid(blocks.getBlock(click.x, click.y, click.z))  // є до чого ставити
                                   && !world::isSolid(blocks.getBlock(x, y, z));               // місце вільне
-            if (!canPlace || !blocks.setBlock(x, y, z, world::HOTBAR[click.slot].block.hash)) {
+
+            if (!canPlace || !blocks.setBlock(x, y, z, item->block.hash)) {
                 // відмова: повертаємо клієнту справжній блок
                 session.sendPacket(protocol::UpdateBlockPacket{x, y, z, blocks.getBlock(x, y, z)});
             }

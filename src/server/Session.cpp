@@ -30,26 +30,30 @@
 #include "protocol/packets/TextPacket.hpp"
 #include "protocol/packets/InventoryContentPacket.hpp"
 #include "world/item/Items.hpp"
-
+#include "StackRequests.hpp"
+#include "protocol/packets/ContainerPackets.hpp"
+#include "protocol/packets/ItemStackRequestPacket.hpp"
+#include "protocol/packets/ItemStackResponsePacket.hpp"
 
 namespace gc::server {
 
     namespace {
         std::vector<protocol::ItemEntry> itemEntries() {
             std::vector<protocol::ItemEntry> entries;
-            for (const auto& item : world::HOTBAR) {
+            for (const auto& item : world::ITEMS) {
                 entries.push_back({.name = item.block.name, .id = item.id});
             }
             return entries;
         }
 
-        std::vector<protocol::ItemStack> startInventory() {
-            std::vector<protocol::ItemStack> slots(36);  // 9 швидких і 27 решти
-            for (std::size_t i = 0; i < world::HOTBAR.size(); ++i) {
-                const auto& item = world::HOTBAR[i];
-                slots[i] = {.id = item.id, .count = 1, .block = item.block.hash};
+        std::vector<protocol::CreativeItem> creativeItems() {
+            std::vector<protocol::CreativeItem> items;
+            for (const auto& item : world::ITEMS) {
+                items.push_back({.id = item.id,
+                                 .block = item.block.hash,
+                                 .category = static_cast<std::uint8_t>(item.category)});
             }
-            return slots;
+            return items;
         }
     }
 
@@ -128,6 +132,58 @@ namespace gc::server {
             spdlog::warn("не вдалося надіслати: {}", e.what());
         }
     }
+    void Session::sendInventory() {
+        std::vector<protocol::ItemStack> slots;
+        for (int slot = 0; slot < game::Inventory::SLOTS; ++slot) {
+            const auto& stack = inventory_.at(slot);
+            const auto* item = world::findItem(stack.id);
+            slots.push_back({.id = stack.id,
+                             .stackId = stack.stackId,
+                             .count = stack.count,
+                             .block = item ? item->block.hash : 0});
+        }
+        sendPacket(protocol::InventoryContentPacket{std::move(slots)});
+    }
+
+    void Session::handleInteract(protocol::BinaryReader& reader) {
+        constexpr int OPEN_INVENTORY = 6;
+        // другий такий пакет поспіль може зламати клієнт, тому пам'ятаємо, що вже відкрито
+        if (reader.u8() != OPEN_INVENTORY || inventoryOpen_) {
+            return;
+        }
+        inventoryOpen_ = true;
+        const auto p = position_.value_or(protocol::Vec3{});
+        sendPacket(protocol::OpenInventoryPacket{static_cast<int>(std::floor(p.x)), static_cast<int>(std::floor(p.y)),
+                                                 static_cast<int>(std::floor(p.z))});
+    }
+
+    void Session::handleContainerClose(protocol::BinaryReader& reader) {
+        constexpr std::uint8_t NONE = 0xff;  // відкрилося одночасно з чатом
+        const auto window = reader.u8();
+        const auto type = reader.u8();
+        inventoryOpen_ = false;
+        if (window != NONE) {
+            sendPacket(protocol::ContainerClosePacket{window, type});
+        }
+        if (inventory_.returnCursor()) {
+            sendInventory();
+        }
+    }
+
+    void Session::handleStackRequests(protocol::BinaryReader& reader) {
+        protocol::ItemStackRequestPacket packet;
+        packet.read(reader);
+        bool rejected = false;
+        for (const auto& request : packet.requests()) {
+            const auto response = applyRequest(inventory_, request);
+            rejected |= !response.ok;
+            sendPacket(protocol::ItemStackResponsePacket{response});
+        }
+        if (rejected) {
+            sendInventory();  // клієнт помилився: показуємо, як є насправді
+        }
+    }
+
 
     void Session::handlePacket(const RawPacket &raw) {
         ZoneScoped;
@@ -217,8 +273,28 @@ namespace gc::server {
                         if (const auto& click = transaction.click(); click && clicks_.size() < 64) {
                             clicks_.push_back(*click);
                         }
+                        if (transaction.dropped()) {
+                            sendInventory();  // викидати ще не вміємо: повертаємо предмет
+                        }
                     }
                     break;
+
+                case INTERACT:
+                    if (state_ == State::IN_GAME) {
+                        handleInteract(packet);
+                    }
+                    break;
+                case CONTAINER_CLOSE:
+                    if (state_ == State::IN_GAME) {
+                        handleContainerClose(packet);
+                    }
+                    break;
+                case ITEM_STACK_REQUEST:
+                    if (state_ == State::IN_GAME) {
+                        handleStackRequests(packet);
+                    }
+                    break;
+
                 case PACKET_VIOLATION_WARNING: {
                     const auto type = packet.varint();
                     const auto severity = packet.varint();
@@ -259,9 +335,11 @@ namespace gc::server {
             sendPacket(protocol::SetPlayerFlagsPacket{});
             sendPacket(protocol::UpdateMovementPacket{});
             sendPacket(protocol::PlayStatusPacket{protocol::PlayStatusPacket::Status::PLAYER_SPAWN});
-            sendPacket(protocol::CreativeContentPacket{});
-
-            sendPacket(protocol::InventoryContentPacket{startInventory()});  // <- оцей
+            sendPacket(protocol::CreativeContentPacket{creativeItems()});
+            for (int slot = 0; slot < game::Inventory::HOTBAR; ++slot) {
+                inventory_.put(slot, world::ITEMS[slot].id, 1);
+            }
+            sendInventory();
         }
         sentRadius_ = radius;  // решту чанків дошле Server
     }

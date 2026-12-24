@@ -43,7 +43,7 @@ TEST_CASE("ResourcePackStackPacket serialization", "[packets]") {
 }
 
 TEST_CASE("CreativeContentPacket serialization", "[packets]") {
-    CreativeContentPacket packet;
+    CreativeContentPacket packet{std::vector<CreativeItem>{}};
     BinaryWriter writer;
     packet.write(writer);
     REQUIRE(packet.id() == PacketId::CREATIVE_CONTENT);
