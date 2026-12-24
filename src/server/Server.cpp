@@ -10,6 +10,7 @@
 #include <utility>
 #include <string>
 #include "Replication.hpp"
+#include <algorithm>
 #include "entity/Components.hpp"
 #include "protocol/packets/PlayerListPacket.hpp"
 #include "protocol/packets/TextPacket.hpp"
@@ -130,14 +131,30 @@ namespace gc::server {
         if (changes.empty()) {
             return;
         }
-        blocksChanged_ = true;  // кеш чанків скинемо на початку наступного тіка
+        blocksChanged_ = true; // кеш чанків скинемо на початку наступного тіка
         for (const auto &session: sessions_) {
             if (session->radius() == 0) {
-                continue;  // ще не отримав жодного чанка
+                continue; // ще не отримав жодного чанка
             }
             for (const auto &[x, y, z, block]: changes) {
                 session->sendPacket(protocol::UpdateBlockPacket{x, y, z, block});
             }
+        }
+    }
+
+    void Server::unloadChunks() {
+        const auto needed = [this](int x, int z) {
+            if (std::abs(x) <= protocol::CHUNK_RADIUS && std::abs(z) <= protocol::CHUNK_RADIUS) {
+                return true;  // спавн завжди завантажений
+            }
+            return std::ranges::any_of(players_ | std::views::values, [&](const PlayerLink &link) {
+                const int keep = link.radius + 2;  // запас на межі
+                return std::abs(x - link.chunkX) <= keep && std::abs(z - link.chunkZ) <= keep;
+            });
+        };
+        const auto removed = world_.blocks().unload(needed);
+        if (removed > 0) {
+            spdlog::info("вивантажено чанків: {}, лишилось: {}", removed, world_.blocks().size());
         }
     }
 
@@ -205,6 +222,9 @@ namespace gc::server {
             }
         }
         sendBlockChanges();
+        if (tickCount_ % 100 == 0) {
+            unloadChunks();  // 100 тіків = 5 секунд
+        }
         const auto t1 = Clock::now();
 
         world_.tick(0.05f);

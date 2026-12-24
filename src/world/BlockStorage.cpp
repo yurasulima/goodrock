@@ -34,7 +34,8 @@ namespace gc::world {
             return false;
         }
         it->second.setBlock(x & 15, y, z & 15, block);
-        changes_.push_back({x, y, z, block});
+        changes_.push_back({.x = x, .y = y, .z = z, .block = block});
+        modified_.insert(it->first);
         return true;
     }
 

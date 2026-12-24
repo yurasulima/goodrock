@@ -35,3 +35,14 @@ TEST_CASE("BlockStorage запам'ятовує зміни") {
     CHECK(changes[0].block == airBlock());
     CHECK(storage.takeChanges().empty());  // вдруге вже порожньо
 }
+
+TEST_CASE("unload лишає потрібні та змінені чанки") {
+    BlockStorage storage{2};  // 5x5 = 25 чанків
+    storage.setBlock(-32, 5, -32, airBlock());  // чанк (-2, -2)
+
+    const auto removed = storage.unload([](int cx, int cz) { return cx == 1 && cz == -1; });
+    CHECK(removed == 23);
+    CHECK(storage.chunk(1, -1) != nullptr);   // потрібний
+    CHECK(storage.chunk(-2, -2) != nullptr);  // змінений
+    CHECK(storage.chunk(0, 0) == nullptr);
+}

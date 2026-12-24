@@ -1,10 +1,11 @@
 #pragma once
 
 #include <cstdint>
+#include <map>
 #include <unordered_map>
 #include <utility>
 #include <vector>
-
+#include <unordered_set>
 #include "Chunk.hpp"
 
 namespace gc::world {
@@ -31,6 +32,18 @@ namespace gc::world {
         }
         // віддає зміни, накопичені з минулого виклику
         std::vector<BlockChange> takeChanges() { return std::exchange(changes_, {}); }
+
+        std::size_t size() const { return chunks_.size(); }
+        template <class Fn>
+        std::size_t unload(Fn needed) {
+            return std::erase_if(chunks_, [&](const auto& item) {
+                const auto id = item.first;
+                const int cx = static_cast<std::int32_t>(id >> 32);
+                const int cz = static_cast<std::int32_t>(id );
+                return !modified_.contains(id) && !needed(cx, cz);
+            });
+        }
+
     private:
         static std::uint64_t key(int cx, int cz) {
             return (static_cast<std::uint64_t>(static_cast<std::uint32_t>(cx)) << 32) | static_cast<std::uint32_t>(cz);
@@ -38,5 +51,6 @@ namespace gc::world {
 
         std::unordered_map<std::uint64_t, Chunk> chunks_;
         std::vector<BlockChange> changes_;
+        std::unordered_set<std::uint64_t> modified_;  // чанки, де міняли блоки
     };
 }
