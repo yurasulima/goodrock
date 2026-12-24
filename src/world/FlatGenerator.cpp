@@ -30,10 +30,7 @@ namespace gc::world {
         return chunk;
     }
 
-    const std::vector<std::uint8_t>& flatChunkPayload() {
-        static const auto payload = makeFlatChunk().serialize();
-        return payload;
-    }
+
 
 
 }  // namespace gc::world

@@ -1,7 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
-#include "world/FlatGenerator.hpp"
+#include "server/ChunkEncoder.hpp"
 
 TEST_CASE("FlatGenerator chunk payload", "[world]") {
-    auto payload = gc::world::flatChunkPayload();
+    auto payload = gc::server::flatChunkPayload();
     REQUIRE(!payload.empty());
 }

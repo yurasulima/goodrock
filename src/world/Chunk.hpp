@@ -19,7 +19,6 @@ namespace gc::world {
             blocks_.at(index(x, y, z)) = block;
         }
 
-        std::vector<std::uint8_t> serialize() const;
         std::int32_t getBlock(int x, int y, int z) const {
             return blocks_.at(index(x, y, z));
         }

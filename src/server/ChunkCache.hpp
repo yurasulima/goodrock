@@ -9,7 +9,7 @@
 #include "protocol/BatchCodec.hpp"
 #include "protocol/Constants.hpp"
 #include "protocol/packets/LevelChunkPacket.hpp"
-#include "world/FlatGenerator.hpp"
+#include "server/ChunkEncoder.hpp"
 #include "world/BlockStorage.hpp"
 namespace gc::server {
     using Messages = std::vector<std::vector<std::byte>>;
@@ -44,7 +44,7 @@ namespace gc::server {
 
         std::vector<std::uint8_t> payload(int cx, int cz) const {
             const auto* chunk = blocks_.chunk(cx, cz);
-            return chunk ? chunk->serialize() : world::flatChunkPayload();
+            return chunk ? encodeChunk(*chunk) : flatChunkPayload();
         }
     private:
         const world::BlockStorage& blocks_;
