@@ -12,17 +12,28 @@ namespace gc::entity {
         constexpr float GRAVITY = 32.f;   // блоків/с²
         constexpr float MAX_FALL = 18.f;  // менше блока за тік, щоб не пролетіти крізь підлогу
 
+        int cell(float v) {
+            return static_cast<int>(std::floor(v));
+        }
+
+        bool loaded(const world::BlockStorage& blocks, float x, float z) {
+            return blocks.chunk(cell(x) >> 4, cell(z) >> 4) != nullptr;
+        }
+
+        // незавантажений чанк вважаємо стіною
         bool solid(const world::BlockStorage& blocks, float x, float y, float z) {
-            const auto cell = [](float v) { return static_cast<int>(std::floor(v)); };
-            return blocks.getBlock(cell(x), cell(y), cell(z)) != world::airBlock();
+            return !loaded(blocks, x, z) || blocks.getBlock(cell(x), cell(y), cell(z)) != world::airBlock();
         }
     }
 
     void move(entt::registry& registry, const world::BlockStorage& blocks, float dt) {
         ZoneScoped;
         for (auto [entity, p, v] : registry.view<Position, Velocity>().each()) {
+            if (!loaded(blocks, p.x, p.z)) {
+                continue;  // чанка ще немає: моб чекає
+            }
             v.y = std::max(v.y - GRAVITY * dt, -MAX_FALL);
-
+            // далі все як було
             // стіна на рівні ніг або голови: розвертаємось
             const float x = p.x + v.x * dt;
             if (solid(blocks, x, p.y, p.z) || solid(blocks, x, p.y + 1.f, p.z)) {
