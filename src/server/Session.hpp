@@ -15,7 +15,7 @@
 #include "protocol/packets/Packet.hpp"
 #include <utility>
 #include <string>
-#include "protocol/packets/LoginPacket.hpp"
+#include "Identity.hpp"
 #include "game/Inventory.hpp"
 
 
@@ -32,7 +32,8 @@ namespace gc::server {
 
     class Session {
     public:
-        const protocol::Identity& identity() const { return identity_; }
+        const Identity& identity() const { return identity_; }
+        void setIdentity(Identity identity) { identity_ = std::move(identity); }  // до addSession
         std::vector<BlockPos> takeBreaks() { return std::exchange(breaks_, {}); }
         std::vector<protocol::BlockClick> takeClicks() { return std::exchange(clicks_, {}); }
         // позиція ніг з останнього пакета клієнта
@@ -76,7 +77,7 @@ namespace gc::server {
         const game::Inventory& inventory() const { return inventory_; }
 
     private:
-        protocol::Identity identity_;
+        Identity identity_;
         void sendInventory();
         void handleInteract(protocol::BinaryReader &reader);
         void handleContainerClose(protocol::BinaryReader &reader);
@@ -103,7 +104,7 @@ namespace gc::server {
         State state_ = State::LOGIN; // чіпає тільки ігровий потік, замок не потрібен
         void handleChunkRadiusRequest(protocol::BinaryReader &reader);
 
-        void handleLogin(protocol::BinaryReader &reader);
+        void handleLogin();
 
         void handleResourcePackResponse(protocol::BinaryReader &packet);
 

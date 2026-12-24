@@ -198,7 +198,7 @@ namespace gc::server {
             switch (raw.id) {
                 case LOGIN:
                     if (state_ == State::LOGIN) {
-                        handleLogin(packet);
+                        handleLogin();
                     }
                     break;
                 case RESOURCE_PACK_CLIENT_RESPONSE:
@@ -353,16 +353,10 @@ namespace gc::server {
         queued_.push_back({std::exchange(outgoing_, {}), &cache_->get(radius)});
     }
 
-    void Session::handleLogin(protocol::BinaryReader &reader) {
+    void Session::handleLogin() {
         using Status = protocol::PlayStatusPacket::Status;
-        try {
-            protocol::LoginPacket login;
-            login.read(reader);
-            identity_ = login.identity();
-            spdlog::info("заходить {}", identity_.name);
-        } catch (const std::exception &e) {
-            spdlog::warn("не вдалося прочитати ім'я гравця: {}", e.what());
-        }
+        // ім'я та номер акаунта вже перевірені в Signaling, самому пакету не довіряємо
+        spdlog::info("заходить {}", identity_.name);
         sendPacket(protocol::PlayStatusPacket{Status::LOGIN_SUCCESS});
         sendPacket(protocol::ResourcePacksInfoPacket{});
         state_ = State::RESOURCE_PACKS;

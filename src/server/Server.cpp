@@ -22,9 +22,6 @@ namespace gc::server {
     namespace {
         constexpr std::size_t MIN_PARALLEL = 4; // менше не варте передачі в інший потік
 
-        std::string nameFor(std::uint64_t id) {
-            return "Гравець " + std::to_string(id);
-        }
         // клієнту не довіряємо: лише блоки поруч із гравцем
         bool inReach(const Session &session, int x, int y, int z) {
             const auto &p = session.position();
@@ -233,7 +230,7 @@ namespace gc::server {
 
                 // новенький і решта додають одне одного в список гравців
                 const auto id = world_.registry().get<entity::NetworkActor>(link.entity).runtimeId;
-                link.name = session->identity().name.empty() ? nameFor(id) : session->identity().name;
+                link.name = session->identity().name;
                 for (auto &[other, otherLink]: players_) {
                     if (other == session.get()) {
                         continue;
