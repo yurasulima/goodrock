@@ -12,7 +12,7 @@ int main() {
         server.start();
 
         gc::net::Signaling signaling{server, "server_key.pem"};
-        signaling.run(19132);
+        signaling.run(10000);
     } catch (const std::exception& e) {
         spdlog::critical("сервер зупинено: {}", e.what());
         return 1;
