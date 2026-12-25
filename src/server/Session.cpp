@@ -35,10 +35,13 @@
 #include "protocol/packets/DisconnectPacket.hpp"
 #include "protocol/packets/ItemStackRequestPacket.hpp"
 #include "protocol/packets/ItemStackResponsePacket.hpp"
-
+#include <array>
 namespace gc::server {
 
     namespace {
+        constexpr std::array GAME_RULES{
+            protocol::GameRule{"playerWaypoints", 1u},  // 1: видно всіх, 0: вимкнено
+        };
         std::vector<protocol::ItemEntry> itemEntries() {
             std::vector<protocol::ItemEntry> entries;
             for (const auto& item : world::ITEMS) {
@@ -407,7 +410,7 @@ namespace gc::server {
         } else if (response.status() == Status::COMPLETED) {
             sendPacket(protocol::JigsawStructureDataPacket{});
             sendPacket(protocol::VoxelShapesPacket{});
-            sendPacket(protocol::StartGamePacket{spawn_, look_.pitch, look_.yaw});
+            sendPacket(protocol::StartGamePacket{spawn_, look_.pitch, look_.yaw, GAME_RULES});
             sendPacket(protocol::ItemRegistryPacket{itemEntries()});
             state_ = State::SPAWNING;
         }

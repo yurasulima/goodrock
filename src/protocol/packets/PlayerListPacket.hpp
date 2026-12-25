@@ -4,7 +4,7 @@
 #include <string_view>
 
 #include "Packet.hpp"
-
+#include <array>
 namespace gc::protocol {
     class PlayerListAddPacket final : public OutboundPacket {
     public:
@@ -27,10 +27,18 @@ namespace gc::protocol {
             w.boolean(false);  // teacher
             w.boolean(false);  // host
             w.boolean(false);  // sub client
-            w.i32(-1);         // колір гравця: білий
+            w.le(color());
         }
 
     private:
+
+        // колір на локатор-барі, 0xAARRGGBB; у сусідніх гравців різний
+        std::uint32_t color() const {
+            static constexpr std::array COLORS{0xffff5555u, 0xff55ff55u, 0xff55aaffu, 0xffffff55u,
+                                               0xffff55ffu, 0xff55ffffu, 0xffffaa00u, 0xffffffffu};
+            return COLORS[entityId_ % COLORS.size()];
+        }
+
         // тимчасовий білий скін 64x64 для всіх
         static void writeSkin(BinaryWriter& w) {
             static const std::string pixels(64 * 64 * 4, '\xff');

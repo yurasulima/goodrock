@@ -1,11 +1,15 @@
 #pragma once
 
 #include "Packet.hpp"
+#include <span>
 
+#include "Packet.hpp"
+#include "protocol/GameRule.hpp"
 namespace gc::protocol {
     class StartGamePacket final : public OutboundPacket {
     public:
-        StartGamePacket(Vec3 position, float pitch, float yaw) : position_{position}, pitch_{pitch}, yaw_{yaw} {
+        StartGamePacket(Vec3 position, float pitch, float yaw, std::span<const GameRule> rules)
+        : position_{position}, pitch_{pitch}, yaw_{yaw}, rules_{rules} {
         }
 
         PacketId id() const override {
@@ -18,5 +22,6 @@ namespace gc::protocol {
         Vec3 position_;
         float pitch_;
         float yaw_;
+        std::span<const GameRule> rules_;
     };
 } // namespace gc::protocol
