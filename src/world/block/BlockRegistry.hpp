@@ -98,7 +98,8 @@ namespace gc::world {
         // Хеш того самого блока з іншими властивостями: with(log, {{"pillar_axis", "x"}}).
         // Властивість чи значення, яких у нього немає, пропускає
         std::int32_t with(const Block& block, std::initializer_list<BlockState> changes) const;
-
+        // той самий стан іншого виду; властивості в обох видів мають бути однакові
+        std::int32_t sameState(const Block& block, const Block& other) const;
         // чи увімкнена властивість-прапорець: isOn(door, "open_bit"); false, якщо її немає
         bool isOn(const Block& block, std::string_view flag) const;
 

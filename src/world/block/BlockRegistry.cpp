@@ -72,6 +72,10 @@ namespace gc::world {
         return hashes[static_cast<std::size_t>(index)];
     }
 
+    std::int32_t BlockRegistry::sameState(const Block& block, const Block& other) const {
+        return types_.get<States>(other.type).hashes.at(static_cast<std::size_t>(block.index));
+    }
+
     bool BlockRegistry::isOn(const Block& block, std::string_view flag) const {
         // якщо вимкнути й нічого не змінилося, прапорець і так був вимкнений
         return with(block, {{flag, false}}) != block.hash;

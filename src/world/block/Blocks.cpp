@@ -1,5 +1,6 @@
 #include "Blocks.hpp"
 
+#include <initializer_list>
 #include <string_view>
 
 #include "BlockRegistry.hpp"
@@ -16,6 +17,11 @@ namespace gc::world {
         constexpr auto PILLAR_AXIS = words("pillar_axis", {"y", "x", "z"});
         constexpr auto UPPER_BLOCK_BIT = flag("upper_block_bit");
         constexpr auto UPSIDE_DOWN_BIT = flag("upside_down_bit");
+
+        // двері й люки всіх видів мають однакові властивості
+        constexpr std::initializer_list<BlockProperty> DOOR{DOOR_HINGE_BIT, CARDINAL_DIRECTION, OPEN_BIT,
+                                                            UPPER_BLOCK_BIT};
+        constexpr std::initializer_list<BlockProperty> TRAPDOOR{DIRECTION, OPEN_BIT, UPSIDE_DOWN_BIT};
 
         // колоди й стовбури, кора з усіх боків, обтесані: усі лягають однаково
         constexpr std::string_view LOGS[]{"minecraft:oak_log",        "minecraft:stripped_oak_log",
@@ -43,45 +49,6 @@ namespace gc::world {
                                           "minecraft:crimson_hyphae", "minecraft:stripped_crimson_hyphae",
                                           "minecraft:warped_hyphae",  "minecraft:stripped_warped_hyphae",
                                           "minecraft:bamboo_block",   "minecraft:stripped_bamboo_block"};
-
-        constexpr std::string_view WOODEN_TRAPDOORS[]{
-                "minecraft:trapdoor",          "minecraft:spruce_trapdoor", "minecraft:birch_trapdoor",
-                "minecraft:jungle_trapdoor",   "minecraft:acacia_trapdoor", "minecraft:dark_oak_trapdoor",
-                "minecraft:mangrove_trapdoor", "minecraft:poplar_trapdoor", "minecraft:cherry_trapdoor",
-                "minecraft:pale_oak_trapdoor", "minecraft:bamboo_trapdoor", "minecraft:crimson_trapdoor",
-                "minecraft:warped_trapdoor"};
-
-        // теж відкриваються рукою, але добути можна лише кайлом
-        constexpr std::string_view COPPER_TRAPDOORS[]{"minecraft:copper_trapdoor",
-                                                      "minecraft:exposed_copper_trapdoor",
-                                                      "minecraft:weathered_copper_trapdoor",
-                                                      "minecraft:oxidized_copper_trapdoor",
-                                                      "minecraft:waxed_copper_trapdoor",
-                                                      "minecraft:waxed_exposed_copper_trapdoor",
-                                                      "minecraft:waxed_weathered_copper_trapdoor",
-                                                      "minecraft:waxed_oxidized_copper_trapdoor"};
-
-        constexpr std::string_view DOORS[]{"minecraft:wooden_door",
-                                           "minecraft:spruce_door",
-                                           "minecraft:birch_door",
-                                           "minecraft:jungle_door",
-                                           "minecraft:acacia_door",
-                                           "minecraft:dark_oak_door",
-                                           "minecraft:mangrove_door",
-                                           "minecraft:poplar_door",
-                                           "minecraft:cherry_door",
-                                           "minecraft:pale_oak_door",
-                                           "minecraft:bamboo_door",
-                                           "minecraft:crimson_door",
-                                           "minecraft:warped_door",
-                                           "minecraft:copper_door",
-                                           "minecraft:exposed_copper_door",
-                                           "minecraft:weathered_copper_door",
-                                           "minecraft:oxidized_copper_door",
-                                           "minecraft:waxed_copper_door",
-                                           "minecraft:waxed_exposed_copper_door",
-                                           "minecraft:waxed_weathered_copper_door",
-                                           "minecraft:waxed_oxidized_copper_door"};
     }  // namespace
 
     // Решта ванільних блоків з їхніми властивостями чекає в data/blocks.json
@@ -106,7 +73,7 @@ namespace gc::world {
 
         // дерево
         for (const auto name : LOGS) {
-            registry.add(name, {PILLAR_AXIS}, Mineable{2.f, ToolKind::AXE}, Pillar{});  // цикл по LOGS
+            registry.add(name, {PILLAR_AXIS}, Mineable{2.f, ToolKind::AXE}, Pillar{});
         }
 
         registry.add("minecraft:oak_planks", Mineable{2.f, ToolKind::AXE});
@@ -114,26 +81,65 @@ namespace gc::world {
         registry.add("minecraft:spruce_planks", Mineable{2.f, ToolKind::AXE});
         registry.add("minecraft:bookshelf", Mineable{1.5f, ToolKind::AXE}, Loot{"minecraft:book"});
         registry.add("minecraft:crafting_table", Mineable{2.5f, ToolKind::AXE});
+
         // двері
-        for (const auto name : DOORS) {
-            registry.add(name, {DOOR_HINGE_BIT, CARDINAL_DIRECTION, OPEN_BIT, UPPER_BLOCK_BIT}, Mineable{3.f}, Opens{},
-                         Door{});
-        }
+        registry.add("minecraft:wooden_door", DOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Door{});
+        registry.add("minecraft:spruce_door", DOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Door{});
+        registry.add("minecraft:birch_door", DOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Door{});
+        registry.add("minecraft:jungle_door", DOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Door{});
+        registry.add("minecraft:acacia_door", DOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Door{});
+        registry.add("minecraft:dark_oak_door", DOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Door{});
+        registry.add("minecraft:mangrove_door", DOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Door{});
+        registry.add("minecraft:poplar_door", DOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Door{});
+        registry.add("minecraft:cherry_door", DOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Door{});
+        registry.add("minecraft:pale_oak_door", DOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Door{});
+        registry.add("minecraft:bamboo_door", DOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Door{});
+        registry.add("minecraft:crimson_door", DOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Door{});
+        registry.add("minecraft:warped_door", DOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Door{});
+        registry.add("minecraft:copper_door", DOOR, Mineable{3.f, ToolKind::PICKAXE}, Opens{}, Door{});
+        registry.add("minecraft:exposed_copper_door", DOOR, Mineable{3.f, ToolKind::PICKAXE}, Opens{}, Door{});
+        registry.add("minecraft:weathered_copper_door", DOOR, Mineable{3.f, ToolKind::PICKAXE}, Opens{}, Door{});
+        registry.add("minecraft:oxidized_copper_door", DOOR, Mineable{3.f, ToolKind::PICKAXE}, Opens{}, Door{});
+        registry.add("minecraft:waxed_copper_door", DOOR, Mineable{3.f, ToolKind::PICKAXE}, Opens{}, Door{});
+        registry.add("minecraft:waxed_exposed_copper_door", DOOR, Mineable{3.f, ToolKind::PICKAXE}, Opens{}, Door{});
+        registry.add("minecraft:waxed_weathered_copper_door", DOOR, Mineable{3.f, ToolKind::PICKAXE}, Opens{}, Door{});
+        registry.add("minecraft:waxed_oxidized_copper_door", DOOR, Mineable{3.f, ToolKind::PICKAXE}, Opens{}, Door{});
         // без Opens: залізні відкриває лише редстоун
-        registry.add("minecraft:iron_door", {DOOR_HINGE_BIT, CARDINAL_DIRECTION, OPEN_BIT, UPPER_BLOCK_BIT},
-                     Mineable{5.f, ToolKind::PICKAXE}, Door{});
+        registry.add("minecraft:iron_door", DOOR, Mineable{5.f, ToolKind::PICKAXE}, Door{});
 
         // люки
-        for (const auto name : WOODEN_TRAPDOORS) {
-            registry.add(name, {DIRECTION, OPEN_BIT, UPSIDE_DOWN_BIT}, Mineable{3.f, ToolKind::AXE}, Opens{}, Trapdoor{});
-        }
-        for (const auto name : COPPER_TRAPDOORS) {
-            registry.add(name, {DIRECTION, OPEN_BIT, UPSIDE_DOWN_BIT},
-                         Mineable{3.f, ToolKind::PICKAXE, ToolTier::STONE}, Opens{}, Trapdoor{});
-        }
+        registry.add("minecraft:trapdoor", TRAPDOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Trapdoor{});
+        registry.add("minecraft:spruce_trapdoor", TRAPDOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Trapdoor{});
+        registry.add("minecraft:birch_trapdoor", TRAPDOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Trapdoor{});
+        registry.add("minecraft:jungle_trapdoor", TRAPDOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Trapdoor{});
+        registry.add("minecraft:acacia_trapdoor", TRAPDOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Trapdoor{});
+        registry.add("minecraft:dark_oak_trapdoor", TRAPDOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Trapdoor{});
+        registry.add("minecraft:mangrove_trapdoor", TRAPDOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Trapdoor{});
+        registry.add("minecraft:poplar_trapdoor", TRAPDOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Trapdoor{});
+        registry.add("minecraft:cherry_trapdoor", TRAPDOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Trapdoor{});
+        registry.add("minecraft:pale_oak_trapdoor", TRAPDOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Trapdoor{});
+        registry.add("minecraft:bamboo_trapdoor", TRAPDOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Trapdoor{});
+        registry.add("minecraft:crimson_trapdoor", TRAPDOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Trapdoor{});
+        registry.add("minecraft:warped_trapdoor", TRAPDOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Trapdoor{});
+        // теж відкриваються рукою, але добути можна лише кайлом
+        registry.add("minecraft:copper_trapdoor", TRAPDOOR, Mineable{3.f, ToolKind::PICKAXE, ToolTier::STONE}, Opens{},
+                     Trapdoor{});
+        registry.add("minecraft:exposed_copper_trapdoor", TRAPDOOR, Mineable{3.f, ToolKind::PICKAXE, ToolTier::STONE},
+                     Opens{}, Trapdoor{});
+        registry.add("minecraft:weathered_copper_trapdoor", TRAPDOOR, Mineable{3.f, ToolKind::PICKAXE, ToolTier::STONE},
+                     Opens{}, Trapdoor{});
+        registry.add("minecraft:oxidized_copper_trapdoor", TRAPDOOR, Mineable{3.f, ToolKind::PICKAXE, ToolTier::STONE},
+                     Opens{}, Trapdoor{});
+        registry.add("minecraft:waxed_copper_trapdoor", TRAPDOOR, Mineable{3.f, ToolKind::PICKAXE, ToolTier::STONE},
+                     Opens{}, Trapdoor{});
+        registry.add("minecraft:waxed_exposed_copper_trapdoor", TRAPDOOR,
+                     Mineable{3.f, ToolKind::PICKAXE, ToolTier::STONE}, Opens{}, Trapdoor{});
+        registry.add("minecraft:waxed_weathered_copper_trapdoor", TRAPDOOR,
+                     Mineable{3.f, ToolKind::PICKAXE, ToolTier::STONE}, Opens{}, Trapdoor{});
+        registry.add("minecraft:waxed_oxidized_copper_trapdoor", TRAPDOOR,
+                     Mineable{3.f, ToolKind::PICKAXE, ToolTier::STONE}, Opens{}, Trapdoor{});
         // залізний теж без Opens
-        registry.add("minecraft:iron_trapdoor", {DIRECTION, OPEN_BIT, UPSIDE_DOWN_BIT},
-                     Mineable{5.f, ToolKind::PICKAXE, ToolTier::WOOD}, Trapdoor{});
+        registry.add("minecraft:iron_trapdoor", TRAPDOOR, Mineable{5.f, ToolKind::PICKAXE, ToolTier::WOOD}, Trapdoor{});
 
         // будівельні
         registry.add("minecraft:cobblestone", Mineable{2.f, ToolKind::PICKAXE, ToolTier::WOOD});

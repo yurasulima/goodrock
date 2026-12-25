@@ -340,7 +340,7 @@ namespace gc::server {
                 case SET_LOCAL_PLAYER_AS_INITIALIZED:
                     if (state_ == State::SPAWNING) {
                         state_ = State::IN_GAME;
-                        spdlog::info("гравець заспавнився!");
+                        spdlog::info("гравець заспавнився");
                     }
                     break;
                 case PLAYER_AUTH_INPUT:

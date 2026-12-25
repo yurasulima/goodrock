@@ -92,6 +92,7 @@ namespace gc::server {
         void useBlocks(Session& session);  // кліки: відкрити блок або поставити новий
         bool openBlock(const Session& session, const protocol::BlockClick& click);
         void placeBlock(Session& session, const protocol::BlockClick& click);
+        bool stripBlock(Session& session, const protocol::BlockClick& click);
         void digBlocks(Session& session, PlayerLink& link);
         void startDigging(const Session& session, PlayerLink& link, const protocol::BlockAction& target);
         void stopDigging(PlayerLink& link);

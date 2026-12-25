@@ -11,7 +11,7 @@
 #include <ranges>
 #include <tracy/Tracy.hpp>
 #include <utility>
-
+#include <string>
 #include "Replication.hpp"
 #include "entity/Bounds.hpp"
 #include "entity/Components.hpp"
@@ -534,7 +534,7 @@ namespace gc::server {
                 continue;
             }
             // спершу взаємодія, і лише якщо її немає, ставимо блок
-            if (!openBlock(session, click)) {
+            if (!openBlock(session, click) && !stripBlock(session, click)) {
                 placeBlock(session, click);
             }
         }
@@ -606,6 +606,33 @@ namespace gc::server {
         if (!session.isCreative()) {
             session.sendInventory();  // клієнт теж відняв предмет: звіряємось
         }
+    }
+
+    bool Server::stripBlock(Session& session, const protocol::BlockClick& click) {
+        const auto* tool = world::items().toolOf(session.held().id);
+        if (!tool || tool->kind != world::ToolKind::AXE) {
+            return false;
+        }
+        auto& blocks = world_.blocks();
+        const auto& types = blocks.types();
+        const auto* block = types.find(blocks.getBlock(click.x, click.y, click.z));
+        if (!block || !types.has<world::Pillar>(*block)) {
+            return false;  // не колода
+        }
+        // minecraft:oak_log -> minecraft:stripped_oak_log
+        std::string name{types.get<world::BlockType>(*block)->name};
+        name.insert(name.find(':') + 1, "stripped_");
+        const auto* stripped = types.find(name);
+        if (!stripped) {
+            return false;  // уже обтесана
+        }
+        const auto changed = types.sameState(*block, *stripped);
+        blocks.setBlock(click.x, click.y, click.z, changed);
+        sendNearby(click.x, click.z,
+                   protocol::LevelSoundPacket{protocol::LevelSoundPacket::ITEM_USE_ON,
+                                              centerOf(click.x, click.y, click.z), changed});
+        session.wearHeld();
+        return true;
     }
 
     void Server::digBlocks(Session& session, PlayerLink& link) {

@@ -13,7 +13,7 @@ namespace gc::protocol {
         static constexpr std::string_view DOOR_CLOSE = "door.close";
         static constexpr std::string_view TRAPDOOR_OPEN = "trapdoor.open";
         static constexpr std::string_view TRAPDOOR_CLOSE = "trapdoor.close";
-
+        static constexpr std::string_view ITEM_USE_ON = "item.use.on";
         // block: хеш блока, що звучить; дерево й мідь скриплять по-різному
         LevelSoundPacket(std::string_view sound, Vec3 position, std::int32_t block)
             : sound_{sound}, position_{position}, block_{block} {}
