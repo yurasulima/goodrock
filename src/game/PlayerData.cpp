@@ -8,7 +8,7 @@
  
 namespace gc::game {
     namespace {
-        constexpr std::uint8_t VERSION = 1;  // збільшити, якщо зміниться формат
+        constexpr std::uint8_t VERSION = 2;  // збільшити, якщо зміниться формат
  
         bool isGood(const core::Vec3& p) {
             constexpr float LIMIT = 30'000'000.f;
@@ -43,12 +43,14 @@ namespace gc::game {
             w.varint(stack.id);
             w.u8(stack.count);
         }
+        w.u8(static_cast<std::uint8_t>(player.mode));  // з'явилося у версії 2
         return w.data();
     }
  
     PlayerData unpackPlayer(std::span<const std::uint8_t> data) {
         core::BinaryReader r{data};
-        if (r.u8() != VERSION) {
+        const int version = r.u8();
+        if (version < 1 || version > VERSION) {
             throw std::runtime_error("невідома версія даних гравця");
         }
         PlayerData player;
@@ -63,6 +65,9 @@ namespace gc::game {
             if (count > 0 && world::findItem(id)) {  // предмет могли прибрати з гри
                 player.inventory.put(slot, id, count);
             }
+        }
+        if (version >= 2) {
+            player.mode = r.u8() == 0 ? GameMode::SURVIVAL : GameMode::CREATIVE;
         }
         return player;
     }

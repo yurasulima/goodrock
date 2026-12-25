@@ -6,5 +6,5 @@
 
 namespace gc::server {
     // виконує запит цілком або не чіпає інвентар зовсім
-    protocol::StackResponse applyRequest(game::Inventory& inventory, const protocol::StackRequest& request);
+    protocol::StackResponse applyRequest(game::Inventory& inventory, const protocol::StackRequest& request, bool creative);
 }

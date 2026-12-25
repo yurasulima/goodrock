@@ -43,6 +43,21 @@ TEST_CASE("дані гравця переживають запис і читан
     CHECK_THROWS(game::unpackPlayer({}));
 }
 
+TEST_CASE("режим гри зберігається, а старі записи читаються") {
+    auto player = game::newPlayer();
+    player.mode = game::GameMode::SURVIVAL;
+    auto data = game::packPlayer(player);
+    CHECK(game::unpackPlayer(data).mode == game::GameMode::SURVIVAL);
+
+    data[0] = 1;  // запис першої версії: режиму в кінці немає
+    data.pop_back();
+    CHECK(game::unpackPlayer(data).mode == game::GameMode::CREATIVE);
+    CHECK(game::unpackPlayer(data).inventory.at(0).id == 1);
+
+    data[0] = 99;
+    CHECK_THROWS(game::unpackPlayer(data));
+}
+
 TEST_CASE("хто провалився під світ, з'явиться на спавні") {
     auto player = game::newPlayer();
     player.position = {500.f, -200.f, 500.f};

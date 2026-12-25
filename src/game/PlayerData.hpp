@@ -4,7 +4,8 @@
 #include <span>
 #include <string>
 #include <vector>
- 
+
+#include "GameMode.hpp"
 #include "Inventory.hpp"
 #include "core/Types.hpp"
  
@@ -15,6 +16,7 @@ namespace gc::game {
         float pitch = 0;
         float yaw = 0;
         Inventory inventory;
+        GameMode mode = GameMode::CREATIVE;
     };
  
     PlayerData newPlayer();  // хто зайшов уперше

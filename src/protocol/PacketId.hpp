@@ -5,7 +5,6 @@
 namespace gc::protocol {
     enum class PacketId : std::uint32_t {
         LOGIN = 1,
-
         PLAY_STATUS = 2,
 
         DISCONNECT = 5,
@@ -27,7 +26,6 @@ namespace gc::protocol {
         UPDATE_BLOCK = 21,
 
         ACTOR_EVENT = 27,
-
         UPDATE_ATTRIBUTES = 29,
         INVENTORY_TRANSACTION = 30,
 
@@ -44,10 +42,13 @@ namespace gc::protocol {
 
         LEVEL_CHUNK = 58,
 
+        SET_PLAYER_GAME_TYPE = 62,
         PLAYER_LIST = 63,
 
         REQUEST_CHUNK_RADIUS = 69,
         CHUNK_RADIUS_UPDATED = 70,
+
+        COMMAND_REQUEST = 77,
 
         SET_LOCAL_PLAYER_AS_INITIALIZED = 113,
 
@@ -64,6 +65,8 @@ namespace gc::protocol {
         PACKET_VIOLATION_WARNING = 156,
 
         ITEM_REGISTRY = 162,
+
+        UPDATE_ABILITIES = 187,
 
         REQUEST_NETWORK_SETTINGS = 193,
 

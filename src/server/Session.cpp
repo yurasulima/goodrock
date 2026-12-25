@@ -36,6 +36,9 @@
 #include "protocol/packets/ItemStackRequestPacket.hpp"
 #include "protocol/packets/ItemStackResponsePacket.hpp"
 #include <array>
+
+#include "protocol/packets/GameModePackets.hpp"
+
 namespace gc::server {
 
     namespace {
@@ -97,6 +100,7 @@ namespace gc::server {
         sendChunks(std::min(sentRadius_, protocol::CHUNK_RADIUS));
         sendPacket(protocol::SetPlayerFlagsPacket{});
         sendPacket(protocol::UpdateMovementPacket{});
+        sendGameMode();
         sendPacket(protocol::PlayStatusPacket{protocol::PlayStatusPacket::Status::PLAYER_SPAWN});
         sendPacket(protocol::CreativeContentPacket{creativeItems()});
         sendInventory();
@@ -106,11 +110,14 @@ namespace gc::server {
         spawn_ = player.position;
         look_ = {.pitch = player.pitch, .yaw = player.yaw, .headYaw = player.yaw};
         inventory_ = player.inventory;
+
+        mode_ = player.mode;
     }
 
 
     game::PlayerData Session::player() const {
-        return {.position = position_.value_or(spawn_), .pitch = look_.pitch, .yaw = look_.yaw, .inventory = inventory_};
+        return {.position = position_.value_or(spawn_), .pitch = look_.pitch, .yaw = look_.yaw,
+.inventory = inventory_, .mode = mode_};
     }
 
     void Session::setSender(Sender sender) {
@@ -181,6 +188,24 @@ namespace gc::server {
         sendPacket(protocol::InventoryContentPacket{std::move(slots)});
     }
 
+    void Session::sendGameMode() {
+        sendPacket(protocol::SetPlayerGameTypePacket{static_cast<int>(mode_)});
+        sendPacket(protocol::UpdateAbilitiesPacket{isCreative()});
+    }
+
+    // поки одна команда; справжнє дерево команд буде окремо
+    void Session::handleCommand(std::string_view line) {
+        constexpr std::string_view GAMEMODE = "/gamemode ";
+        const auto mode = line.starts_with(GAMEMODE) ? game::parseGameMode(line.substr(GAMEMODE.size())) : std::nullopt;
+        if (!mode) {
+            sendPacket(protocol::SystemTextPacket{"§cЄ лише /gamemode survival або /gamemode creative"});
+            return;
+        }
+        mode_ = *mode;
+        sendGameMode();
+        sendInventory();
+        sendPacket(protocol::SystemTextPacket{isCreative() ? "Режим: творчість" : "Режим: виживання"});
+    }
     void Session::handleInteract(protocol::BinaryReader& reader) {
         constexpr int OPEN_INVENTORY = 6;
         // другий такий пакет поспіль може зламати клієнт, тому пам'ятаємо, що вже відкрито
@@ -211,7 +236,8 @@ namespace gc::server {
         packet.read(reader);
         bool rejected = false;
         for (const auto& request : packet.requests()) {
-            const auto response = applyRequest(inventory_, request);
+
+            const auto response = applyRequest(inventory_, request, isCreative());
             rejected |= !response.ok;
             sendPacket(protocol::ItemStackResponsePacket{response});
         }
@@ -296,7 +322,8 @@ namespace gc::server {
                         const int z = static_cast<int>(packet.varint());
                         spdlog::info("дія {} над блоком {} {} {}", action, x, y, z);
                         constexpr int CREATIVE_DESTROY = 13;
-                        if (action == CREATIVE_DESTROY && breaks_.size() < 64) {
+
+                        if (action == CREATIVE_DESTROY && isCreative() && breaks_.size() < 64) {
                             breaks_.push_back({.x = x, .y = y, .z = z});
                         }
                     }
@@ -333,7 +360,11 @@ namespace gc::server {
                         handleStackRequests(packet);
                     }
                     break;
-
+                case COMMAND_REQUEST:
+                    if (state_ == State::IN_GAME) {
+                        handleCommand(packet.string());
+                    }
+                    break;
                 case PACKET_VIOLATION_WARNING: {
                     const auto type = packet.varint();
                     const auto severity = packet.varint();
@@ -416,7 +447,7 @@ namespace gc::server {
         } else if (response.status() == Status::COMPLETED) {
             sendPacket(protocol::JigsawStructureDataPacket{});
             sendPacket(protocol::VoxelShapesPacket{});
-            sendPacket(protocol::StartGamePacket{spawn_, look_.pitch, look_.yaw, GAME_RULES});
+            sendPacket(protocol::StartGamePacket{spawn_, look_.pitch, look_.yaw, static_cast<int>(mode_), GAME_RULES});
             sendPacket(protocol::ItemRegistryPacket{itemEntries()});
             state_ = State::SPAWNING;
         }

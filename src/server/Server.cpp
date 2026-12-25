@@ -196,7 +196,13 @@ namespace gc::server {
             if (!canPlace || !blocks.setBlock(x, y, z, item->block.hash)) {
                 // відмова: повертаємо клієнту справжній блок
                 session.sendPacket(protocol::UpdateBlockPacket{x, y, z, blocks.getBlock(x, y, z)});
+            } else {
+                session.consume(click.slot);
             }
+            if (!session.isCreative()) {
+                session.sendInventory();  // клієнт теж відняв предмет: звіряємось
+            }
+
         }
     }
 

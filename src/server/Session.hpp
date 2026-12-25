@@ -18,7 +18,7 @@
 #include "Identity.hpp"
 #include "game/Inventory.hpp"
 #include "game/PlayerData.hpp"
-
+#include <string_view>
 namespace gc::server {
     struct RawPacket {
         protocol::PacketId id;
@@ -88,9 +88,18 @@ namespace gc::server {
         int collect(std::int16_t id, int count) { return inventory_.add(id, count); }
         void sendInventory();
 
-
+        bool isCreative() const { return mode_ == game::GameMode::CREATIVE; }
+        // поставлений блок: у виживанні предмет витрачається
+        void consume(int slot) {
+            if (!isCreative()) {
+                inventory_.remove(slot, 1);
+            }
+        }
 
     private:
+        void sendGameMode();
+        void handleCommand(std::string_view line);
+        game::GameMode mode_ = game::GameMode::CREATIVE;
         Identity identity_;
         void handleInteract(protocol::BinaryReader &reader);
         void handleContainerClose(protocol::BinaryReader &reader);

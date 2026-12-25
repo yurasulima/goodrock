@@ -42,7 +42,7 @@ TEST_CASE("предмет із креативного меню потрапля�
                                .from = {.container = 60, .slot = 50, .stackId = -3},
                                .to = {.container = 29, .slot = 20}});
 
-    const auto response = server::applyRequest(inventory, request);
+    const auto response = server::applyRequest(inventory, request, true);
     REQUIRE(response.ok);
     CHECK(inventory.at(20).id == world::ITEMS[9].id);
     CHECK(inventory.at(20).count == 64);
@@ -61,6 +61,29 @@ TEST_CASE("поганий запит відхиляється цілком") {
                                .count = 3,
                                .from = {.container = 28, .slot = 0, .stackId = 999}});
 
-    CHECK_FALSE(server::applyRequest(inventory, request).ok);
+    CHECK_FALSE(server::applyRequest(inventory, request, true).ok);
     CHECK(inventory.at(0).count == 10);  // перша дія теж скасована
+}
+
+TEST_CASE("у виживанні з креативного меню нічого не взяти") {
+    Inventory inventory;
+    inventory.put(0, 1, 10);
+    protocol::StackRequest take{.id = -7};
+    take.actions.push_back({.type = StackAction::Type::CREATE, .creativeId = 10});
+    CHECK_FALSE(server::applyRequest(inventory, take, false).ok);
+
+    protocol::StackRequest destroy{.id = -9};
+    destroy.actions.push_back({.type = StackAction::Type::REMOVE,
+                               .count = 3,
+                               .from = {.container = 28, .slot = 0, .stackId = inventory.at(0).stackId}});
+    CHECK_FALSE(server::applyRequest(inventory, destroy, false).ok);
+    CHECK(inventory.at(0).count == 10);
+
+    // а викинути на землю можна
+    protocol::StackRequest drop{.id = -11};
+    drop.actions.push_back({.type = StackAction::Type::DROP,
+                            .count = 3,
+                            .from = {.container = 28, .slot = 0, .stackId = inventory.at(0).stackId}});
+    CHECK(server::applyRequest(inventory, drop, false).ok);
+    CHECK(inventory.at(0).count == 7);
 }

@@ -58,7 +58,7 @@ namespace gc::server {
         }
     }
 
-    protocol::StackResponse applyRequest(Inventory& inventory, const protocol::StackRequest& request) {
+    protocol::StackResponse applyRequest(Inventory& inventory, const protocol::StackRequest& request, bool creative) {
         protocol::StackResponse response{.id = request.id};
         if (!request.supported) {
             return response;
@@ -66,7 +66,10 @@ namespace gc::server {
 
         Inventory next = inventory;  // пробуємо на копії
         for (const auto& action : request.actions) {
-            if (!applyAction(next, action)) {
+            using Type = protocol::StackAction::Type;
+            // брати з меню й знищувати можна лише в креативі
+            const bool allowed = creative || (action.type != Type::CREATE && action.type != Type::REMOVE);
+            if (!allowed || !applyAction(next, action)) {
                 return response;
             }
         }
@@ -86,7 +89,6 @@ namespace gc::server {
                 report(action.to);
             }
         }
-
         next.clear(Inventory::CREATED);
         inventory = next;
         response.ok = true;

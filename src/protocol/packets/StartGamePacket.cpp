@@ -8,7 +8,7 @@ namespace gc::protocol {
     void StartGamePacket::write(BinaryWriter &w) const {
         w.varint(1); // TODO: entity unique id
         w.varuint(1); // TODO: entity runtime id
-        w.varint(1); // TODO: player game mode: creative
+        w.varint(gameMode_); // player game mode: creative
         w.vec3({.x = position_.x, .y = position_.y + EYE_HEIGHT, .z = position_.z}); // TODO: клієнт рахує від очей
         w.f32(pitch_);
         w.f32(yaw_);
