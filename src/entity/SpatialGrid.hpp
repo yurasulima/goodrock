@@ -18,7 +18,7 @@ namespace gc::entity {
             for (auto& [key, list] : cells_) {
                 list.clear();  // пам'ять лишається для наступного тіка
             }
-            for (auto [e, p, w] : registry.view<const Position, const Wander>().each()) {
+            for (auto [e, p, v] : registry.view<const Position, const Velocity>().each()) {
                 cells_[key(cell(p.x), cell(p.z))].push_back(e);
             }
         }

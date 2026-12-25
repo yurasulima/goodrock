@@ -46,7 +46,9 @@ namespace gc::server {
             if (action.type == Type::REMOVE) {
                 return inventory.remove(*from, action.count);
             }
-
+            if (action.type == Type::DROP) {
+                return inventory.drop(*from, action.count);
+            }
             const auto to = localSlot(action.to);
             if (!to || !sameStack(inventory, *to, action.to)) {
                 return false;

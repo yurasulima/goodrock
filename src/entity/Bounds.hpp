@@ -23,7 +23,7 @@ namespace gc::entity {
     }
 
     inline bool isOccupied(const entt::registry& registry, int x, int y, int z) {
-        const auto view = registry.view<const Position>();
+        const auto view = registry.view<const Position>(entt::exclude<DroppedItem>);
         return std::ranges::any_of(view, [&](entt::entity e) {
             return touchesBlock(view.get<const Position>(e), x, y, z);
         });

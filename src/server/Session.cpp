@@ -309,8 +309,11 @@ namespace gc::server {
                         if (const auto& click = transaction.click(); click && clicks_.size() < 64) {
                             clicks_.push_back(*click);
                         }
-                        if (transaction.dropped()) {
-                            sendInventory();  // викидати ще не вміємо: повертаємо предмет
+                        if (const auto& thrown = transaction.thrown()) {
+                            if (thrown->slot < game::Inventory::SLOTS) {
+                                inventory_.drop(thrown->slot, thrown->count);
+                            }
+                            sendInventory();  // показуємо, що лишилося насправді
                         }
                     }
                     break;

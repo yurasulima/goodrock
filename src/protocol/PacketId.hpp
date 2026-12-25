@@ -18,8 +18,10 @@ namespace gc::protocol {
         ADD_PLAYER = 12,
         ADD_ACTOR = 13,
         REMOVE_ACTOR = 14,
-
+        ADD_ITEM_ACTOR = 15,
+        
         MOVE_ACTOR_ABSOLUTE = 18,
+        MOVE_PLAYER = 19,
 
         UPDATE_BLOCK = 21,
 

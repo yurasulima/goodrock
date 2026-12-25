@@ -12,7 +12,11 @@ namespace gc::protocol {
         int face;  // 0 низ, 1 верх, 2 північ, 3 південь, 4 захід, 5 схід
         int slot;  // швидкий слот, 0..8
     };
-
+    // гравець викинув предмет клавішею
+    struct ItemThrow {
+        int slot;
+        int count;
+    };
     class InventoryTransactionPacket final : public InboundPacket {
     public:
         PacketId id() const override { return PacketId::INVENTORY_TRANSACTION; }
@@ -27,10 +31,13 @@ namespace gc::protocol {
             }
             const auto type = r.varuint();
             const auto actions = r.varuint();
+            ItemThrow thrown{};
             for (auto left = actions; left > 0; --left) {
-                skipAction(r);
+                readAction(r, thrown);
             }
-            dropped_ = type == NORMAL && actions > 0;
+            if (type == NORMAL && thrown.count > 0) {
+                thrown_ = thrown;
+            }
             if (type != USE_ITEM) {
                 return;
             }
@@ -50,36 +57,46 @@ namespace gc::protocol {
 
         const std::optional<BlockClick>& click() const { return click_; }
         // гравець викинув предмет клавішею
-        bool dropped() const { return dropped_; }
+        const std::optional<ItemThrow>& thrown() const { return thrown_; }
     private:
         static constexpr std::uint64_t USE_ITEM = 2;
         static constexpr std::int64_t CLICK_BLOCK = 0;
 
-        static void skipAction(BinaryReader& r) {
-            r.varuint();  // джерело
+        // викидання це дві дії: у слоті стало менше, а у світі з'явився предмет
+        static void readAction(BinaryReader& r, ItemThrow& thrown) {
+            const auto source = r.varuint();
             if (r.boolean()) {
                 r.u8();  // вікно
             }
             if (r.boolean()) {
                 r.varuint();  // прапорці
             }
-            r.varuint();   // слот
-            skipStack(r);  // було
-            skipStack(r);  // стало
+            const auto slot = static_cast<int>(r.varuint());
+            readCount(r);                    // було
+            const int count = readCount(r);  // стало
+            if (source == WORLD) {
+                thrown.count = count;
+            } else if (source == CONTAINER) {
+                thrown.slot = slot;
+            }
         }
 
-        static void skipStack(BinaryReader& r) {
+        // з усього стака нам потрібна лише кількість
+        static int readCount(BinaryReader& r) {
             r.le<std::uint16_t>();  // id
-            r.le<std::uint16_t>();  // кількість
+            const int count = r.le<std::uint16_t>();
             r.varuint();            // metadata
             if (r.boolean()) {
                 r.varint();  // номер стака
             }
             r.varuint();  // блок
             r.string();   // дані предмета
+            return count;
         }
         static constexpr std::uint64_t NORMAL = 0;
-        bool dropped_ = false;
+        static constexpr std::uint64_t CONTAINER = 0;
+        static constexpr std::uint64_t WORLD = 2;
+        std::optional<ItemThrow> thrown_;
         std::optional<BlockClick> click_;
     };
 }

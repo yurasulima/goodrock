@@ -13,7 +13,7 @@ namespace gc::protocol {
     };
 
     struct StackAction {
-        enum class Type { MOVE, SWAP, REMOVE, CREATE };
+        enum class Type { MOVE, SWAP, REMOVE, DROP, CREATE };
         Type type;
         int count = 0;
         StackSlot from;
@@ -86,7 +86,7 @@ namespace gc::protocol {
                 }
                 case 3:    // викинути
                 case 4: {  // знищити: повернути в меню
-                    StackAction action{.type = Type::REMOVE};
+                    StackAction action{.type = kind == 3 ? Type::DROP : Type::REMOVE};
                     action.count = r.u8();
                     action.from = readSlot(r);
                     if (kind == 3) {

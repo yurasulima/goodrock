@@ -9,6 +9,11 @@
 #include "world/block/Blocks.hpp"
 
 namespace gc::game {
+
+    namespace {
+        constexpr float ITEM_LIFETIME = 300.f;  // 5 хвилин
+    }
+
     World::World(int radius, const world::ChunkSource& source) : blocks_{radius, source} {}
 
     entt::entity World::addPlayer(entity::Position position) {
@@ -38,6 +43,12 @@ namespace gc::game {
                 registry_.emplace<entity::Velocity>(e, 0.f, 0.f, 0.f);
                 registry_.emplace<entity::Wander>(e, 0.f, static_cast<std::uint32_t>(id) * 2654435761u);
                 registry_.emplace<entity::NetworkActor>(e, id);
+            } else if (const auto* drop = std::get_if<SpawnItem>(&command)) {
+                const auto e = registry_.create();
+                registry_.emplace<entity::Position>(e, drop->position);
+                registry_.emplace<entity::Velocity>(e, drop->velocity);
+                registry_.emplace<entity::DroppedItem>(e, drop->item);
+                registry_.emplace<entity::NetworkActor>(e, nextId_++);
             } else if (const auto* despawn = std::get_if<Despawn>(&command)) {
                 // двічі видалити ту саму сутність не можна
                 if (registry_.valid(despawn->target)) {
@@ -52,6 +63,13 @@ namespace gc::game {
         applyCommands();
         entity::wander(registry_, dt);
         entity::move(registry_, blocks_, dt);
+        entity::moveItems(registry_, blocks_, dt);
+        for (auto [e, item] : registry_.view<entity::DroppedItem>().each()) {
+            item.age += dt;
+            if (item.age > ITEM_LIFETIME) {
+                commands_.push(Despawn{e});  // зникне на початку наступного тіка
+            }
+        }
         grid_.rebuild(registry_);
     }
 }

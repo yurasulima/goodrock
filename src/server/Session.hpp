@@ -40,6 +40,7 @@ namespace gc::server {
         const std::optional<protocol::Vec3> &position() const {
             return position_;
         }
+        void setPosition(const protocol::Vec3& feet) { position_ = feet; }  // коли клієнту не віримо
         const Look& look() const { return look_; }
         std::vector<std::string> takeChat() { return std::exchange(chat_, {}); }
 
@@ -82,7 +83,7 @@ namespace gc::server {
 
         void sendChunk(int cx, int cz);
         const game::Inventory& inventory() const { return inventory_; }
-
+        std::vector<game::ItemStack> takeDropped() { return inventory_.takeDropped(); }
     private:
         Identity identity_;
         void sendInventory();

@@ -15,8 +15,12 @@ namespace gc::game {
     struct Despawn {
         entt::entity target;
     };
-
-    using Command = std::variant<SpawnMob, Despawn>;
+    struct SpawnItem {
+        entity::Position position;
+        entity::Velocity velocity;  // блоків за секунду
+        entity::DroppedItem item;
+    };
+    using Command = std::variant<SpawnMob, SpawnItem, Despawn>;
 
     class CommandBuffer {
     public:

@@ -16,6 +16,9 @@
 #include "world/ChunkLoader.hpp"
 #include "world/ChunkSaver.hpp"
 #include "PlayerStore.hpp"
+#include "game/MovementLimit.hpp"
+
+
 namespace gc::server {
 
     struct PlayerLink {
@@ -27,6 +30,8 @@ namespace gc::server {
         int radius = protocol::CHUNK_RADIUS;  // радіус чанків, які клієнт має
         std::unordered_set<std::uint64_t> knownPlayers;
         std::string name;
+        game::MovementLimit limit;
+        std::uint64_t nextCorrection = 0;  // тік, з якого знову можна повертати гравця
     };
 
 
@@ -41,6 +46,7 @@ namespace gc::server {
         void tick();
 
     private:
+        void movePlayer(Session& session, PlayerLink& link);
         void run(std::stop_token token);
         std::unordered_map<Session*, PlayerLink> players_;
         void streamChunks(Session& session, PlayerLink& link, const protocol::Vec3& position);
@@ -49,6 +55,7 @@ namespace gc::server {
         void announce(const std::string& message);
         void breakBlocks(Session& session);
         void placeBlocks(Session& session);
+        void dropItems(Session& session, const PlayerLink& link);
         void sendBlockChanges();
         void unloadChunks();
         bool loadSpawn(const Session& session);

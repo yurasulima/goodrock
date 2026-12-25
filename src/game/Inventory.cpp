@@ -48,6 +48,16 @@ namespace gc::game {
         return true;
     }
 
+    bool Inventory::drop(int from, int count) {
+        auto stack = at(from);  // копія, бо remove може очистити слот
+        if (!remove(from, count)) {
+            return false;
+        }
+        stack.count = static_cast<std::uint8_t>(count);
+        dropped_.push_back(stack);
+        return true;
+    }
+
     bool Inventory::returnCursor() {
         if (at(CURSOR).empty()) {
             return false;

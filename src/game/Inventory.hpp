@@ -2,6 +2,8 @@
 
 #include <array>
 #include <cstdint>
+#include <utility>
+#include <vector>
 
 namespace gc::game {
     struct ItemStack {
@@ -27,12 +29,15 @@ namespace gc::game {
         bool move(int from, int to, int count);
         bool swap(int a, int b);
         bool remove(int from, int count);
+        bool drop(int from, int count);  // викинути на землю
+        std::vector<ItemStack> takeDropped() { return std::exchange(dropped_, {}); }
         void clear(int slot) { stacks_.at(slot) = {}; }
 
         // перекладає предмет із курсора у вільний слот; false, якщо курсор порожній
         bool returnCursor();
 
     private:
+        std::vector<ItemStack> dropped_;  // викинуте за цей тік, забирає Server
         std::array<ItemStack, SLOTS + 2> stacks_{};
         std::int32_t nextStackId_ = 1;
     };

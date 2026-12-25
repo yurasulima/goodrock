@@ -11,7 +11,9 @@
 #include <string>
 #include "Replication.hpp"
 #include <algorithm>
+#include <numbers>
 
+#include "protocol/packets/MovePlayerPacket.hpp"
 #include "entity/Bounds.hpp"
 #include "entity/Components.hpp"
 #include "protocol/packets/DisconnectPacket.hpp"
@@ -71,7 +73,29 @@ namespace gc::server {
             std::this_thread::sleep_until(nextTick);
         }
     }
+    void Server::movePlayer(Session &session, PlayerLink &link) {
+        if (!session.position()) {
+            return;  // клієнт ще не надіслав позицію
+        }
+        const auto to = *session.position();
+        const auto from = world_.registry().get<entity::Position>(link.entity);
+        if (link.limit.allow(from, {.x = to.x, .y = to.y, .z = to.z})) {
+            world_.setPosition(link.entity, {.x = to.x, .y = to.y, .z = to.z});
+            streamChunks(session, link, to);
+            return;
+        }
 
+        const protocol::Vec3 back{.x = from.x, .y = from.y, .z = from.z};
+        session.setPosition(back);  // щоб і ламання блоків, і збереження бачили чесну позицію
+        if (tickCount_ < link.nextCorrection) {
+            return;  // уже повертали, чекаємо, поки клієнт отримає пакет
+        }
+        link.nextCorrection = tickCount_ + 20;
+        spdlog::warn("{} рухається неможливо швидко: ({:.1f} {:.1f} {:.1f}) -> ({:.1f} {:.1f} {:.1f}), повертаємо",
+                     link.name, from.x, from.y, from.z, to.x, to.y, to.z);
+        const auto &look = session.look();
+        session.sendPacket(protocol::MovePlayerPacket{back, look.pitch, look.yaw, look.headYaw});
+    }
     void Server::streamChunks(Session &session, PlayerLink &link, const protocol::Vec3 &p) {
         constexpr float LIMIT = 30'000'000.f; // клієнту не довіряємо
         const int radius = session.radius();
@@ -172,6 +196,24 @@ namespace gc::server {
                 // відмова: повертаємо клієнту справжній блок
                 session.sendPacket(protocol::UpdateBlockPacket{x, y, z, blocks.getBlock(x, y, z)});
             }
+        }
+    }
+
+    void Server::dropItems(Session &session, const PlayerLink &link) {
+        constexpr float SPEED = 8.f;  // блоків за секунду
+        constexpr float RADIANS = std::numbers::pi_v<float> / 180.f;
+        const auto feet = world_.registry().get<entity::Position>(link.entity);
+        const float pitch = session.look().pitch * RADIANS;
+        const float yaw = session.look().yaw * RADIANS;
+
+        for (const auto &stack: session.takeDropped()) {
+            world_.commands().push(game::SpawnItem{
+                .position = {.x = feet.x, .y = feet.y + 1.4f, .z = feet.z},  // трохи нижче очей
+                .velocity = {.x = -std::sin(yaw) * std::cos(pitch) * SPEED,
+                             .y = -std::sin(pitch) * SPEED,
+                             .z = std::cos(yaw) * std::cos(pitch) * SPEED},
+                .item = {.id = stack.id, .count = stack.count},
+            });
         }
     }
     void Server::sendBlockChanges() {
@@ -311,13 +353,11 @@ namespace gc::server {
                 announce("§e" + link.name + " приєднується до гри");
             }
             if (const auto it = players_.find(session.get()); it != players_.end()) {
-                if (const auto &p = session->position()) {
-                    world_.setPosition(it->second.entity, {p->x, p->y, p->z});
-                    streamChunks(*session, it->second, *p);
-                }
+                movePlayer(*session, it->second);
                 sendReady(*session, it->second);
                 breakBlocks(*session);
                 placeBlocks(*session);
+                dropItems(*session, it->second);
                 relayChat(*session, it->second);
             }
         }
