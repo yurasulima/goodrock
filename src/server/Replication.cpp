@@ -1,5 +1,6 @@
 #include "Replication.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <numbers>
 #include "protocol/packets/AddItemActorPacket.hpp"
@@ -42,12 +43,25 @@ namespace gc::server {
 
     void replicatePlayers(const std::vector<PlayerView> &players, std::uint64_t self,
                           Session &session, std::unordered_set<std::uint64_t> &known) {
+        // з'являється ближче 64, зникає далі 72: щоб не блимав на межі
+        constexpr float ENTER = 64.f;
+        constexpr float LEAVE = 72.f;
+
+        const auto me = std::ranges::find(players, self, &PlayerView::id);
+        if (me == players.end()) {
+            return;
+        }
         std::unordered_set<std::uint64_t> seen;
         for (const auto &p: players) {
             if (p.id == self) {
                 continue;
             }
-            // поки без обмеження дальності: гравців мало
+            const float dx = p.position.x - me->position.x;
+            const float dz = p.position.z - me->position.z;
+            const float limit = known.contains(p.id) ? LEAVE : ENTER;
+            if (dx * dx + dz * dz > limit * limit) {
+                continue;  // далеко: якщо клієнт його бачив, нижче приберемо
+            }
             seen.insert(p.id);
             if (!known.contains(p.id)) {
                 session.sendPacket(protocol::AddPlayerPacket{p.id, uuidFor(p.id), p.name, p.position});

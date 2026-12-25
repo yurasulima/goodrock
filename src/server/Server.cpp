@@ -398,22 +398,31 @@ namespace gc::server {
     }
 
     void Server::unloadChunks() {
-        const auto needed = [this](int x, int z) {
-            if (std::abs(x) <= protocol::CHUNK_RADIUS && std::abs(z) <= protocol::CHUNK_RADIUS) {
-                return true; // спавн завжди завантажений
+        // квадрат чанків, який комусь потрібен
+        struct Area {
+            int x, z, radius;
+        };
+        std::vector<Area> areas{{0, 0, protocol::CHUNK_RADIUS}};  // спавн завжди завантажений
+        for (const auto &session: sessions_) {
+            if (const auto it = players_.find(session.get()); it != players_.end()) {
+                const auto &link = it->second;
+                areas.push_back({link.chunkX, link.chunkZ, link.radius + 2});  // запас на межі
+            } else {  // хтось саме заходить сюди
+                areas.push_back({chunkOf(session->spawn().x), chunkOf(session->spawn().z), protocol::CHUNK_RADIUS});
             }
-            const bool spawning = std::ranges::any_of(sessions_, [&](const auto &session) {
-                return !players_.contains(session.get())
-                       && std::abs(x - chunkOf(session->spawn().x)) <= protocol::CHUNK_RADIUS
-                       && std::abs(z - chunkOf(session->spawn().z)) <= protocol::CHUNK_RADIUS;
-            });
-            if (spawning) {
-                return true; // хтось саме заходить сюди
+        }
+        // відсортовано за x, тож для чанка дивимось лише на тих, хто поруч, а не на всіх
+        std::ranges::sort(areas, {}, &Area::x);
+        const int widest = std::ranges::max(areas, {}, &Area::radius).radius;
+
+        const auto needed = [&](int x, int z) {
+            for (auto it = std::ranges::lower_bound(areas, x - widest, {}, &Area::x);
+                 it != areas.end() && it->x <= x + widest; ++it) {
+                if (std::abs(x - it->x) <= it->radius && std::abs(z - it->z) <= it->radius) {
+                    return true;
+                }
             }
-            return std::ranges::any_of(players_ | std::views::values, [&](const PlayerLink &link) {
-                const int keep = link.radius + 2; // запас на межі
-                return std::abs(x - link.chunkX) <= keep && std::abs(z - link.chunkZ) <= keep;
-            });
+            return false;
         };
         const auto removed = world_.blocks().unload(needed);
         if (removed > 0) {
