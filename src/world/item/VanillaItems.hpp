@@ -153,5 +153,7 @@ namespace gc::world {
             {"minecraft:stick", 323, Category::ITEMS},
 
             {"minecraft:iron_axe", 300, Category::EQUIPMENT},
+{"minecraft:iron_shovel", 298, Category::EQUIPMENT},
+{"minecraft:grass_path", 198, Category::NATURE},
     };
 }  // namespace gc::world

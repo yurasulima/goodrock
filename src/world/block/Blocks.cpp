@@ -19,37 +19,41 @@ namespace gc::world {
         constexpr auto UPSIDE_DOWN_BIT = flag("upside_down_bit");
 
         // двері й люки всіх видів мають однакові властивості
-        constexpr std::initializer_list<BlockProperty> DOOR{DOOR_HINGE_BIT, CARDINAL_DIRECTION, OPEN_BIT,
-                                                            UPPER_BLOCK_BIT};
+        constexpr std::initializer_list<BlockProperty> DOOR{
+            DOOR_HINGE_BIT, CARDINAL_DIRECTION, OPEN_BIT,
+            UPPER_BLOCK_BIT
+        };
         constexpr std::initializer_list<BlockProperty> TRAPDOOR{DIRECTION, OPEN_BIT, UPSIDE_DOWN_BIT};
 
         // колоди й стовбури, кора з усіх боків, обтесані: усі лягають однаково
-        constexpr std::string_view LOGS[]{"minecraft:oak_log",        "minecraft:stripped_oak_log",
-                                          "minecraft:spruce_log",     "minecraft:stripped_spruce_log",
-                                          "minecraft:birch_log",      "minecraft:stripped_birch_log",
-                                          "minecraft:jungle_log",     "minecraft:stripped_jungle_log",
-                                          "minecraft:acacia_log",     "minecraft:stripped_acacia_log",
-                                          "minecraft:dark_oak_log",   "minecraft:stripped_dark_oak_log",
-                                          "minecraft:mangrove_log",   "minecraft:stripped_mangrove_log",
-                                          "minecraft:poplar_log",     "minecraft:stripped_poplar_log",
-                                          "minecraft:cherry_log",     "minecraft:stripped_cherry_log",
-                                          "minecraft:pale_oak_log",   "minecraft:stripped_pale_oak_log",
-                                          "minecraft:crimson_stem",   "minecraft:stripped_crimson_stem",
-                                          "minecraft:warped_stem",    "minecraft:stripped_warped_stem",
-                                          "minecraft:oak_wood",       "minecraft:stripped_oak_wood",
-                                          "minecraft:spruce_wood",    "minecraft:stripped_spruce_wood",
-                                          "minecraft:birch_wood",     "minecraft:stripped_birch_wood",
-                                          "minecraft:jungle_wood",    "minecraft:stripped_jungle_wood",
-                                          "minecraft:acacia_wood",    "minecraft:stripped_acacia_wood",
-                                          "minecraft:dark_oak_wood",  "minecraft:stripped_dark_oak_wood",
-                                          "minecraft:mangrove_wood",  "minecraft:stripped_mangrove_wood",
-                                          "minecraft:poplar_wood",    "minecraft:stripped_poplar_wood",
-                                          "minecraft:cherry_wood",    "minecraft:stripped_cherry_wood",
-                                          "minecraft:pale_oak_wood",  "minecraft:stripped_pale_oak_wood",
-                                          "minecraft:crimson_hyphae", "minecraft:stripped_crimson_hyphae",
-                                          "minecraft:warped_hyphae",  "minecraft:stripped_warped_hyphae",
-                                          "minecraft:bamboo_block",   "minecraft:stripped_bamboo_block"};
-    }  // namespace
+        constexpr std::string_view LOGS[]{
+            "minecraft:oak_log", "minecraft:stripped_oak_log",
+            "minecraft:spruce_log", "minecraft:stripped_spruce_log",
+            "minecraft:birch_log", "minecraft:stripped_birch_log",
+            "minecraft:jungle_log", "minecraft:stripped_jungle_log",
+            "minecraft:acacia_log", "minecraft:stripped_acacia_log",
+            "minecraft:dark_oak_log", "minecraft:stripped_dark_oak_log",
+            "minecraft:mangrove_log", "minecraft:stripped_mangrove_log",
+            "minecraft:poplar_log", "minecraft:stripped_poplar_log",
+            "minecraft:cherry_log", "minecraft:stripped_cherry_log",
+            "minecraft:pale_oak_log", "minecraft:stripped_pale_oak_log",
+            "minecraft:crimson_stem", "minecraft:stripped_crimson_stem",
+            "minecraft:warped_stem", "minecraft:stripped_warped_stem",
+            "minecraft:oak_wood", "minecraft:stripped_oak_wood",
+            "minecraft:spruce_wood", "minecraft:stripped_spruce_wood",
+            "minecraft:birch_wood", "minecraft:stripped_birch_wood",
+            "minecraft:jungle_wood", "minecraft:stripped_jungle_wood",
+            "minecraft:acacia_wood", "minecraft:stripped_acacia_wood",
+            "minecraft:dark_oak_wood", "minecraft:stripped_dark_oak_wood",
+            "minecraft:mangrove_wood", "minecraft:stripped_mangrove_wood",
+            "minecraft:poplar_wood", "minecraft:stripped_poplar_wood",
+            "minecraft:cherry_wood", "minecraft:stripped_cherry_wood",
+            "minecraft:pale_oak_wood", "minecraft:stripped_pale_oak_wood",
+            "minecraft:crimson_hyphae", "minecraft:stripped_crimson_hyphae",
+            "minecraft:warped_hyphae", "minecraft:stripped_warped_hyphae",
+            "minecraft:bamboo_block", "minecraft:stripped_bamboo_block"
+        };
+    } // namespace
 
     // Решта ванільних блоків з їхніми властивостями чекає в data/blocks.json
     BlockRegistry vanillaBlocks() {
@@ -59,20 +63,22 @@ namespace gc::world {
         registry.add("minecraft:water", {LIQUID_DEPTH}, Collision{false}, Replaceable{});
         registry.add("minecraft:bedrock", {INFINIBURN_BIT});
 
-        // земля й камінь
+
+        registry.add("minecraft:grass_block", Mineable{0.6f, ToolKind::SHOVEL}, Loot{"minecraft:dirt"});
+        registry.add("minecraft:grass_path", Mineable{0.65f, ToolKind::SHOVEL}, Loot{"minecraft:dirt"}); // новий
+        registry.add("minecraft:dirt", Mineable{0.5f, ToolKind::SHOVEL});
+        registry.add("minecraft:sand", Mineable{0.5f, ToolKind::SHOVEL});
+        registry.add("minecraft:gravel", Mineable{0.6f, ToolKind::SHOVEL});
+        registry.add("minecraft:clay", Mineable{0.6f, ToolKind::SHOVEL}, Loot{"minecraft:clay_ball"});
+        //камінь
         registry.add("minecraft:stone", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD},
                      Loot{"minecraft:cobblestone"});
-        registry.add("minecraft:grass_block", Mineable{0.6f}, Loot{"minecraft:dirt"});
-        registry.add("minecraft:dirt", Mineable{0.5f});
-        registry.add("minecraft:sand", Mineable{0.5f});
-        registry.add("minecraft:gravel", Mineable{0.6f});
-        registry.add("minecraft:clay", Mineable{0.6f}, Loot{"minecraft:clay_ball"});
         registry.add("minecraft:snow", Mineable{0.2f, ToolKind::SHOVEL, ToolTier::WOOD}, Loot{"minecraft:snowball"});
         registry.add("minecraft:obsidian", Mineable{35.f, ToolKind::PICKAXE, ToolTier::DIAMOND});
         registry.add("minecraft:netherrack", Mineable{0.4f, ToolKind::PICKAXE, ToolTier::WOOD});
 
         // дерево
-        for (const auto name : LOGS) {
+        for (const auto name: LOGS) {
             registry.add(name, {PILLAR_AXIS}, Mineable{2.f, ToolKind::AXE}, Pillar{});
         }
 
@@ -159,4 +165,4 @@ namespace gc::world {
 
         return registry;
     }
-}  // namespace gc::world
+} // namespace gc::world

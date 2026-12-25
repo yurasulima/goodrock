@@ -62,6 +62,44 @@ TEST_CASE("залізне кайло: швидкість і що випадає"
     CHECK_FALSE(drops("minecraft:glass"));
 }
 
+TEST_CASE("залізна сокира: дерево швидко, решта як рукою") {
+    const auto types = world::vanillaBlocks();
+    const auto* axe = world::items().toolOf(world::itemId("minecraft:iron_axe"));
+    REQUIRE(axe);
+    CHECK(world::items().durabilityOf(world::itemId("minecraft:iron_axe")) == 250);
+    CHECK(world::items().maxStack(world::itemId("minecraft:iron_axe")) == 1);
+    const auto ticks = [&](std::string_view name, const world::Tool* tool) {
+        return game::digTicks(*types.get<world::Mineable>(*types.find(name)), tool);
+    };
+    CHECK(ticks("minecraft:oak_log", axe) == 10);
+    CHECK(ticks("minecraft:stripped_bamboo_block", axe) == 10);
+    CHECK(ticks("minecraft:birch_planks", axe) == 10);
+    CHECK(ticks("minecraft:crafting_table", axe) == 13);
+    CHECK(ticks("minecraft:wooden_door", axe) == 15);
+    CHECK(ticks("minecraft:warped_trapdoor", axe) == 15);
+    CHECK(ticks("minecraft:copper_door", axe) == 90);  // мідь для кайла
+    CHECK(ticks("minecraft:copper_door", world::items().toolOf(world::itemId("minecraft:iron_pickaxe"))) == 15);
+    CHECK(ticks("minecraft:stone", axe) == 150);
+    CHECK(world::dropOf(types, *types.find("minecraft:stone"), axe) == nullptr);
+}
+
+TEST_CASE("залізна лопата: земля й сніг") {
+    const auto types = world::vanillaBlocks();
+    const auto* shovel = world::items().toolOf(world::itemId("minecraft:iron_shovel"));
+    REQUIRE(shovel);
+    const auto ticks = [&](std::string_view name) {
+        return game::digTicks(*types.get<world::Mineable>(*types.find(name)), shovel);
+    };
+    CHECK(ticks("minecraft:dirt") == 3);
+    CHECK(ticks("minecraft:grass_block") == 3);
+    CHECK(ticks("minecraft:grass_path") == 4);
+    CHECK(ticks("minecraft:gravel") == 3);
+    CHECK(ticks("minecraft:snow") == 1);
+    CHECK(ticks("minecraft:oak_log") == 60);
+    CHECK(world::canHarvest(*types.get<world::Mineable>(*types.find("minecraft:snow")), shovel));
+    CHECK(world::dropOf(types, *types.find("minecraft:grass_path"), shovel)->name == "minecraft:dirt");
+}
+
 TEST_CASE("слабке кайло не бере міцний блок") {
     const world::Tool wooden{world::ToolKind::PICKAXE, world::ToolTier::WOOD, 2.f};
     const world::Mineable iron{5.f, world::ToolKind::PICKAXE, world::ToolTier::STONE};

@@ -515,7 +515,6 @@
   "minecraft:soul_soil": {"group": "nature", "hardness": 0.5, "byHand": true, "solid": true, "loot": "minecraft:soul_soil", "resistance": 0.5, "lightEmission": 0, "lightFilter": 15, "material": "mineable/shovel"},
   "minecraft:podzol": {"group": "nature", "hardness": 0.5, "byHand": true, "solid": true, "loot": "minecraft:dirt", "resistance": 0.5, "lightEmission": 0, "lightFilter": 15, "material": "mineable/shovel"},
   "minecraft:mycelium": {"group": "nature", "hardness": 0.6, "byHand": true, "solid": true, "loot": "minecraft:dirt", "resistance": 0.6, "lightEmission": 0, "lightFilter": 15, "material": "mineable/shovel"},
-  "minecraft:grass_path": {"group": "nature", "hardness": 0.65, "byHand": true, "solid": true, "loot": "minecraft:dirt", "resistance": 0.65, "lightEmission": 0, "lightFilter": 0, "material": "mineable/shovel"},
   "minecraft:coarse_dirt": {"group": "nature", "hardness": 0.5, "byHand": true, "solid": true, "loot": "minecraft:coarse_dirt", "resistance": 0.5, "lightEmission": 0, "lightFilter": 15, "material": "mineable/shovel"},
   "minecraft:dirt_with_roots": {"group": "nature", "hardness": 0.5, "byHand": true, "solid": true, "loot": "minecraft:dirt_with_roots", "resistance": 0.5, "lightEmission": 0, "lightFilter": 15, "material": "mineable/shovel"},
   "minecraft:farmland": {"group": "nature", "properties": {"moisturized_amount": [0, 1, 2, 3, 4, 5, 6, 7]}, "hardness": 0.6, "byHand": true, "solid": true, "loot": "minecraft:dirt", "resistance": 0.6, "lightEmission": 0, "lightFilter": 0, "material": "mineable/shovel"},

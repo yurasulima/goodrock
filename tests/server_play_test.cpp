@@ -603,3 +603,54 @@ TEST_CASE("кайло зношується, не лікується від ви�
     dig(9);
     CHECK(held().empty());
 }
+
+TEST_CASE("сокира обтісує колоду, не повертаючи її, і зношується") {
+    auto data = Fixture::playerIn(game::GameMode::SURVIVAL);
+    data.inventory.put(0, world::itemId("minecraft:oak_log"), 5);
+    data.inventory.put(1, world::itemId("minecraft:iron_axe"), 1);
+    Fixture f{data};
+    const auto log = [](std::string_view name) { return world::blockHash(name, {{"pillar_axis", "x"}}); };
+    f.player.click(10, 15, 8, 1, 0);  // опора
+    f.tick();
+    f.player.click(10, 16, 8, 5, 0);  // лежача колода збоку
+    f.tick();
+
+    f.player.click(11, 16, 8, 1, 0);  // у руці колода: ставить ще одну
+    CHECK(shownBlocks(f.tick()).at(0).y == 17);
+
+    f.player.hold(1);
+    f.player.click(11, 16, 8, 1, 1);
+    const auto packets = f.tick();
+    CHECK(shownBlocks(packets) == std::vector<ShownBlock>{{11, 16, 8, log("minecraft:stripped_oak_log")}});
+    CHECK(has(packets, PacketId::LEVEL_SOUND));
+    CHECK(f.player.session->inventory().at(1).damage == 1);
+
+    f.player.click(11, 16, 8, 1, 1);  // удруге вже нема чого
+    CHECK(shownBlocks(f.tick()).empty());
+    CHECK(f.player.session->inventory().at(1).damage == 1);
+}
+
+TEST_CASE("лопата робить стежку, якщо зверху вільно") {
+    auto data = Fixture::playerIn(game::GameMode::SURVIVAL);
+    data.inventory.put(0, world::itemId("minecraft:stone"), 5);
+    data.inventory.put(1, world::itemId("minecraft:iron_shovel"), 1);
+    Fixture f{data};
+    const auto path = world::blockHash("minecraft:grass_path", {});
+
+    f.player.click(10, 15, 8, 1, 0);  // камінь на траву
+    f.tick();
+    f.player.hold(1);
+    f.player.click(10, 15, 8, 5, 1);  // під каменем не можна
+    f.player.click(11, 15, 8, 0, 1);  // знизу теж
+    CHECK(shownBlocks(f.tick()).empty());
+
+    f.player.click(11, 15, 8, 1, 1);
+    const auto packets = f.tick();
+    CHECK(shownBlocks(packets) == std::vector<ShownBlock>{{11, 15, 8, path}});
+    CHECK(has(packets, PacketId::LEVEL_SOUND));
+    CHECK(f.player.session->inventory().at(1).damage == 1);
+
+    f.player.click(11, 15, 8, 1, 1);  // стежка вже є
+    CHECK(shownBlocks(f.tick()).empty());
+    CHECK(f.player.session->inventory().at(1).damage == 1);
+}

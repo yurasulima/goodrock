@@ -534,7 +534,7 @@ namespace gc::server {
                 continue;
             }
             // спершу взаємодія, і лише якщо її немає, ставимо блок
-            if (!openBlock(session, click) && !stripBlock(session, click)) {
+            if (!openBlock(session, click) && !stripBlock(session, click) && !makePath(session, click)) {
                 placeBlock(session, click);
             }
         }
@@ -626,13 +626,32 @@ namespace gc::server {
         if (!stripped) {
             return false;  // уже обтесана
         }
-        const auto changed = types.sameState(*block, *stripped);
-        blocks.setBlock(click.x, click.y, click.z, changed);
+        changeBlock(session, click, types.sameState(*block, *stripped));
+        return true;
+    }
+    bool Server::makePath(Session& session, const protocol::BlockClick& click) {
+        const auto* tool = world::items().toolOf(session.held().id);
+        if (!tool || tool->kind != world::ToolKind::SHOVEL) {
+            return false;
+        }
+        const auto& blocks = world_.blocks();
+        const auto block = blocks.getBlock(click.x, click.y, click.z);
+        if (block != world::blocks::GRASS.hash && block != world::blocks::DIRT.hash) {
+            return false;
+        }
+        // не знизу і лише якщо зверху нічого не стоїть
+        if (click.face == 0 || blocks.getBlock(click.x, click.y + 1, click.z) != world::airBlock()) {
+            return false;
+        }
+        changeBlock(session, click, blocks.types().find("minecraft:grass_path")->hash);
+        return true;
+    }
+    void Server::changeBlock(Session& session, const protocol::BlockClick& click, std::int32_t block) {
+        world_.blocks().setBlock(click.x, click.y, click.z, block);
         sendNearby(click.x, click.z,
                    protocol::LevelSoundPacket{protocol::LevelSoundPacket::ITEM_USE_ON,
-                                              centerOf(click.x, click.y, click.z), changed});
+                                              centerOf(click.x, click.y, click.z), block});
         session.wearHeld();
-        return true;
     }
 
     void Server::digBlocks(Session& session, PlayerLink& link) {
