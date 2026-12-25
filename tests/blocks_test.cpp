@@ -35,13 +35,13 @@ TEST_CASE("у реєстрі немає двох блоків з однаков�
     CHECK(findBlock(12345) == nullptr);
 }
 
-TEST_CASE("предмети не повторюються, і кожен ставить блок із реєстру") {
+TEST_CASE("предмети не повторюються, а їхні блоки є в реєстрі") {
     std::set<std::int16_t> ids;
     for (const auto& item : ITEMS) {
-        CAPTURE(item.block.name);
+        CAPTURE(item.name);
         CHECK(item.id != 0);  // 0 означає порожній слот
         CHECK(ids.insert(item.id).second);
-        CHECK(findBlock(item.block.hash) != nullptr);
+        CHECK((item.block == 0 || findBlock(item.block) != nullptr));  // 0: просто предмет, не блок
         CHECK(findItem(item.id) == &item);
     }
     CHECK(findItem(0) == nullptr);

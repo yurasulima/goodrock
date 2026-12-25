@@ -19,8 +19,8 @@ TEST_CASE("час копання рукою") {
 }
 
 TEST_CASE("що випадає з блока") {
-    CHECK(world::dropOf(world::blocks::GRASS)->block.hash == world::blocks::DIRT.hash);
-    CHECK(world::dropOf(world::blocks::OAK_LOG)->block.hash == world::blocks::OAK_LOG.hash);
+    CHECK(world::dropOf(world::blocks::GRASS)->block == world::blocks::DIRT.hash);
+    CHECK(world::dropOf(world::blocks::OAK_LOG)->block == world::blocks::OAK_LOG.hash);
     CHECK(world::dropOf(world::blocks::STONE) == nullptr);  // потрібне кайло
     CHECK(world::dropOf(world::blocks::GLASS) == nullptr);
 }

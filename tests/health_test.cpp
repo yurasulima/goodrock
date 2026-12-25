@@ -258,17 +258,17 @@ TEST_CASE("відродження: спавн, повне здоров'я, ін�
 
 TEST_CASE("старі позиції після телепорту не повертають гравця назад") {
     Fixture f;
-    const protocol::Vec3 far{20.5f, 16.f, 8.5f};
-    f.player.move({far.x, 50.f, far.z});
+    const protocol::Vec3 away{20.5f, 16.f, 8.5f};
+    f.player.move({away.x, 50.f, away.z});
     f.server->tick();
-    f.player.move(far);
+    f.player.move(away);
     f.server->tick();
     REQUIRE(f.player.session->isDead());
 
     f.pressRespawn();
-    f.player.move(far);
+    f.player.move(away);
     f.server->tick();
-    f.player.move(far);
+    f.player.move(away);
     f.server->tick();
     CHECK(f.player.session->position()->x == game::SPAWN.x);
 
