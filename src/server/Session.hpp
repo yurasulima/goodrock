@@ -48,7 +48,7 @@ namespace gc::server {
         using Sender = std::function<void(const std::vector<std::byte> &)>;
 
         void setSender(Sender sender);
-
+        void kick(int reason, std::string_view message);
         void close() {
             closed_ = true;
         }

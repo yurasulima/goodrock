@@ -8,6 +8,7 @@ namespace gc::protocol {
 
         PLAY_STATUS = 2,
 
+        DISCONNECT = 5,
         RESOURCE_PACKS_INFO = 6,
         RESOURCE_PACK_STACK = 7,
         RESOURCE_PACK_CLIENT_RESPONSE = 8,

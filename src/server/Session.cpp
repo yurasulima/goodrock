@@ -32,6 +32,7 @@
 #include "world/item/Items.hpp"
 #include "StackRequests.hpp"
 #include "protocol/packets/ContainerPackets.hpp"
+#include "protocol/packets/DisconnectPacket.hpp"
 #include "protocol/packets/ItemStackRequestPacket.hpp"
 #include "protocol/packets/ItemStackResponsePacket.hpp"
 
@@ -60,6 +61,9 @@ namespace gc::server {
 
     void Session::push(std::vector<std::byte> batch) {
         ZoneScoped;
+        if (closed_) {
+            return;  // цю чергу вже ніхто не читатиме
+        }
         const auto plain = protocol::decompress(batch);
         if (!plain) {
             spdlog::warn("не вдалося розпакувати батч");
@@ -86,6 +90,12 @@ namespace gc::server {
     void Session::setSender(Sender sender) {
         std::lock_guard lock{mutex_};
         sender_ = std::move(sender);
+    }
+
+    void Session::kick(int reason, std::string_view message) {
+        sendPacket(protocol::DisconnectPacket{reason, message});
+        flush();  // надсилаємо зараз: наступного тіка в цієї сесії вже не буде
+        close();
     }
 
     void Session::flush() {

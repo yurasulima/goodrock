@@ -12,6 +12,7 @@
 #include "Replication.hpp"
 #include <algorithm>
 #include "entity/Components.hpp"
+#include "protocol/packets/DisconnectPacket.hpp"
 #include "protocol/packets/PlayerListPacket.hpp"
 #include "protocol/packets/TextPacket.hpp"
 #include "protocol/packets/UpdateBlockPacket.hpp"
@@ -30,7 +31,14 @@ namespace gc::server {
     }
     Server::Server(std::shared_ptr<storage::KeyValueStore> store) : source_{store}, saver_{std::move(store)} {}
     void Server::addSession(std::shared_ptr<Session> session) {
-        std::lock_guard lock{mutex_};
+        std::lock_guard lock{mutex_};  // tick() бере той самий замок, тож гра зараз стоїть
+        const auto &xuid = session->identity().xuid;
+        for (const auto &old: sessions_) {
+            if (!xuid.empty() && !old->isClosed() && old->identity().xuid == xuid) {
+                spdlog::info("{} заходить удруге, стару сесію відключаємо", old->identity().name);
+                old->kick(protocol::DisconnectPacket::OTHER_LOCATION, "З цього акаунта зайшли ще раз");
+            }
+        }
         sessions_.push_back(std::move(session));
     }
 
