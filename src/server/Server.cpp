@@ -391,6 +391,7 @@ namespace gc::server {
         constexpr float VOID_Y = -80.f;   // світ закінчується на -64
         constexpr int REGENERATION = 80;  // тіків на пів серця
 
+        const auto moves = session.takeMoves();
         if (session.isCreative()) {
             link.fall = {};  // щоб після /gamemode survival падіння рахувалося з нуля
             return;
@@ -401,16 +402,21 @@ namespace gc::server {
             killPlayer(session, link, true);
             return;
         }
-        const int damage = link.fall.update(feet.y, game::isStanding(world_.blocks(), feet),
-                                            game::isInWater(world_.blocks(), feet));
+        int damage = 0;
+        for (const auto& move : moves) {  // кожна позиція, бо приземлення могло бути не останнім
+            const entity::Position at{.x = move.x, .y = move.y, .z = move.z};
+            damage +=
+                    link.fall.update(at.y, game::isStanding(world_.blocks(), at), game::isInWater(world_.blocks(), at));
+        }
         if (damage > 0) {
+            link.hurtAt = tickCount_;
             session.hurt(damage);
             if (session.isDead()) {
                 killPlayer(session, link, false);
             } else {
                 sendActorEvent(session, link, protocol::ActorEventPacket::Event::HURT);
             }
-        } else if (tickCount_ % REGENERATION == 0) {
+        } else if ((tickCount_ - link.hurtAt) % REGENERATION == 0) {
             session.heal(1);  // голоду ще немає, тож відновлюємо завжди
         }
     }

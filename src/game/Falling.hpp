@@ -12,7 +12,7 @@ namespace gc::game {
     // пам'ятає найвищу точку падіння й рахує шкоду, коли гравець торкнувся землі
     class FallTracker {
     public:
-        // викликати раз на тік; повертає шкоду, 1 це пів серця
+        // викликати для кожної позиції від клієнта; повертає шкоду, 1 це пів серця
         int update(float y, bool standing, bool inWater) {
             peak_ = std::max(peak_, y);
             if (!standing && !inWater) {
@@ -22,11 +22,11 @@ namespace gc::game {
             if (inWater || height <= SAFE_HEIGHT) {
                 return 0;
             }
-            return static_cast<int>(std::ceil(height - SAFE_HEIGHT));
+            return static_cast<int>(std::floor(height - SAFE_HEIGHT));  // неповний блок не рахуємо
         }
 
     private:
-        static constexpr float SAFE_HEIGHT = 3.05f;  // три блоки й дрібка на похибку float
+        static constexpr float SAFE_HEIGHT = 2.95f;  // три блоки мінус дрібка на похибку float
 
         float peak_ = std::numeric_limits<float>::lowest();
     };

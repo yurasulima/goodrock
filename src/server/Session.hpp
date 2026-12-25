@@ -98,12 +98,16 @@ namespace gc::server {
         }
         void setPosition(const protocol::Vec3& feet) {
             position_ = feet;
+            moves_.clear();
         }  // коли клієнту не віримо
         const Look& look() const {
             return look_;
         }
 
         // що гравець зробив із минулого тіка
+        std::vector<protocol::Vec3> takeMoves() {
+            return std::exchange(moves_, {});
+        }
         std::vector<BlockPos> takeBreaks() {
             return std::exchange(breaks_, {});
         }
@@ -214,6 +218,7 @@ namespace gc::server {
         game::Inventory inventory_;
         bool inventoryOpen_ = false;
 
+        std::vector<protocol::Vec3> moves_;  // усі позиції за тік: пакети приходять пачками
         std::vector<BlockPos> breaks_;
         std::vector<protocol::BlockClick> clicks_;
         std::vector<protocol::BlockAction> blockActions_;

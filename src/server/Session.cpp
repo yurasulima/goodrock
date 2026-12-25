@@ -167,7 +167,7 @@ namespace gc::server {
 
     void Session::respawn(const protocol::Vec3& feet) {
         health_ = game::MAX_HEALTH;
-        position_ = feet;
+        setPosition(feet);
         staleMoves_ = 40;        // дві секунди руху
         inventoryOpen_ = false;  // екран смерті закрив його сам
         sendHealth();
@@ -472,6 +472,9 @@ namespace gc::server {
         }
         staleMoves_ = 0;
         position_ = feet;
+        if (moves_.size() < 64) {
+            moves_.push_back(feet);
+        }
     }
 
     void Session::handleStackRequests(std::span<const protocol::StackRequest> requests) {

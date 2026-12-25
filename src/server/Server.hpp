@@ -47,6 +47,7 @@ namespace gc::server {
         std::optional<game::Digging> digging;
 
         game::FallTracker fall;
+        std::uint64_t hurtAt = 0;
         std::uint64_t diedAt = 0;
         std::uint64_t respawnedAt = 0;
     };

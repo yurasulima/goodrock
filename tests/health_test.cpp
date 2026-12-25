@@ -119,6 +119,7 @@ TEST_CASE("шкода від висоти: три блоки безкоштов�
     };
     CHECK(damage(1.25f) == 0);  // стрибок
     CHECK(damage(3.f) == 0);
+    CHECK(damage(3.25f) == 0);  // стрибок зі сходинки у два блоки
     CHECK(damage(4.f) == 1);
     CHECK(damage(10.f) == 7);
     CHECK(damage(23.f) == 20);
@@ -145,6 +146,40 @@ TEST_CASE("падіння забирає серця, і всі бачать уд
     CHECK(f.player.session->player().health == 13);
 
     CHECK_FALSE(shownHealth(f.fall(2.f)).has_value());  // невисоко
+}
+
+TEST_CASE("приземлення посеред пачки пакетів не губиться") {
+    Fixture f;
+    // стрибок, приземлення і новий стрибок приходять за один тік сервера
+    for (int i = 0; i < 6; ++i) {
+        f.player.move({GROUND.x, GROUND.y + 2.5f, GROUND.z});
+        f.player.move(GROUND);
+        f.player.move({GROUND.x, GROUND.y + 0.4f, GROUND.z});
+        f.server->tick();
+    }
+    CHECK_FALSE(shownHealth(f.player.take()).has_value());
+
+    f.player.move({GROUND.x, GROUND.y + 10.f, GROUND.z});
+    f.player.move(GROUND);
+    f.player.move({GROUND.x, GROUND.y + 0.4f, GROUND.z});  // уже знову стрибнув
+    f.server->tick();
+    CHECK(shownHealth(f.player.take()) == 13);
+}
+
+TEST_CASE("край блока теж земля") {
+    Fixture f;
+    f.player.breakBlock(9, 15, 8);  // у виживанні не ламається, блок на місці
+    f.player.command("/gamemode creative");
+    f.server->tick();
+    f.player.breakBlock(9, 15, 8);
+    f.server->tick();
+    f.player.command("/gamemode survival");
+    f.player.move({9.28f, 26.f, 8.5f});  // тіло ширше за центр: стоїть на блоці x=8
+    f.server->tick();
+    f.player.take();
+    f.player.move({9.28f, 16.f, 8.5f});
+    f.server->tick();
+    CHECK(shownHealth(f.player.take()) == 13);
 }
 
 TEST_CASE("у творчості падіння не болить, і після перемикання рахується з нуля") {
