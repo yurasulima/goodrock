@@ -230,6 +230,100 @@ TEST_CASE("клік відкриває люк, а навпочіпки з бло
     CHECK(shownBlocks(f.tick()) == std::vector<ShownBlock>{{11, 16, 8, trapdoor(true)}});
 }
 
+namespace {
+    std::int32_t door(std::string_view direction, bool right, bool open, bool upper) {
+        return world::blockHash("minecraft:wooden_door", {{"door_hinge_bit", right},
+                                                          {"minecraft:cardinal_direction", direction},
+                                                          {"open_bit", open},
+                                                          {"upper_block_bit", upper}});
+    }
+
+    // двері в першому слоті, решта як у новачка
+    game::PlayerData withDoors(game::GameMode mode) {
+        auto data = game::newPlayer();
+        data.mode = mode;
+        data.inventory.clear(0);
+        data.inventory.put(0, world::itemId("minecraft:wooden_door"), 5);
+        return data;
+    }
+
+    // половини приходять у довільному порядку
+    std::vector<ShownBlock> sorted(std::vector<ShownBlock> blocks) {
+        std::ranges::sort(blocks, {}, &ShownBlock::y);
+        return blocks;
+    }
+
+    int doorsIn(const Fixture& f) {
+        int count = 0;
+        for (int slot = 0; slot < game::Inventory::SLOTS; ++slot) {
+            const auto& stack = f.player.session->inventory().at(slot);
+            count += stack.id == world::itemId("minecraft:wooden_door") ? stack.count : 0;
+        }
+        return count;
+    }
+}  // namespace
+
+TEST_CASE("двері: ставляться, відкриваються й ламаються обома половинами") {
+    Fixture f{withDoors(game::GameMode::CREATIVE)};
+    f.player.click(11, 15, 8, 1, 0);  // гравець дивиться на південь
+    CHECK(sorted(shownBlocks(f.tick())) == std::vector<ShownBlock>{{11, 16, 8, door("west", false, false, false)},
+                                                                   {11, 17, 8, door("west", false, false, true)}});
+
+    f.player.click(11, 17, 8, 1, 0);  // клік по верхній відкриває обидві
+    const auto opened = f.tick();
+    CHECK(has(opened, PacketId::LEVEL_SOUND));
+    CHECK(sorted(shownBlocks(opened)) == std::vector<ShownBlock>{{11, 16, 8, door("west", false, true, false)},
+                                                                 {11, 17, 8, door("west", false, true, true)}});
+    f.player.click(11, 16, 8, 1, 0);  // а по нижній закриває
+    CHECK(sorted(shownBlocks(f.tick())) == std::vector<ShownBlock>{{11, 16, 8, door("west", false, false, false)},
+                                                                   {11, 17, 8, door("west", false, false, true)}});
+
+    f.player.breakBlock(11, 17, 8);
+    CHECK(sorted(shownBlocks(f.tick())) ==
+          std::vector<ShownBlock>{{11, 16, 8, world::airBlock()}, {11, 17, 8, world::airBlock()}});
+}
+
+TEST_CASE("другі двері поруч отримують петлі з іншого боку") {
+    Fixture f{withDoors(game::GameMode::CREATIVE)};
+    f.player.click(11, 15, 9, 1, 0);
+    f.tick();
+    // дивимось на південь, ліворуч схід: ліворуч від нових дверей уже є двері
+    f.player.click(10, 15, 9, 1, 0);
+    CHECK(sorted(shownBlocks(f.tick())) == std::vector<ShownBlock>{{10, 16, 9, door("west", true, false, false)},
+                                                                   {10, 17, 9, door("west", true, false, true)}});
+}
+
+TEST_CASE("двері не стають на стіну й під низьку стелю") {
+    Fixture f{withDoors(game::GameMode::SURVIVAL)};
+    f.player.click(11, 15, 8, 1, 1);  // стовп із двох блоків
+    f.player.click(11, 16, 8, 1, 2);
+    f.player.click(11, 17, 8, 5, 3);  // нависає над 12, 16, 8
+    f.tick();
+    f.player.click(12, 15, 8, 1, 0);  // над місцем лише один вільний блок
+    CHECK(shownBlocks(f.tick()) == std::vector<ShownBlock>{{12, 16, 8, world::airBlock()}, {12, 17, 8, GRASS.hash}});
+    f.player.click(11, 16, 8, 3, 0);  // збоку
+    CHECK(shownBlocks(f.tick()) ==
+          std::vector<ShownBlock>{{11, 16, 9, world::airBlock()}, {11, 17, 9, world::airBlock()}});
+    CHECK(f.player.session->inventory().at(0).count == 5);
+}
+
+TEST_CASE("двері без підлоги випадають одним предметом") {
+    Fixture f{withDoors(game::GameMode::SURVIVAL)};
+    f.player.click(9, 15, 8, 1, 0);
+    f.tick();
+    CHECK(doorsIn(f) == 4);
+    f.player.move(GROUND, {{.action = BlockAction::START, .x = 9, .y = 15, .z = 8, .face = 1}});
+    f.tick(GRASS_TICKS);
+    f.player.move(GROUND, {{.action = BlockAction::DESTROY, .x = 9, .y = 15, .z = 8, .face = 1}});
+    const auto shown = sorted(shownBlocks(f.tick()));
+    CHECK(shown == std::vector<ShownBlock>{{9, 15, 8, world::airBlock()},
+                                           {9, 16, 8, world::airBlock()},
+                                           {9, 17, 8, world::airBlock()}});
+    f.player.move({9.5f, 15.f, 8.5f});  // предмет упав у ямку
+    f.tick(40);
+    CHECK(doorsIn(f) == 5);
+}
+
 TEST_CASE("блок не ставиться в гравця, в зайняте місце і в повітрі") {
     Fixture f;
     f.player.click(8, 15, 8, 1, 0);  // під ноги самому собі

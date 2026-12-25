@@ -15,6 +15,7 @@
 #include "Replication.hpp"
 #include "entity/Bounds.hpp"
 #include "entity/Components.hpp"
+#include "game/Doors.hpp"
 #include "game/Placement.hpp"
 #include "protocol/packets/DisconnectPacket.hpp"
 #include "protocol/packets/ItemActorPackets.hpp"
@@ -478,17 +479,50 @@ namespace gc::server {
     void Server::breakBlocks(Session& session) {
         for (const auto [x, y, z] : session.takeBreaks()) {
             const auto block = world_.blocks().getBlock(x, y, z);
-            if (!inReach(session, x, y, z) || !world_.blocks().setBlock(x, y, z, world::airBlock())) {
+            // той, хто ламає у творчості, частинки вже намалював сам
+            if (!inReach(session, x, y, z) || !removeBlock(x, y, z, &session)) {
                 // відмова: повертаємо клієнту справжній блок
                 session.sendPacket(protocol::UpdateBlockPacket{x, y, z, block});
-                continue;
             }
-            // той, хто ламає у творчості, частинки вже намалював сам
-            sendNearby(
-                    x, z,
-                    protocol::LevelEventPacket{protocol::LevelEventPacket::BLOCK_DESTROYED, centerOf(x, y, z), block},
-                    &session);
         }
+    }
+
+    bool Server::removeBlock(int x, int y, int z, const Session* except) {
+        auto& blocks = world_.blocks();
+        const auto removed = blocks.getBlock(x, y, z);
+        const auto other = game::otherHalf(blocks, x, y, z);
+        if (!blocks.setBlock(x, y, z, world::airBlock())) {
+            return false;
+        }
+        sendNearby(x, z,
+                   protocol::LevelEventPacket{protocol::LevelEventPacket::BLOCK_DESTROYED, centerOf(x, y, z), removed},
+                   except);
+        if (other) {
+            blocks.setBlock(x, *other, z, world::airBlock());
+        }
+
+        // двері без підлоги випадають предметом, хто б її не зламав
+        const auto above = blocks.getBlock(x, y + 1, z);
+        const auto* door = blocks.types().find(above);
+        if (door && blocks.types().has<world::Door>(*door) && !blocks.types().isOn(*door, "upper_block_bit")) {
+            removeBlock(x, y + 1, z);
+            dropLoot(x, y + 1, z, above);
+        }
+        return true;
+    }
+
+    void Server::dropLoot(int x, int y, int z, std::int32_t block) {
+        const auto& types = world_.blocks().types();
+        const auto* state = types.find(block);
+        const auto* item = state ? world::dropOf(types, *state) : nullptr;
+        if (!item) {
+            return;
+        }
+        world_.commands().push(game::SpawnItem{.position = {.x = static_cast<float>(x) + 0.5f,
+                                                            .y = static_cast<float>(y) + 0.25f,
+                                                            .z = static_cast<float>(z) + 0.5f},
+                                               .velocity = {.x = 0.f, .y = 2.f, .z = 0.f},  // трохи підскакує
+                                               .item = {.id = item->id, .count = 1}});
     }
 
     void Server::useBlocks(Session& session) {
@@ -515,13 +549,19 @@ namespace gc::server {
         if (session.isSneaking() && !session.inventory().at(click.slot).empty()) {
             return false;
         }
-        const bool open = !blocks.types().isOn(*block, "open_bit");
-        const auto changed = blocks.types().with(*block, {{"open_bit", open}});
+        const auto& types = blocks.types();
+        const bool open = !types.isOn(*block, "open_bit");
+        const auto changed = types.with(*block, {{"open_bit", open}});
+        if (const auto other = game::otherHalf(blocks, click.x, click.y, click.z)) {
+            const auto* half = types.find(blocks.getBlock(click.x, *other, click.z));
+            blocks.setBlock(click.x, *other, click.z, types.with(*half, {{"open_bit", open}}));
+        }
         blocks.setBlock(click.x, click.y, click.z, changed);
-        sendNearby(click.x, click.z,
-                   protocol::LevelSoundPacket{open ? protocol::LevelSoundPacket::TRAPDOOR_OPEN
-                                                   : protocol::LevelSoundPacket::TRAPDOOR_CLOSE,
-                                              centerOf(click.x, click.y, click.z), changed});
+
+        using Sound = protocol::LevelSoundPacket;
+        const auto sound = types.has<world::Door>(*block) ? (open ? Sound::DOOR_OPEN : Sound::DOOR_CLOSE)
+                                                          : (open ? Sound::TRAPDOOR_OPEN : Sound::TRAPDOOR_CLOSE);
+        sendNearby(click.x, click.z, Sound{sound, centerOf(click.x, click.y, click.z), changed});
         return true;
     }
 
@@ -540,21 +580,27 @@ namespace gc::server {
 
         auto& blocks = world_.blocks();
         const auto& types = blocks.types();
-        // повітря й вода: до них не чіпляють, зате на їхнє місце можна ставити
-        const auto empty = [&](int bx, int by, int bz) {
-            const auto* there = types.find(blocks.getBlock(bx, by, bz));
-            return there && types.has<world::Replaceable>(*there);
-        };
-        const bool canPlace = !empty(click.x, click.y, click.z) && empty(x, y, z) &&
-                              !entity::isOccupied(world_.registry(), x, y, z);  // там ніхто не стоїть
+        const auto* block = types.find(item);
+        const bool isDoor = block && types.has<world::Door>(*block);
 
-        const auto block = game::placedState(
-                types, item, {.face = click.face, .upperHalf = click.upperHalf, .yaw = session.look().yaw});
-        if (!canPlace || !blocks.setBlock(x, y, z, block)) {
-            // відмова: повертаємо клієнту справжній блок
-            session.sendPacket(protocol::UpdateBlockPacket{x, y, z, blocks.getBlock(x, y, z)});
-        } else {
+        bool placed = false;
+        if (isDoor) {
+            placed = click.face == 1 && !game::isReplaceable(blocks, click.x, click.y, click.z) &&
+                     game::placeDoor(blocks, x, y, z, *block, session.look().yaw);
+        } else if (!game::isReplaceable(blocks, click.x, click.y, click.z) && game::isReplaceable(blocks, x, y, z) &&
+                   !entity::isOccupied(world_.registry(), x, y, z)) {  // там ніхто не стоїть
+            const game::Placement how{.face = click.face, .upperHalf = click.upperHalf, .yaw = session.look().yaw};
+            placed = blocks.setBlock(x, y, z, game::placedState(types, item, how));
+        }
+
+        if (placed) {
             session.consume(click.slot);
+        } else {
+            // відмова: повертаємо клієнту справжні блоки
+            session.sendPacket(protocol::UpdateBlockPacket{x, y, z, blocks.getBlock(x, y, z)});
+            if (isDoor) {
+                session.sendPacket(protocol::UpdateBlockPacket{x, y + 1, z, blocks.getBlock(x, y + 1, z)});
+            }
         }
         if (!session.isCreative()) {
             session.sendInventory();  // клієнт теж відняв предмет: звіряємось
@@ -639,20 +685,11 @@ namespace gc::server {
         const bool ready = d && d->x == x && d->y == y && d->z == z && d->block == hash && inReach(session, x, y, z) &&
                            tickCount_ + TOLERANCE >= d->started + static_cast<std::uint64_t>(d->ticks);
         stopDigging(link);
-        if (!ready || !world_.blocks().setBlock(x, y, z, world::airBlock())) {
+        if (!ready || !removeBlock(x, y, z)) {
             session.sendPacket(protocol::UpdateBlockPacket{x, y, z, hash});  // зарано: повертаємо блок
             return;
         }
-        sendNearby(x, z,
-                   protocol::LevelEventPacket{protocol::LevelEventPacket::BLOCK_DESTROYED, centerOf(x, y, z), hash});
-        const auto& types = world_.blocks().types();
-        if (const auto* item = world::dropOf(types, *types.find(hash))) {
-            world_.commands().push(game::SpawnItem{.position = {.x = static_cast<float>(x) + 0.5f,
-                                                                .y = static_cast<float>(y) + 0.25f,
-                                                                .z = static_cast<float>(z) + 0.5f},
-                                                   .velocity = {.x = 0.f, .y = 2.f, .z = 0.f},  // трохи підскакує
-                                                   .item = {.id = item->id, .count = 1}});
-        }
+        dropLoot(x, y, z, hash);
     }
 
     void Server::sendBlockChanges() {

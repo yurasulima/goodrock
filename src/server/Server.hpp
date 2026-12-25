@@ -96,6 +96,10 @@ namespace gc::server {
         void startDigging(const Session& session, PlayerLink& link, const protocol::BlockAction& target);
         void stopDigging(PlayerLink& link);
         void finishDigging(Session& session, PlayerLink& link, const protocol::BlockAction& target);
+        // Прибирає блок разом із другою половиною дверей і дверима, що на ньому стояли.
+        // except: кому не слати частинки; false, якщо тут немає світу
+        bool removeBlock(int x, int y, int z, const Session* except = nullptr);
+        void dropLoot(int x, int y, int z, std::int32_t block);
         void sendBlockChanges();
 
         // предмети

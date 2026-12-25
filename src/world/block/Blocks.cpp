@@ -60,6 +60,28 @@ namespace gc::world {
                                                       "minecraft:waxed_exposed_copper_trapdoor",
                                                       "minecraft:waxed_weathered_copper_trapdoor",
                                                       "minecraft:waxed_oxidized_copper_trapdoor"};
+
+        constexpr std::string_view DOORS[]{"minecraft:wooden_door",
+                                           "minecraft:spruce_door",
+                                           "minecraft:birch_door",
+                                           "minecraft:jungle_door",
+                                           "minecraft:acacia_door",
+                                           "minecraft:dark_oak_door",
+                                           "minecraft:mangrove_door",
+                                           "minecraft:poplar_door",
+                                           "minecraft:cherry_door",
+                                           "minecraft:pale_oak_door",
+                                           "minecraft:bamboo_door",
+                                           "minecraft:crimson_door",
+                                           "minecraft:warped_door",
+                                           "minecraft:copper_door",
+                                           "minecraft:exposed_copper_door",
+                                           "minecraft:weathered_copper_door",
+                                           "minecraft:oxidized_copper_door",
+                                           "minecraft:waxed_copper_door",
+                                           "minecraft:waxed_exposed_copper_door",
+                                           "minecraft:waxed_weathered_copper_door",
+                                           "minecraft:waxed_oxidized_copper_door"};
     }  // namespace
 
     // Решта ванільних блоків з їхніми властивостями чекає в data/blocks.json
@@ -90,8 +112,15 @@ namespace gc::world {
         registry.add("minecraft:spruce_planks", Mineable{2.f});
         registry.add("minecraft:bookshelf", Mineable{1.5f}, Loot{"minecraft:book"});
         registry.add("minecraft:crafting_table", Mineable{2.5f});
-        registry.add("minecraft:wooden_door", {DOOR_HINGE_BIT, CARDINAL_DIRECTION, OPEN_BIT, UPPER_BLOCK_BIT},
-                     Mineable{3.f});
+
+        // двері
+        for (const auto name : DOORS) {
+            registry.add(name, {DOOR_HINGE_BIT, CARDINAL_DIRECTION, OPEN_BIT, UPPER_BLOCK_BIT}, Mineable{3.f}, Opens{},
+                         Door{});
+        }
+        // без Opens: залізні відкриває лише редстоун
+        registry.add("minecraft:iron_door", {DOOR_HINGE_BIT, CARDINAL_DIRECTION, OPEN_BIT, UPPER_BLOCK_BIT},
+                     Mineable{5.f}, Door{});
 
         // люки
         for (const auto name : WOODEN_TRAPDOORS) {
@@ -100,7 +129,7 @@ namespace gc::world {
         for (const auto name : COPPER_TRAPDOORS) {
             registry.add(name, {DIRECTION, OPEN_BIT, UPSIDE_DOWN_BIT}, Mineable{3.f, false}, Opens{}, Trapdoor{});
         }
-        // без Opens: залізний відкриває лише редстоун
+        // залізний теж без Opens
         registry.add("minecraft:iron_trapdoor", {DIRECTION, OPEN_BIT, UPSIDE_DOWN_BIT}, Mineable{5.f, false},
                      Trapdoor{});
 

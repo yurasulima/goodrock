@@ -9,6 +9,8 @@ namespace gc::protocol {
     // звук у точці світу
     class LevelSoundPacket final : public OutboundPacket {
     public:
+        static constexpr std::string_view DOOR_OPEN = "door.open";
+        static constexpr std::string_view DOOR_CLOSE = "door.close";
         static constexpr std::string_view TRAPDOOR_OPEN = "trapdoor.open";
         static constexpr std::string_view TRAPDOOR_CLOSE = "trapdoor.close";
 

@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <string_view>
 
+#include "world/BlockStorage.hpp"
 #include "world/block/BlockRegistry.hpp"
 
 namespace gc::game {
@@ -21,7 +22,13 @@ namespace gc::game {
         return (quarter + 4) % 4;
     }
 
-    // який саме стан поставити
+    // повітря й вода: до них не чіпляють, зате на їхнє місце можна ставити
+    inline bool isReplaceable(const world::BlockStorage& blocks, int x, int y, int z) {
+        const auto* block = blocks.types().find(blocks.getBlock(x, y, z));
+        return block && blocks.types().has<world::Replaceable>(*block);
+    }
+
+    // який саме стан поставити; двері складніші, вони в Doors.hpp
     inline std::int32_t placedState(const world::BlockRegistry& types, std::int32_t block, const Placement& how) {
         const auto* state = types.find(block);
         if (!state) {

@@ -42,6 +42,9 @@ namespace gc::world {
     // компонент: ставиться як люк; потребує властивостей direction і upside_down_bit
     struct Trapdoor {};
 
+    // компонент: двері з двох половин, як їх ставити й ламати, знає game/Doors.hpp
+    struct Door {};
+
     // компонент: на місце цього блока можна поставити інший
     struct Replaceable {};
 
