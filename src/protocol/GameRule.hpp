@@ -22,16 +22,18 @@ namespace gc::protocol {
             w.string(rule.name);
             w.boolean(false);                   // гравець не може змінити в меню
             w.varuint(rule.value.index() + 1);  // тип: 1 bool, 2 ціле, 3 float
-            std::visit([&w](auto value) {
-                using T = decltype(value);
-                if constexpr (std::is_same_v<T, bool>) {
-                    w.boolean(value);
-                } else if constexpr (std::is_same_v<T, float>) {
-                    w.f32(value);
-                } else {
-                    w.le(value);
-                }
-            }, rule.value);
+            std::visit(
+                    [&w](auto value) {
+                        using T = decltype(value);
+                        if constexpr (std::is_same_v<T, bool>) {
+                            w.boolean(value);
+                        } else if constexpr (std::is_same_v<T, float>) {
+                            w.f32(value);
+                        } else {
+                            w.le(value);
+                        }
+                    },
+                    rule.value);
         }
     }
 }  // namespace gc::protocol

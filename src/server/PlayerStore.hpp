@@ -26,8 +26,8 @@ namespace gc::server {
     private:
         std::shared_ptr<storage::KeyValueStore> store_;
         std::unordered_map<std::string, storage::Bytes> latest_;  // найсвіжіші дані, можливо ще не на диску
-        std::unordered_set<std::string> changed_;                 // ключі, які треба записати
-        std::vector<std::string> writing_;                        // ключі, які пишуться зараз
-        std::optional<std::future<bool>> running_;                // true, якщо записалося
+        std::unordered_set<std::string> changed_;   // ключі, які треба записати
+        std::vector<std::string> writing_;          // ключі, які пишуться зараз
+        std::optional<std::future<bool>> running_;  // true, якщо записалося
     };
 }  // namespace gc::server

@@ -3,15 +3,15 @@
 #include <spdlog/spdlog.h>
 
 #include <exception>
+#include <memory>
 
 #include "net/Signaling.hpp"
 #include "server/Server.hpp"
-#include <memory>
 #include "storage/RocksDbStore.hpp"
+
 int main() {
     // друкує окремий потік, гра на консоль не чекає
-    spdlog::set_default_logger(
-        spdlog::create_async_nb<spdlog::sinks::stdout_color_sink_mt>("Server"));
+    spdlog::set_default_logger(spdlog::create_async_nb<spdlog::sinks::stdout_color_sink_mt>("Server"));
 
     int code = 0;
     try {

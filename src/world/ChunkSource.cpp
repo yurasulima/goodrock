@@ -20,4 +20,4 @@ namespace gc::world {
         }
         return generateChunk(cx, cz);
     }
-}
+}  // namespace gc::world

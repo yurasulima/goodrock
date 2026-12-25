@@ -1,88 +1,111 @@
 #pragma once
-#include <unordered_set>
+
 #include <cstdint>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <stop_token>
-#include <thread>
-#include <vector>
-#include <taskflow/taskflow.hpp>
+#include <string>
 #include <taskflow/algorithm/for_each.hpp>
-#include "game/World.hpp"
+#include <taskflow/taskflow.hpp>
+#include <thread>
+#include <unordered_map>
+#include <unordered_set>
+#include <utility>
+#include <vector>
+
+#include "PlayerStore.hpp"
 #include "Session.hpp"
 #include "TickStats.hpp"
-#include <unordered_map>
+#include "game/Digging.hpp"
+#include "game/MovementLimit.hpp"
+#include "game/World.hpp"
 #include "storage/MemoryStore.hpp"
 #include "world/ChunkLoader.hpp"
 #include "world/ChunkSaver.hpp"
-#include "PlayerStore.hpp"
-#include "game/Digging.hpp"
-#include "game/MovementLimit.hpp"
-
 
 namespace gc::server {
-
+    // усе, що сервер пам'ятає про гравця, який уже в грі
     struct PlayerLink {
         entt::entity entity;
-        std::unordered_map<std::uint64_t, std::uint64_t> known;  // id сутності -> тік, коли бачили востаннє
-        std::vector<std::pair<int, int>> wanted; // ще не надіслані чанки
+        std::string name;
+
         int chunkX = 0;  // чанк, навколо якого клієнт має чанки
         int chunkZ = 0;
-        int radius = protocol::CHUNK_RADIUS;  // радіус чанків, які клієнт має
-        std::unordered_set<std::uint64_t> knownPlayers;
-        std::string name;
+        int radius = protocol::CHUNK_RADIUS;      // радіус чанків, які клієнт має
+        std::vector<std::pair<int, int>> wanted;  // ще не надіслані чанки
+
+        std::unordered_map<std::uint64_t, std::uint64_t> known;  // id сутності -> тік, коли бачили востаннє
+        std::unordered_set<std::uint64_t> knownPlayers;  // id гравців, яких клієнт бачить
+
         game::MovementLimit limit;
         std::uint64_t nextCorrection = 0;  // тік, з якого знову можна повертати гравця
         std::optional<game::Digging> digging;
     };
 
-
     class Server {
     public:
         // без аргументу світ живе лише в пам'яті
         explicit Server(std::shared_ptr<storage::KeyValueStore> store = std::make_shared<storage::MemoryStore>());
-        void addSession(std::shared_ptr<Session> session);
-        void spawnMobs(int count) { world_.spawnMobs(count); }
+
         void start();
         void stop();
         void tick();
+
+        void addSession(std::shared_ptr<Session> session);
+        void spawnMobs(int count) {
+            world_.spawnMobs(count);
+        }
+
+    private:
+        void run(std::stop_token token);
+
+        // вхід і збереження гравців
+        bool loadSpawn(const Session& session);  // true, коли всі чанки навколо точки появи вже в пам'яті
+        void savePlayer(const Session& session);
+
+        // рух і чанки
+        void movePlayer(Session& session, PlayerLink& link);
+        void streamChunks(Session& session, PlayerLink& link, const protocol::Vec3& position);
+        void sendReady(Session& session, PlayerLink& link);
+        void unloadChunks();
+
+        // блоки
+        void breakBlocks(Session& session);
+        void placeBlocks(Session& session);
         void digBlocks(Session& session, PlayerLink& link);
         void startDigging(const Session& session, PlayerLink& link, const protocol::BlockAction& target);
         void stopDigging(PlayerLink& link);
         void finishDigging(Session& session, PlayerLink& link, const protocol::BlockAction& target);
-        void sendNearby(int x, int z, const protocol::OutboundPacket& packet, const Session* except = nullptr);
+        void sendBlockChanges();
 
-    private:
+        // предмети
+        void dropItems(Session& session, const PlayerLink& link);
         void pickUpItems(Session& session, PlayerLink& link);
-        void movePlayer(Session& session, PlayerLink& link);
-        void run(std::stop_token token);
-        std::unordered_map<Session*, PlayerLink> players_;
-        void streamChunks(Session& session, PlayerLink& link, const protocol::Vec3& position);
-        void sendReady(Session& session, PlayerLink& link);
+
+        // повідомлення й ефекти
         void relayChat(Session& session, const PlayerLink& link);
         void announce(const std::string& message);
-        void breakBlocks(Session& session);
-        void placeBlocks(Session& session);
-        void dropItems(Session& session, const PlayerLink& link);
-        void sendBlockChanges();
-        void unloadChunks();
-        bool loadSpawn(const Session& session);
-        void savePlayer(const Session& session);
-        std::uint64_t tickCount_ = 0;
-        bool blocksChanged_ = false;
+        void sendNearby(int x, int z, const protocol::OutboundPacket& packet, const Session* except = nullptr);
+
         std::mutex mutex_;
         std::vector<std::shared_ptr<Session>> sessions_;
-        // останнім: знищується першим і чекає потік, поки mutex_ і sessions_ ще живі
+        std::unordered_map<Session*, PlayerLink> players_;  // лише ті, хто вже в грі
+        std::uint64_t tickCount_ = 0;
+        bool blocksChanged_ = false;
         TickStats tickStats_;
+
+        // Далі порядок важливий: поля створюються згори вниз, а знищуються знизу вгору.
+        // source_ потрібен loader_ і world_, world_ потрібен chunkCache_,
+        // а background_ має дочекатися своїх задач, поки loader_ ще живий.
         world::ChunkSource source_;
         world::ChunkLoader loader_{source_};
         world::ChunkSaver saver_;
         PlayerStore playerStore_;
-        tf::Executor executor_; 
-        tf::Executor background_{2};
+        tf::Executor executor_;       // паралельна робота всередині тіка
+        tf::Executor background_{2};  // чанки й запис на диск
         game::World world_{protocol::CHUNK_RADIUS, source_};
         ChunkCache chunkCache_{world_.blocks()};
-        std::jthread thread_;
+        std::jthread thread_;  // останнім: знищується першим і чекає потік, поки решта полів ще жива
     };
-
 }  // namespace gc::server

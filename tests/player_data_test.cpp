@@ -13,7 +13,9 @@ namespace {
     // перший запис не вдається, далі все гаразд
     class BrokenOnce final : public storage::KeyValueStore {
     public:
-        std::optional<storage::Bytes> get(const std::string& key) const override { return memory.get(key); }
+        std::optional<storage::Bytes> get(const std::string& key) const override {
+            return memory.get(key);
+        }
         void put(const std::vector<storage::Record>& records) override {
             if (std::exchange(broken, false)) {
                 throw std::runtime_error("диск заповнений");

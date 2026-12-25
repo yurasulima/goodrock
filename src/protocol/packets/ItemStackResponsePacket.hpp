@@ -23,7 +23,9 @@ namespace gc::protocol {
     class ItemStackResponsePacket final : public OutboundPacket {
     public:
         explicit ItemStackResponsePacket(StackResponse response) : response_{std::move(response)} {}
-        PacketId id() const override { return PacketId::ITEM_STACK_RESPONSE; }
+        PacketId id() const override {
+            return PacketId::ITEM_STACK_RESPONSE;
+        }
 
         void write(BinaryWriter& w) const override {
             w.varuint(1);  // одна відповідь

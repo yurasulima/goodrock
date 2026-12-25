@@ -12,6 +12,7 @@ namespace gc::world {
         constexpr int SPAWN = 8;  // центр рівного майданчика
         constexpr int SPAWN_HEIGHT = 15;
         constexpr int WATER_LEVEL = 13;  // y найвищого блока води
+
         // «випадкове» число від 0 до 1, завжди однакове для тієї самої точки
         float randomAt(int x, int z) {
             std::uint32_t h = SEED;
@@ -28,7 +29,7 @@ namespace gc::world {
             return t * t * (3.f - 2.f * t);
         }
 
-        // випадкові висоти у вузлах сітки, між ними плавний перехід
+        // випадкові висоти у вузлах сітки, між ними плавний перехід;
         // крок сітки 2^shift блоків
         float noise(int x, int z, int shift) {
             const int size = 1 << shift;
@@ -41,14 +42,13 @@ namespace gc::world {
             const float south = std::lerp(randomAt(nodeX, nodeZ + 1), randomAt(nodeX + 1, nodeZ + 1), tx);
             return std::lerp(north, south, tz);
         }
-    }
+    }  // namespace
 
     int surfaceHeight(int x, int z) {
-        const float hills = noise(x, z, 6);  // великі пагорби
-        const float height = 8.f
-                           + hills * hills * 48.f   // квадрат: рівні долини, круті вершини
-                           + noise(x, z, 4) * 8.f   // горбки
-                           + noise(x, z, 3) * 2.f;  // дрібні нерівності
+        const float hills = noise(x, z, 6);              // великі пагорби
+        const float height = 8.f + hills * hills * 48.f  // квадрат: рівні долини, круті вершини
+                             + noise(x, z, 4) * 8.f   // горбки
+                             + noise(x, z, 3) * 2.f;  // дрібні нерівності
 
         // біля спавну рівно, далі плавно переходить у пагорби
         const float dx = static_cast<float>(x) - SPAWN;
@@ -64,8 +64,8 @@ namespace gc::world {
             for (int z = 0; z < Chunk::SIZE; ++z) {
                 const int top = surfaceHeight(cx * Chunk::SIZE + x, cz * Chunk::SIZE + z);
                 const bool beach = top <= WATER_LEVEL + 1;  // дно і берег
-                const auto &ground = beach ? blocks::SAND : blocks::DIRT;
-                const auto &surface = beach ? blocks::SAND : blocks::GRASS;
+                const auto& ground = beach ? blocks::SAND : blocks::DIRT;
+                const auto& surface = beach ? blocks::SAND : blocks::GRASS;
 
                 chunk.setBlock(x, 0, z, blocks::BEDROCK.hash);
                 for (int y = 1; y < top - 3; ++y) {
@@ -82,4 +82,4 @@ namespace gc::world {
         }
         return chunk;
     }
-}
+}  // namespace gc::world

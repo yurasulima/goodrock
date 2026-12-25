@@ -13,8 +13,8 @@ TEST_CASE("клац по блоку читається") {
     w.varint(0);       // клац по блоку
     w.u8(1);
     w.blockPos(10, 15, -3);
-    w.u8(1);           // верхня грань
-    w.varint(2);       // слот
+    w.u8(1);      // верхня грань
+    w.varint(2);  // слот
 
     BinaryReader reader{w.data()};
     InventoryTransactionPacket packet;

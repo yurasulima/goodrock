@@ -1,10 +1,10 @@
 #include "BlockStorage.hpp"
 
 #include <utility>
+
 #include "block/Blocks.hpp"
 
 namespace gc::world {
-
     BlockStorage::BlockStorage(int radius, const ChunkSource& source) {
         for (int cx = -radius; cx <= radius; ++cx) {
             for (int cz = -radius; cz <= radius; ++cz) {
@@ -37,6 +37,7 @@ namespace gc::world {
         modified_.insert(it->first);
         return true;
     }
+
     std::vector<ChunkCopy> BlockStorage::beginSave() {
         saving_ = std::exchange(modified_, {});
         std::vector<ChunkCopy> copies;

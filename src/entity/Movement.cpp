@@ -9,9 +9,10 @@
 
 namespace gc::entity {
     namespace {
-        constexpr float GRAVITY = 32.f;   // блоків/с²
+        constexpr float GRAVITY = 32.f;  // блоків/с²
         constexpr float MAX_FALL = 18.f;  // менше блока за тік, щоб не пролетіти крізь підлогу
         constexpr float ITEM_GRAVITY = 16.f;
+
         int cell(float v) {
             return static_cast<int>(std::floor(v));
         }
@@ -24,7 +25,7 @@ namespace gc::entity {
         bool solid(const world::BlockStorage& blocks, float x, float y, float z) {
             return !loaded(blocks, x, z) || world::isSolid(blocks.getBlock(cell(x), cell(y), cell(z)));
         }
-    }
+    }  // namespace
 
     void move(entt::registry& registry, const world::BlockStorage& blocks, float dt) {
         ZoneScoped;
@@ -33,7 +34,6 @@ namespace gc::entity {
                 continue;  // чанка ще немає: моб чекає
             }
             v.y = std::max(v.y - GRAVITY * dt, -MAX_FALL);
-            // далі все як було
             // стіна на рівні ніг або голови: розвертаємось
             const float x = p.x + v.x * dt;
             if (solid(blocks, x, p.y, p.z) || solid(blocks, x, p.y + 1.f, p.z)) {
@@ -104,4 +104,4 @@ namespace gc::entity {
             item.moved = p.x != before.x || p.y != before.y || p.z != before.z;
         }
     }
-}
+}  // namespace gc::entity

@@ -36,4 +36,4 @@ namespace gc::world {
             }
         });
     }
-}
+}  // namespace gc::world

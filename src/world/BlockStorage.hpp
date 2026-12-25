@@ -2,17 +2,19 @@
 
 #include <cstdint>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
-#include <unordered_set>
+
 #include "Chunk.hpp"
 #include "ChunkSource.hpp"
-namespace gc::world {
 
+namespace gc::world {
     struct ChunkCopy {
         int cx, cz;
         Chunk chunk;
     };
+
     struct BlockChange {
         int x, y, z;
         std::int32_t block;
@@ -20,34 +22,42 @@ namespace gc::world {
 
     class BlockStorage {
     public:
-        // створює плоскі чанки в радіусі від (0, 0)
         // завантажує чанки в радіусі від (0, 0)
         explicit BlockStorage(int radius, const ChunkSource& source = {});
-        // тільки з послідовної фази
-        void insert(int cx, int cz, const Chunk& chunk) {
-            chunks_.try_emplace(key(cx, cz), chunk);
-        }
-        // поза чанками та по висоті 0..15 повертає повітря
+
+        // поза чанками та поза висотою світу повертає повітря
         std::int32_t getBlock(int x, int y, int z) const;
-        // false, якщо там немає чанка
+        // false, якщо там немає чанка або y поза світом
         bool setBlock(int x, int y, int z, std::int32_t block);
+        // віддає зміни, накопичені з минулого виклику
+        std::vector<BlockChange> takeChanges() {
+            return std::exchange(changes_, {});
+        }
+
+        // nullptr, якщо чанк не завантажений
         const Chunk* chunk(int cx, int cz) const {
             const auto it = chunks_.find(key(cx, cz));
             return it == chunks_.end() ? nullptr : &it->second;
         }
-        // віддає зміни, накопичені з минулого виклику
-        std::vector<BlockChange> takeChanges() { return std::exchange(changes_, {}); }
-
-        std::size_t size() const { return chunks_.size(); }
+        std::size_t size() const {
+            return chunks_.size();
+        }
+        // тільки з послідовної фази
+        void insert(int cx, int cz, const Chunk& chunk) {
+            chunks_.try_emplace(key(cx, cz), chunk);
+        }
+        // прибирає збережені чанки, для яких needed(cx, cz) каже false; повертає, скільки прибрав
         template <class Fn>
         std::size_t unload(Fn needed) {
             return std::erase_if(chunks_, [&](const auto& item) {
                 const auto id = item.first;
                 const int cx = static_cast<std::int32_t>(id >> 32);
-                const int cz = static_cast<std::int32_t>(id );
+                const int cz = static_cast<std::int32_t>(id);
                 return !modified_.contains(id) && !saving_.contains(id) && !needed(cx, cz);
             });
-        }// копії змінених чанків; далі треба викликати endSave
+        }
+
+        // копії змінених чанків; далі треба викликати endSave
         std::vector<ChunkCopy> beginSave();
         void endSave(bool ok);
 
@@ -55,9 +65,10 @@ namespace gc::world {
         static std::uint64_t key(int cx, int cz) {
             return (static_cast<std::uint64_t>(static_cast<std::uint32_t>(cx)) << 32) | static_cast<std::uint32_t>(cz);
         }
-        std::unordered_set<std::uint64_t> modified_;  // змінені, ще не збережені
-        std::unordered_set<std::uint64_t> saving_;    // саме зараз пишуться на диск
+
         std::unordered_map<std::uint64_t, Chunk> chunks_;
         std::vector<BlockChange> changes_;
+        std::unordered_set<std::uint64_t> modified_;  // змінені, ще не збережені
+        std::unordered_set<std::uint64_t> saving_;    // саме зараз пишуться на диск
     };
-}
+}  // namespace gc::world

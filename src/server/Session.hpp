@@ -5,22 +5,22 @@
 #include <cstdint>
 #include <functional>
 #include <mutex>
-#include <span>
-#include <vector>
 #include <optional>
-#include "ChunkCache.hpp"
-#include "protocol/BatchCodec.hpp"
-#include "protocol/packets/InventoryTransactionPacket.hpp"
-#include "protocol/Types.hpp"
-#include "protocol/packets/Packet.hpp"
-#include <utility>
+#include <span>
 #include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+#include "ChunkCache.hpp"
 #include "Identity.hpp"
 #include "game/Inventory.hpp"
 #include "game/PlayerData.hpp"
-#include <string_view>
-
+#include "protocol/BatchCodec.hpp"
+#include "protocol/Types.hpp"
 #include "protocol/packets/InputActions.hpp"
+#include "protocol/packets/InventoryTransactionPacket.hpp"
+#include "protocol/packets/Packet.hpp"
 
 namespace gc::server {
     struct RawPacket {
@@ -31,69 +31,97 @@ namespace gc::server {
     struct BlockPos {
         int x, y, z;
     };
-    struct Look { float pitch = 0, yaw = 0, headYaw = 0; };
 
+    // куди дивиться гравець, у градусах
+    struct Look {
+        float pitch = 0, yaw = 0, headYaw = 0;
+    };
+
+    // Один клієнт: розбирає його пакети й надсилає йому наші.
+    // push, setSender, close та isClosed можна кликати з мережевих потоків, решту лише під замком Server.
     class Session {
     public:
-        const Identity& identity() const { return identity_; }
-        void setIdentity(Identity identity) { identity_ = std::move(identity); }  // до addSession
-        std::vector<BlockPos> takeBreaks() { return std::exchange(breaks_, {}); }
+        using Sender = std::function<void(const std::vector<std::byte>&)>;
 
-        std::vector<protocol::BlockClick> takeClicks() { return std::exchange(clicks_, {}); }
-        std::vector<protocol::BlockAction> takeBlockActions() { return std::exchange(blockActions_, {}); }
-        // позиція ніг з останнього пакета клієнта
-        const std::optional<protocol::Vec3> &position() const {
-            return position_;
-        }
-        void setPosition(const protocol::Vec3& feet) { position_ = feet; }  // коли клієнту не віримо
-        const Look& look() const { return look_; }
-        std::vector<std::string> takeChat() { return std::exchange(chat_, {}); }
-
-        void push(std::vector<std::byte> batch); // мережевий потік
-        void tick(ChunkCache &cache); // ігровий потік
-        using Sender = std::function<void(const std::vector<std::byte> &)>;
-
-        void setPlayer(const game::PlayerData& player);
-        game::PlayerData player() const;  // що зберегти
-        const protocol::Vec3& spawn() const { return spawn_; }
-        // клієнт уже попросив чанки, а ми їх ще не надіслали
-        bool waitsForChunks() const { return state_ == State::SPAWNING && sentRadius_ > 0 && !spawned_; }
-        void sendSpawn();  // чанки навколо spawn() мають бути завантажені
-
+        // з'єднання
+        void push(std::vector<std::byte> batch);
         void setSender(Sender sender);
+        void flush();  // надсилає все, що накопичилося
         void kick(int reason, std::string_view message);
         void close() {
             closed_ = true;
         }
-
         bool isClosed() const {
             return closed_;
         }
-
         bool hasOutgoing() const {
             return !outgoing_.empty() || !queued_.empty();
         }
 
-        void sendPacket(const protocol::OutboundPacket &packet);
+        // хто це і що про нього зберігаємо
+        const Identity& identity() const {
+            return identity_;
+        }
+        void setIdentity(Identity identity) {
+            identity_ = std::move(identity);
+        }  // до addSession
+        void setPlayer(const game::PlayerData& player);
+        game::PlayerData player() const;  // що зберегти
 
-        void flush();
-
+        // стан
+        void tick(ChunkCache& cache);  // обробляє пакети, що надійшли
         bool isInGame() const {
             return state_ == State::IN_GAME;
         }
+        // клієнт уже попросив чанки, а ми їх ще не надіслали
+        bool waitsForChunks() const {
+            return state_ == State::SPAWNING && sentRadius_ > 0 && !spawned_;
+        }
+        bool isCreative() const {
+            return mode_ == game::GameMode::CREATIVE;
+        }
+        int radius() const {
+            return sentRadius_;
+        }
+        const protocol::Vec3& spawn() const {
+            return spawn_;
+        }
+        // позиція ніг з останнього пакета клієнта
+        const std::optional<protocol::Vec3>& position() const {
+            return position_;
+        }
+        void setPosition(const protocol::Vec3& feet) {
+            position_ = feet;
+        }  // коли клієнту не віримо
+        const Look& look() const {
+            return look_;
+        }
 
-        int radius() const { return sentRadius_; }
+        // що гравець зробив із минулого тіка
+        std::vector<BlockPos> takeBreaks() {
+            return std::exchange(breaks_, {});
+        }
+        std::vector<protocol::BlockClick> takeClicks() {
+            return std::exchange(clicks_, {});
+        }
+        std::vector<protocol::BlockAction> takeBlockActions() {
+            return std::exchange(blockActions_, {});
+        }
+        std::vector<std::string> takeChat() {
+            return std::exchange(chat_, {});
+        }
+        std::vector<game::ItemStack> takeDropped() {
+            return inventory_.takeDropped();
+        }
 
-        void sendCenter(int x, int y, int z);
-
-        void sendChunk(int cx, int cz);
-        const game::Inventory& inventory() const { return inventory_; }
-        std::vector<game::ItemStack> takeDropped() { return inventory_.takeDropped(); }
+        // інвентар
+        const game::Inventory& inventory() const {
+            return inventory_;
+        }
         // кладе в інвентар, повертає, скільки не влізло
-        int collect(std::int16_t id, int count) { return inventory_.add(id, count); }
-        void sendInventory();
-
-        bool isCreative() const { return mode_ == game::GameMode::CREATIVE; }
+        int collect(std::int16_t id, int count) {
+            return inventory_.add(id, count);
+        }
         // поставлений блок: у виживанні предмет витрачається
         void consume(int slot) {
             if (!isCreative()) {
@@ -101,26 +129,14 @@ namespace gc::server {
             }
         }
 
+        // стає в чергу, клієнту піде у flush
+        void sendPacket(const protocol::OutboundPacket& packet);
+        void sendSpawn();  // чанки навколо spawn() мають бути завантажені
+        void sendCenter(int x, int y, int z);
+        void sendChunk(int cx, int cz);
+        void sendInventory();
+
     private:
-        void sendGameMode();
-        void handleCommand(std::string_view line);
-        game::GameMode mode_ = game::GameMode::CREATIVE;
-        Identity identity_;
-        void handleInteract(protocol::BinaryReader &reader);
-        void handleContainerClose(protocol::BinaryReader &reader);
-
-        void handleStackRequests(std::span<const protocol::StackRequest> requests);
-        void handleInputActions(protocol::BinaryReader &reader);
-        std::vector<protocol::BlockAction> blockActions_;
-
-        game::Inventory inventory_;  // тільки ігровий потік
-        bool inventoryOpen_ = false;
-        protocol::Vec3 spawn_;  // де гравець з'явиться
-        bool spawned_ = false;
-        void send(const std::vector<std::byte> &data);
-        Look look_;
-        void handlePacket(const RawPacket &packet); // замість handleBatch
-        void sendChunks(std::int32_t radius);
         enum class State {
             LOGIN,
             RESOURCE_PACKS,
@@ -128,31 +144,51 @@ namespace gc::server {
             IN_GAME,
         };
 
-        std::vector<BlockPos> breaks_;
-        std::vector<protocol::BlockClick> clicks_;
-        std::vector<std::string> chat_;  // тільки ігровий потік
-        std::optional<protocol::Vec3> position_; // тільки ігровий потік
-        State state_ = State::LOGIN; // чіпає тільки ігровий потік, замок не потрібен
-        void handleChunkRadiusRequest(protocol::BinaryReader &reader);
-
-        void handleLogin();
-
-        void handleResourcePackResponse(protocol::BinaryReader &packet);
-
-        std::int32_t sentRadius_ = 0; // тільки ігровий потік
-        std::atomic<bool> closed_{false};
-        Sender sender_;
-        protocol::PacketBatch outgoing_; // тільки ігровий потік
-        std::mutex mutex_;
-
         // батч перед кешованими чанками та самі чанки
         struct Queued {
             protocol::PacketBatch before;
-            const Messages *cached;
+            const Messages* cached;
         };
 
+        void send(const std::vector<std::byte>& data);
+        void sendChunks(std::int32_t radius);
+        void sendGameMode();
+
+        void handlePacket(const RawPacket& raw);
+        void handleLogin();
+        void handleResourcePackResponse(protocol::BinaryReader& reader);
+        void handleChunkRadiusRequest(protocol::BinaryReader& reader);
+        void handleInputActions(protocol::BinaryReader& reader);
+        void handleStackRequests(std::span<const protocol::StackRequest> requests);
+        void handleInteract(protocol::BinaryReader& reader);
+        void handleContainerClose(protocol::BinaryReader& reader);
+        void handleCommand(std::string_view line);
+
+        // спільне з мережевими потоками
+        std::atomic<bool> closed_{false};
+        std::mutex mutex_;
+        Sender sender_;                    // під mutex_
+        std::vector<RawPacket> incoming_;  // під mutex_
+
+        // решту захищає замок Server
+        Identity identity_;
+        State state_ = State::LOGIN;
+        bool spawned_ = false;
+        protocol::Vec3 spawn_;  // де гравець з'явиться
+        std::optional<protocol::Vec3> position_;
+        Look look_;
+        game::GameMode mode_ = game::GameMode::CREATIVE;
+        game::Inventory inventory_;
+        bool inventoryOpen_ = false;
+
+        std::vector<BlockPos> breaks_;
+        std::vector<protocol::BlockClick> clicks_;
+        std::vector<protocol::BlockAction> blockActions_;
+        std::vector<std::string> chat_;
+
+        ChunkCache* cache_ = nullptr;
+        std::int32_t sentRadius_ = 0;
         std::vector<Queued> queued_;
-        ChunkCache *cache_ = nullptr;
-        std::vector<RawPacket> incoming_; // під mutex_
+        protocol::PacketBatch outgoing_;
     };
-} // namespace gc::server
+}  // namespace gc::server

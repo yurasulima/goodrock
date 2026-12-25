@@ -54,4 +54,4 @@ namespace gc::world {
         }
         return Chunk{std::move(subChunks)};
     }
-}
+}  // namespace gc::world

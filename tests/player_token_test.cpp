@@ -71,11 +71,10 @@ namespace {
             const auto token = body + "." + net::base64url(sign(microsoft.get(), EVP_sha256(), body));
             const auto header = net::base64url(R"({"alg":"ES384"})");
             const auto text = header + "." + net::base64url(net::fingerprintsJson(fingerprint));
-            const auto owner =
-                    header + ".." + net::base64url(rawSignature(sign(client.get(), EVP_sha384(), text)));
+            const auto owner = header + ".." + net::base64url(rawSignature(sign(client.get(), EVP_sha384(), text)));
             const json assertion{{"token", token}, {"fingerprints", owner}};
-            return "v=0\r\n" + fingerprint + "a=identity:" + base64(json{{"assertion", assertion.dump()}}.dump())
-                   + "\r\nm=application\r\n";
+            return "v=0\r\n" + fingerprint + "a=identity:" + base64(json{{"assertion", assertion.dump()}}.dump()) +
+                   "\r\nm=application\r\n";
         }
 
         server::Identity verify(const std::string& sdp, std::int64_t now = NOW) const {
@@ -101,7 +100,9 @@ TEST_CASE("чужий або зіпсований токен не проходи
         const Fixture other;
         CHECK_THROWS(other.verify(good));
     }
-    SECTION("прострочений") { CHECK_THROWS(f.verify(good, NOW + 7200)); }
+    SECTION("прострочений") {
+        CHECK_THROWS(f.verify(good, NOW + 7200));
+    }
     SECTION("не для гри") {
         f.claims["aud"] = "щось інше";
         CHECK_THROWS(f.verify(f.offer()));

@@ -1,13 +1,9 @@
 #include "FlatGenerator.hpp"
 
-
 #include "Chunk.hpp"
 #include "world/block/Blocks.hpp"
 
 namespace gc::world {
-
-
-
     Chunk makeFlatChunk() {
         Chunk chunk{airBlock()};
         const auto stone = blockHash("minecraft:stone");
@@ -26,8 +22,4 @@ namespace gc::world {
         }
         return chunk;
     }
-
-
-
-
 }  // namespace gc::world

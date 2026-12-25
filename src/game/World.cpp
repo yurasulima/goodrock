@@ -1,19 +1,17 @@
 #include "World.hpp"
 
- 
-#include "entity/Movement.hpp"
-#include "entity/Wander.hpp"
-#include <cmath>
 #include <algorithm>
+#include <cmath>
 #include <map>
 #include <tuple>
 
 #include "Inventory.hpp"
+#include "entity/Movement.hpp"
+#include "entity/Wander.hpp"
 #include "world/TerrainGenerator.hpp"
 #include "world/block/Blocks.hpp"
 
 namespace gc::game {
-
     namespace {
         constexpr float ITEM_LIFETIME = 300.f;  // 5 хвилин
     }
@@ -27,6 +25,7 @@ namespace gc::game {
         registry_.emplace<entity::Player>(e);
         return e;
     }
+
     void World::spawnMobs(int count) {
         const int side = static_cast<int>(std::ceil(std::sqrt(static_cast<float>(count))));
         const float step = 136.f / static_cast<float>(side);  // від -60 до 76
@@ -36,6 +35,28 @@ namespace gc::game {
             const int ground = world::surfaceHeight(static_cast<int>(std::floor(x)), static_cast<int>(std::floor(z)));
             commands_.push(SpawnMob{{.x = x, .y = static_cast<float>(ground + 1), .z = z}});
         }
+    }
+
+    void World::removeItem(entt::entity e) {
+        registry_.get<entity::DroppedItem>(e).count = 0;  // цього ж тіка його вже ніхто не візьме
+        commands_.push(Despawn{e});
+    }
+
+    void World::tick(float dt) {
+        applyCommands();
+        entity::wander(registry_, dt);
+        entity::move(registry_, blocks_, dt);
+        entity::moveItems(registry_, blocks_, dt);
+        for (auto [e, item] : registry_.view<entity::DroppedItem>().each()) {
+            item.age += dt;
+            if (item.age > ITEM_LIFETIME) {
+                commands_.push(Despawn{e});  // зникне на початку наступного тіка
+            }
+        }
+        if (++ticks_ % 10 == 0) {
+            mergeItems();
+        }
+        grid_.rebuild(registry_);
     }
 
     void World::applyCommands() {
@@ -60,12 +81,6 @@ namespace gc::game {
                 }
             }
         }
-    }
-
-
-    void World::removeItem(entt::entity e) {
-        registry_.get<entity::DroppedItem>(e).count = 0;  // цього ж тіка його вже ніхто не візьме
-        commands_.push(Despawn{e});
     }
 
     // однакові предмети в межах одного блока стають одним стаком
@@ -94,22 +109,4 @@ namespace gc::game {
             removeItem(e);
         }
     }
-
-    void World::tick(float dt) {
-
-        applyCommands();
-        entity::wander(registry_, dt);
-        entity::move(registry_, blocks_, dt);
-        entity::moveItems(registry_, blocks_, dt);
-        for (auto [e, item] : registry_.view<entity::DroppedItem>().each()) {
-            item.age += dt;
-            if (item.age > ITEM_LIFETIME) {
-                commands_.push(Despawn{e});  // зникне на початку наступного тіка
-            }
-        }
-        if (++ticks_ % 10 == 0) {
-            mergeItems();
-        }
-        grid_.rebuild(registry_);
-    }
-}
+}  // namespace gc::game

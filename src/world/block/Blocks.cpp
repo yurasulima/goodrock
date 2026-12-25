@@ -12,4 +12,4 @@ namespace gc::world {
         const auto* block = findBlock(hash);
         return !block || block->solid;
     }
-}
+}  // namespace gc::world

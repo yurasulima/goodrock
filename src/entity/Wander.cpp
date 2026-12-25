@@ -14,7 +14,7 @@ namespace gc::entity {
             seed ^= seed << 5;
             return static_cast<float>(seed >> 8) / 16777216.f;
         }
-    }
+    }  // namespace
 
     void wander(entt::registry& registry, float dt) {
         for (auto [entity, velocity, state] : registry.view<Velocity, Wander>().each()) {
@@ -37,4 +37,4 @@ namespace gc::entity {
             registry.emplace<Wander>(e, 0.f, static_cast<std::uint32_t>(i + 1) * 2654435761u);
         }
     }
-}
+}  // namespace gc::entity

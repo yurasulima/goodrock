@@ -29,7 +29,7 @@ namespace gc::game {
     private:
         static constexpr float HORIZONTAL_PER_TICK = 2.f;  // 40 блоків за секунду
         static constexpr float HORIZONTAL_MAX = 40.f;
-        static constexpr float VERTICAL_PER_TICK = 4.f;    // падіння швидше за політ
+        static constexpr float VERTICAL_PER_TICK = 4.f;  // падіння швидше за політ
         static constexpr float VERTICAL_MAX = 80.f;
 
         float horizontal_ = HORIZONTAL_MAX;

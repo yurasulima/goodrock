@@ -7,8 +7,12 @@ namespace gc::protocol {
     class SetPlayerGameTypePacket final : public OutboundPacket {
     public:
         explicit SetPlayerGameTypePacket(int mode) : mode_{mode} {}
-        PacketId id() const override { return PacketId::SET_PLAYER_GAME_TYPE; }
-        void write(BinaryWriter& w) const override { w.varint(mode_); }
+        PacketId id() const override {
+            return PacketId::SET_PLAYER_GAME_TYPE;
+        }
+        void write(BinaryWriter& w) const override {
+            w.varint(mode_);
+        }
 
     private:
         int mode_;
@@ -18,16 +22,18 @@ namespace gc::protocol {
     class UpdateAbilitiesPacket final : public OutboundPacket {
     public:
         explicit UpdateAbilitiesPacket(bool creative) : creative_{creative} {}
-        PacketId id() const override { return PacketId::UPDATE_ABILITIES; }
+        PacketId id() const override {
+            return PacketId::UPDATE_ABILITIES;
+        }
 
         void write(BinaryWriter& w) const override {
             // кожна здібність це один біт
-            constexpr std::uint32_t BASE = (1u << 0)     // ставити блоки
-                                           | (1u << 1)   // ламати
-                                           | (1u << 2)   // двері й кнопки
-                                           | (1u << 3)   // відкривати скрині
-                                           | (1u << 4)   // бити гравців
-                                           | (1u << 5);  // бити мобів
+            constexpr std::uint32_t BASE = (1u << 0)          // ставити блоки
+                                           | (1u << 1)        // ламати
+                                           | (1u << 2)        // двері й кнопки
+                                           | (1u << 3)        // відкривати скрині
+                                           | (1u << 4)        // бити гравців
+                                           | (1u << 5);       // бити мобів
             constexpr std::uint32_t CREATIVE = (1u << 8)      // невразливість
                                                | (1u << 10)   // може літати
                                                | (1u << 11);  // ламає миттєво
@@ -40,9 +46,9 @@ namespace gc::protocol {
             w.le(std::uint16_t{1});  // базовий
             w.le(ALL);               // які здібності задаємо
             w.le(creative_ ? BASE | CREATIVE : BASE);
-            w.f32(0.05f);            // швидкість польоту
-            w.f32(1.f);              // вертикальна
-            w.f32(0.1f);             // ходьба
+            w.f32(0.05f);  // швидкість польоту
+            w.f32(1.f);    // вертикальна
+            w.f32(0.1f);   // ходьба
         }
 
     private:

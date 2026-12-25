@@ -53,10 +53,9 @@ namespace gc::server {
             if (!to || !sameStack(inventory, *to, action.to)) {
                 return false;
             }
-            return action.type == Type::SWAP ? inventory.swap(*from, *to)
-                                             : inventory.move(*from, *to, action.count);
+            return action.type == Type::SWAP ? inventory.swap(*from, *to) : inventory.move(*from, *to, action.count);
         }
-    }
+    }  // namespace
 
     protocol::StackResponse applyRequest(Inventory& inventory, const protocol::StackRequest& request, bool creative) {
         protocol::StackResponse response{.id = request.id};
@@ -94,4 +93,4 @@ namespace gc::server {
         response.ok = true;
         return response;
     }
-}
+}  // namespace gc::server

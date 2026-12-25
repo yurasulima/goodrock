@@ -9,11 +9,13 @@ namespace gc::protocol {
         static constexpr int BLOCK_DESTROYED = 2001;  // частинки й звук; дані: хеш блока
         static constexpr int START_CRACKS = 3600;     // дані: 65535 / тіків до кінця
         static constexpr int STOP_CRACKS = 3601;
-        static constexpr int DIG_PARTICLES = 3603;    // + номер грані; дані: хеш блока
+        static constexpr int DIG_PARTICLES = 3603;  // + номер грані; дані: хеш блока
 
         LevelEventPacket(int event, Vec3 position, std::int32_t data)
             : event_{event}, position_{position}, data_{data} {}
-        PacketId id() const override { return PacketId::LEVEL_EVENT; }
+        PacketId id() const override {
+            return PacketId::LEVEL_EVENT;
+        }
 
         void write(BinaryWriter& w) const override {
             w.varint(event_);

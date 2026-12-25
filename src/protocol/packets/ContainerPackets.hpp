@@ -9,7 +9,9 @@ namespace gc::protocol {
     class OpenInventoryPacket final : public OutboundPacket {
     public:
         OpenInventoryPacket(int x, int y, int z) : x_{x}, y_{y}, z_{z} {}
-        PacketId id() const override { return PacketId::CONTAINER_OPEN; }
+        PacketId id() const override {
+            return PacketId::CONTAINER_OPEN;
+        }
         void write(BinaryWriter& w) const override {
             w.u8(0);     // вікно: інвентар гравця
             w.u8(0xff);  // тип: інвентар
@@ -24,7 +26,9 @@ namespace gc::protocol {
     class ContainerClosePacket final : public OutboundPacket {
     public:
         ContainerClosePacket(std::uint8_t window, std::uint8_t type) : window_{window}, type_{type} {}
-        PacketId id() const override { return PacketId::CONTAINER_CLOSE; }
+        PacketId id() const override {
+            return PacketId::CONTAINER_CLOSE;
+        }
         void write(BinaryWriter& w) const override {
             w.u8(window_);
             w.u8(type_);

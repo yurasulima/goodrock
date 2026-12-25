@@ -19,7 +19,7 @@ namespace gc::protocol {
             w.le(std::uint32_t{0});  // CanPlaceOn
             w.le(std::uint32_t{0});  // CanDestroy
         }
-    }
+    }  // namespace
 
     void CreativeContentPacket::write(BinaryWriter& w) const {
         w.varuint(CATEGORIES);  // по одній групі без назви на вкладку

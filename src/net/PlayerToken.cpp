@@ -46,8 +46,8 @@ namespace gc::net {
 
         bool verify(EVP_PKEY* key, const EVP_MD* hash, std::string_view text, std::string_view signature) {
             const std::unique_ptr<EVP_MD_CTX, decltype(&EVP_MD_CTX_free)> ctx{EVP_MD_CTX_new(), &EVP_MD_CTX_free};
-            return ctx && EVP_DigestVerifyInit(ctx.get(), nullptr, hash, nullptr, key) == 1
-                   && EVP_DigestVerify(ctx.get(), bytes(signature), signature.size(), bytes(text), text.size()) == 1;
+            return ctx && EVP_DigestVerifyInit(ctx.get(), nullptr, hash, nullptr, key) == 1 &&
+                   EVP_DigestVerify(ctx.get(), bytes(signature), signature.size(), bytes(text), text.size()) == 1;
         }
 
         // у токені підпис ES384 — це два числа по 48 байтів, а OpenSSL хоче формат DER
@@ -163,8 +163,8 @@ namespace gc::net {
         auto name = player.at("xname").get<std::string>();
         auto xuid = player.at("xid").get<std::string>();
         check(!xuid.empty(), "гравець не увійшов у Xbox");
-        const bool badName = name.empty() || name.size() > 64
-                             || std::ranges::any_of(name, [](unsigned char c) { return c < 32 || c == 127; });
+        const bool badName = name.empty() || name.size() > 64 ||
+                             std::ranges::any_of(name, [](unsigned char c) { return c < 32 || c == 127; });
         check(!badName, "погане ім'я гравця");
         const auto uuid = uuidFrom("pocket-auth-1-xuid:" + xuid);
         return {.name = std::move(name), .xuid = std::move(xuid), .uuid = uuid};

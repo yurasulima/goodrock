@@ -1,7 +1,7 @@
 #pragma once
 
-#include "protocol/Types.hpp"
 #include "protocol/PacketId.hpp"
+#include "protocol/Types.hpp"
 
 namespace gc::protocol {
     // сервер -> клієнт

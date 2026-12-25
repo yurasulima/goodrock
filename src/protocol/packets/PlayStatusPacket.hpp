@@ -1,16 +1,19 @@
 #pragma once
+
+#include <cstdint>
+
 #include "Packet.hpp"
 
 namespace gc::protocol {
 
     class PlayStatusPacket final : public OutboundPacket {
     public:
-        enum class Status : uint32_t {
+        enum class Status : std::uint32_t {
             LOGIN_SUCCESS = 0,
             PLAYER_SPAWN = 3,
         };
 
-        explicit PlayStatusPacket(Status status) : status_(status) {};
+        explicit PlayStatusPacket(Status status) : status_{status} {}
         PacketId id() const override {
             return PacketId::PLAY_STATUS;
         }

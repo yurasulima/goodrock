@@ -20,7 +20,7 @@ namespace gc::world {
         const auto string = [&byte](std::string_view s) {
             byte(static_cast<std::uint32_t>(s.size()));
             byte(static_cast<std::uint32_t>(s.size() >> 8));
-            for (const char c: s) {
+            for (const char c : s) {
                 byte(static_cast<std::uint8_t>(c));
             }
         };
@@ -29,12 +29,12 @@ namespace gc::world {
             string(key);
         };
 
-        tag(10, ""); // root compound
+        tag(10, "");  // root compound
         tag(8, "name");
         string(name);
         tag(10, "states");
         std::string_view previous;
-        for (const auto &[key, value]: states) {
+        for (const auto& [key, value] : states) {
             if (key <= previous) {
                 throw std::invalid_argument("стани мають іти за алфавітом");
             }
@@ -53,12 +53,10 @@ namespace gc::world {
                 string(std::get<std::string_view>(value));
             }
         }
-        byte(0); // end states
-        byte(0); // end root
+        byte(0);  // end states
+        byte(0);  // end root
         return static_cast<std::int32_t>(hash);
     }
-
-
 
     struct Block {
         std::string_view name;
@@ -67,24 +65,23 @@ namespace gc::world {
         float hardness = -1.f;  // скільки копати; від'ємна: зламати не можна
         bool byHand = true;     // false: рукою довго, і нічого не випаде
     };
+
     // звичайний твердий блок без станів
     constexpr Block simple(std::string_view name, float hardness, bool byHand = true) {
         return {.name = name, .hash = blockHash(name), .hardness = hardness, .byHand = byHand};
     }
+
     namespace blocks {
-             inline constexpr Block AIR{.name = "minecraft:air", .hash = blockHash("minecraft:air"), .solid = false};
+        inline constexpr Block AIR{.name = "minecraft:air", .hash = blockHash("minecraft:air"), .solid = false};
         inline constexpr Block BEDROCK{
-            .name = "minecraft:bedrock",
-            .hash = blockHash("minecraft:bedrock", {{.key = "infiniburn_bit", .value = false}})
-        };
-        inline constexpr Block WATER{
-            .name = "minecraft:water", .hash = blockHash("minecraft:water", {{.key = "liquid_depth", .value = 0}}),
-            .solid = false
-        };
-        inline constexpr Block OAK_LOG{
-            .name = "minecraft:oak_log", .hash = blockHash("minecraft:oak_log", {{.key = "pillar_axis", .value = "y"}}),
-            .hardness = 2.f
-        };
+                .name = "minecraft:bedrock",
+                .hash = blockHash("minecraft:bedrock", {{.key = "infiniburn_bit", .value = false}})};
+        inline constexpr Block WATER{.name = "minecraft:water",
+                                     .hash = blockHash("minecraft:water", {{.key = "liquid_depth", .value = 0}}),
+                                     .solid = false};
+        inline constexpr Block OAK_LOG{.name = "minecraft:oak_log",
+                                       .hash = blockHash("minecraft:oak_log", {{.key = "pillar_axis", .value = "y"}}),
+                                       .hardness = 2.f};
 
         inline constexpr Block STONE = simple("minecraft:stone", 1.5f, false);
         inline constexpr Block DIRT = simple("minecraft:dirt", 0.5f);
@@ -113,21 +110,26 @@ namespace gc::world {
         inline constexpr Block SNOW = simple("minecraft:snow", 0.2f);
         inline constexpr Block OBSIDIAN = simple("minecraft:obsidian", 35.f, false);
         inline constexpr Block NETHERRACK = simple("minecraft:netherrack", 0.4f, false);
-        
+
         // новий блок треба дописати і сюди
         inline constexpr std::array ALL{
-            AIR, STONE, DIRT, GRASS, SAND, BEDROCK, WATER, COBBLESTONE, OAK_PLANKS, GLASS, OAK_LOG,
-            STONE_BRICKS, BRICKS, SMOOTH_STONE, MOSSY_COBBLESTONE, BIRCH_PLANKS, SPRUCE_PLANKS, BOOKSHELF,
-            WHITE_WOOL, RED_WOOL, BLUE_WOOL, GOLD_BLOCK, IRON_BLOCK, DIAMOND_BLOCK, GLOWSTONE, SEA_LANTERN,
-            GRAVEL, CLAY, SNOW, OBSIDIAN, NETHERRACK,
+                AIR,          STONE,         DIRT,        GRASS,         SAND,
+                BEDROCK,      WATER,         COBBLESTONE, OAK_PLANKS,    GLASS,
+                OAK_LOG,      STONE_BRICKS,  BRICKS,      SMOOTH_STONE,  MOSSY_COBBLESTONE,
+                BIRCH_PLANKS, SPRUCE_PLANKS, BOOKSHELF,   WHITE_WOOL,    RED_WOOL,
+                BLUE_WOOL,    GOLD_BLOCK,    IRON_BLOCK,  DIAMOND_BLOCK, GLOWSTONE,
+                SEA_LANTERN,  GRAVEL,        CLAY,        SNOW,          OBSIDIAN,
+                NETHERRACK,
         };
+    }  // namespace blocks
+
+    constexpr std::int32_t airBlock() {
+        return blocks::AIR.hash;
     }
 
-    constexpr std::int32_t airBlock() { return blocks::AIR.hash; }
-
     // nullptr, якщо такого блока немає в реєстрі
-    const Block *findBlock(std::int32_t hash);
+    const Block* findBlock(std::int32_t hash);
 
     // невідомий блок вважаємо твердим
     bool isSolid(std::int32_t hash);
-}
+}  // namespace gc::world

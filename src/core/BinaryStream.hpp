@@ -11,12 +11,9 @@
 #include <string>
 #include <string_view>
 #include <vector>
+
 #include "core/Types.hpp"
 namespace gc::core {
-
-
-
-
     class BinaryWriter {
     public:
         // fixed-size integers, little-endian
@@ -35,7 +32,7 @@ namespace gc::core {
         void i32(std::int32_t v) {
             le(static_cast<std::uint32_t>(v));
         }
-        void i32_be(std::int32_t v) {
+        void i32Be(std::int32_t v) {
             le(std::byteswap(static_cast<std::uint32_t>(v)));
         }
         void f32(float v) {
@@ -83,13 +80,13 @@ namespace gc::core {
         const std::vector<std::uint8_t>& data() const {
             return data_;
         }
+        // порожній, але пам'ять лишається для наступного разу
         void clear() {
             data_.clear();
         }
 
     private:
         std::vector<std::uint8_t> data_;
-        // порожній, але пам'ять лишається для наступного разу
     };
 
     // Throws std::out_of_range on truncated or malformed input.
@@ -128,7 +125,7 @@ namespace gc::core {
         std::int32_t i32() {
             return static_cast<std::int32_t>(le<std::uint32_t>());
         }
-        std::int32_t i32_be() {
+        std::int32_t i32Be() {
             return static_cast<std::int32_t>(std::byteswap(le<std::uint32_t>()));
         }
         float f32() {
@@ -180,4 +177,4 @@ namespace gc::core {
         std::span<const std::uint8_t> data_;
     };
 
-}  // namespace gc::protocol
+}  // namespace gc::core

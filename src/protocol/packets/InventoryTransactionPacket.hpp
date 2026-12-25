@@ -12,14 +12,18 @@ namespace gc::protocol {
         int face;  // 0 низ, 1 верх, 2 північ, 3 південь, 4 захід, 5 схід
         int slot;  // швидкий слот, 0..8
     };
+
     // гравець викинув предмет клавішею
     struct ItemThrow {
         int slot;
         int count;
     };
+
     class InventoryTransactionPacket final : public InboundPacket {
     public:
-        PacketId id() const override { return PacketId::INVENTORY_TRANSACTION; }
+        PacketId id() const override {
+            return PacketId::INVENTORY_TRANSACTION;
+        }
 
         void read(BinaryReader& r) override {
             r.varint();  // request id
@@ -54,6 +58,7 @@ namespace gc::protocol {
                 click_ = click;
             }
         }
+
         // той самий клік усередині PlayerAuthInput: нам він не потрібен, але його треба пройти
         static void skipItemUse(BinaryReader& r) {
             r.varint();  // request id
@@ -76,19 +81,29 @@ namespace gc::protocol {
             r.varint();  // швидкий слот
             r.u8();      // рука
             readCount(r);
-            r.vec3();    // де гравець
-            r.vec3();    // куди влучив
-            r.varuint(); // блок
+            r.vec3();     // де гравець
+            r.vec3();     // куди влучив
+            r.varuint();  // блок
             r.u8();
             r.u8();
         }
 
-        const std::optional<BlockClick>& click() const { return click_; }
-        // гравець викинув предмет клавішею
-        const std::optional<ItemThrow>& thrown() const { return thrown_; }
+        const std::optional<BlockClick>& click() const {
+            return click_;
+        }
+        const std::optional<ItemThrow>& thrown() const {
+            return thrown_;
+        }
+
     private:
+        // тип пакета
+        static constexpr std::uint64_t NORMAL = 0;
         static constexpr std::uint64_t USE_ITEM = 2;
+        // дія предметом
         static constexpr std::int64_t CLICK_BLOCK = 0;
+        // звідки зміна
+        static constexpr std::uint64_t CONTAINER = 0;
+        static constexpr std::uint64_t WORLD = 2;
 
         // викидання це дві дії: у слоті стало менше, а у світі з'явився предмет
         static void readAction(BinaryReader& r, ItemThrow& thrown) {
@@ -113,7 +128,7 @@ namespace gc::protocol {
         static int readCount(BinaryReader& r) {
             r.le<std::uint16_t>();  // id
             const int count = r.le<std::uint16_t>();
-            r.varuint();            // metadata
+            r.varuint();  // metadata
             if (r.boolean()) {
                 r.varint();  // номер стака
             }
@@ -121,10 +136,8 @@ namespace gc::protocol {
             r.string();   // дані предмета
             return count;
         }
-        static constexpr std::uint64_t NORMAL = 0;
-        static constexpr std::uint64_t CONTAINER = 0;
-        static constexpr std::uint64_t WORLD = 2;
-        std::optional<ItemThrow> thrown_;
+
         std::optional<BlockClick> click_;
+        std::optional<ItemThrow> thrown_;
     };
-}
+}  // namespace gc::protocol

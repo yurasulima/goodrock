@@ -1,8 +1,9 @@
 #pragma once
 
 #include <cstdint>
-#include <vector>
 #include <utility>
+#include <vector>
+
 #include "PalettedStorage.hpp"
 
 namespace gc::world {
@@ -13,6 +14,7 @@ namespace gc::world {
         static constexpr int MIN_Y = -64;
         static constexpr int HEIGHT = 384;  // найвищий блок: 319
         static constexpr int SUB_CHUNKS = HEIGHT / SIZE;
+
         explicit Chunk(std::int32_t fillBlock) : subChunks_(SUB_CHUNKS, PalettedStorage{fillBlock}) {}
         explicit Chunk(std::vector<PalettedStorage> subChunks) : subChunks_{std::move(subChunks)} {}
 
@@ -31,9 +33,11 @@ namespace gc::world {
             subChunks_.at(fromBottom / SIZE).set(x, fromBottom % SIZE, z, block);
         }
 
-        const std::vector<PalettedStorage>& subChunks() const { return subChunks_; }
+        const std::vector<PalettedStorage>& subChunks() const {
+            return subChunks_;
+        }
 
     private:
         std::vector<PalettedStorage> subChunks_;  // знизу вгору
     };
-}
+}  // namespace gc::world

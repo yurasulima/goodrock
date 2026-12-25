@@ -1,14 +1,17 @@
 #pragma once
 
-#include <entt/entity/registry.hpp>
-#include "entity/SpatialGrid.hpp"
 #include <cstdint>
-#include <unordered_set>
-#include "Session.hpp"
+#include <entt/entity/registry.hpp>
+#include <string>
 #include <unordered_map>
-namespace gc::server {
-    // known: id мобів, яких цей гравець уже бачить
+#include <unordered_set>
+#include <vector>
 
+#include "Session.hpp"
+#include "entity/SpatialGrid.hpp"
+
+namespace gc::server {
+    // яким гравця бачать інші
     struct PlayerView {
         std::uint64_t id;
         std::string name;
@@ -23,9 +26,12 @@ namespace gc::server {
         }
         return uuid;
     }
+
+    // моби й предмети; known: id сутності, яку клієнт бачить -> тік, коли вона востаннє була поруч
     void replicate(const entt::registry& registry, const entity::SpatialGrid& grid, entity::Position center,
                    Session& session, std::unordered_map<std::uint64_t, std::uint64_t>& known, std::uint64_t tick);
-    void replicatePlayers(const std::vector<PlayerView>& players, std::uint64_t self,
-                          Session& session, std::unordered_set<std::uint64_t>& known);
 
-}
+    // інші гравці; known: id тих, кого клієнт уже бачить
+    void replicatePlayers(const std::vector<PlayerView>& players, std::uint64_t self, Session& session,
+                          std::unordered_set<std::uint64_t>& known);
+}  // namespace gc::server

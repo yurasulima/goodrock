@@ -8,4 +8,4 @@ namespace gc::protocol {
     using core::BinaryWriter;
     using core::Uuid;
     using core::Vec3;
-}
+}  // namespace gc::protocol

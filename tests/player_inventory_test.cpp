@@ -57,9 +57,8 @@ TEST_CASE("поганий запит відхиляється цілком") {
     request.actions.push_back({.type = StackAction::Type::REMOVE,
                                .count = 3,
                                .from = {.container = 28, .slot = 0, .stackId = inventory.at(0).stackId}});
-    request.actions.push_back({.type = StackAction::Type::REMOVE,
-                               .count = 3,
-                               .from = {.container = 28, .slot = 0, .stackId = 999}});
+    request.actions.push_back(
+            {.type = StackAction::Type::REMOVE, .count = 3, .from = {.container = 28, .slot = 0, .stackId = 999}});
 
     CHECK_FALSE(server::applyRequest(inventory, request, true).ok);
     CHECK(inventory.at(0).count == 10);  // перша дія теж скасована

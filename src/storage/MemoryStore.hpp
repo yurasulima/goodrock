@@ -26,4 +26,4 @@ namespace gc::storage {
         mutable std::mutex mutex_;
         std::unordered_map<std::string, Bytes> records_;
     };
-}
+}  // namespace gc::storage

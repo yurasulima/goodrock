@@ -1,5 +1,5 @@
 #pragma once
- 
+
 #include <cstdint>
 #include <span>
 #include <string>
@@ -8,7 +8,7 @@
 #include "GameMode.hpp"
 #include "Inventory.hpp"
 #include "core/Types.hpp"
- 
+
 namespace gc::game {
     // усе, що пам'ятаємо про гравця між заходами
     struct PlayerData {
@@ -18,11 +18,10 @@ namespace gc::game {
         Inventory inventory;
         GameMode mode = GameMode::CREATIVE;
     };
- 
+
     PlayerData newPlayer();  // хто зайшов уперше
     std::string playerKey(const std::string& xuid);
     std::vector<std::uint8_t> packPlayer(const PlayerData& player);
     // std::exception, якщо дані зіпсовані
     PlayerData unpackPlayer(std::span<const std::uint8_t> data);
 }  // namespace gc::game
- 

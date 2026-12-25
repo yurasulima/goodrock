@@ -30,7 +30,9 @@ namespace gc::protocol {
     // клієнт просить щось змінити в інвентарі
     class ItemStackRequestPacket final : public InboundPacket {
     public:
-        PacketId id() const override { return PacketId::ITEM_STACK_REQUEST; }
+        PacketId id() const override {
+            return PacketId::ITEM_STACK_REQUEST;
+        }
 
         void read(BinaryReader& r) override {
             for (auto count = r.varuint(); count > 0; --count) {
@@ -56,7 +58,9 @@ namespace gc::protocol {
             return true;
         }
 
-        const std::vector<StackRequest>& requests() const { return requests_; }
+        const std::vector<StackRequest>& requests() const {
+            return requests_;
+        }
 
     private:
         static StackSlot readSlot(BinaryReader& r) {
@@ -102,7 +106,7 @@ namespace gc::protocol {
                     request.actions.push_back(action);
                     return true;
                 }
-                case 9:  // копав цим предметом: міцності в нас ще немає
+                case 9:          // копав цим предметом: міцності в нас ще немає
                     r.varint();  // слот
                     r.varint();  // міцність
                     r.i32();     // номер стака

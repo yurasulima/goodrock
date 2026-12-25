@@ -11,7 +11,7 @@ namespace gc::protocol {
     struct BlockAction {
         static constexpr int START = 0;
         static constexpr int ABORT = 1;
-        static constexpr int DESTROY = 26;   // клієнт вважає, що докопав
+        static constexpr int DESTROY = 26;  // клієнт вважає, що докопав
         static constexpr int CONTINUE = 27;  // копає далі або перейшов на сусідній блок
 
         int action;

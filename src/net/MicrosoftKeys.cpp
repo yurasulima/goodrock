@@ -27,16 +27,16 @@ namespace gc::net {
             const auto bigN = number(n);
             const auto bigE = number(e);
             const std::unique_ptr<OSSL_PARAM_BLD, decltype(&OSSL_PARAM_BLD_free)> builder{OSSL_PARAM_BLD_new(),
-                                                                                           &OSSL_PARAM_BLD_free};
+                                                                                          &OSSL_PARAM_BLD_free};
             OSSL_PARAM_BLD_push_BN(builder.get(), OSSL_PKEY_PARAM_RSA_N, bigN.get());
             OSSL_PARAM_BLD_push_BN(builder.get(), OSSL_PKEY_PARAM_RSA_E, bigE.get());
             const std::unique_ptr<OSSL_PARAM, decltype(&OSSL_PARAM_free)> params{OSSL_PARAM_BLD_to_param(builder.get()),
-                                                                                  &OSSL_PARAM_free};
+                                                                                 &OSSL_PARAM_free};
             const std::unique_ptr<EVP_PKEY_CTX, decltype(&EVP_PKEY_CTX_free)> ctx{
                     EVP_PKEY_CTX_new_from_name(nullptr, "RSA", nullptr), &EVP_PKEY_CTX_free};
             EVP_PKEY* key = nullptr;
-            if (EVP_PKEY_fromdata_init(ctx.get()) != 1
-                || EVP_PKEY_fromdata(ctx.get(), &key, EVP_PKEY_PUBLIC_KEY, params.get()) != 1) {
+            if (EVP_PKEY_fromdata_init(ctx.get()) != 1 ||
+                EVP_PKEY_fromdata(ctx.get(), &key, EVP_PKEY_PUBLIC_KEY, params.get()) != 1) {
                 throw std::runtime_error("зіпсований ключ Microsoft");
             }
             return {key, &EVP_PKEY_free};

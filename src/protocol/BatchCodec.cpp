@@ -1,25 +1,24 @@
 #include "BatchCodec.hpp"
 
 #include <libdeflate.h>
+#include <spdlog/spdlog.h>
+
 #include <algorithm>
 #include <memory>
 #include <stdexcept>
-#include <spdlog/spdlog.h>
 #include <tracy/Tracy.hpp>
+#include <utility>
 
-#include "protocol/Types.hpp"
 #include "Constants.hpp"
+#include "protocol/Types.hpp"
 
 namespace gc::protocol {
-
-
     namespace {
 
         std::vector<std::byte> deflate(std::span<const std::uint8_t> data) {
             ZoneScoped;
-            thread_local const std::unique_ptr<libdeflate_compressor, decltype(&libdeflate_free_compressor)>
-
-            compressor{libdeflate_alloc_compressor(1), &libdeflate_free_compressor};
+            thread_local const std::unique_ptr<libdeflate_compressor, decltype(&libdeflate_free_compressor)> compressor{
+                    libdeflate_alloc_compressor(1), &libdeflate_free_compressor};
 
             if (!compressor) {
                 throw std::runtime_error("не вдалося створити компресор");
@@ -27,7 +26,8 @@ namespace gc::protocol {
 
             std::vector<std::byte> out(1 + libdeflate_deflate_compress_bound(compressor.get(), data.size()));
             out[0] = std::byte{0x00};
-            const auto size = libdeflate_deflate_compress(compressor.get(), data.data(), data.size(), out.data() + 1, out.size() - 1);
+            const auto size = libdeflate_deflate_compress(compressor.get(), data.data(), data.size(), out.data() + 1,
+                                                          out.size() - 1);
 
             if (size == 0) {
                 throw std::runtime_error("не вдалося стиснути батч");
@@ -35,7 +35,6 @@ namespace gc::protocol {
             out.resize(1 + size);
             return out;
         }
-
 
         std::vector<std::byte> frame(std::uint32_t id, std::span<const std::uint8_t> body, bool withCompressionByte) {
             BinaryWriter packet;
@@ -56,7 +55,6 @@ namespace gc::protocol {
 
     }  // namespace
 
-
     void PacketBatch::add(std::uint32_t id, std::span<const std::uint8_t> body) {
         const std::size_t idSize = id < 0x80 ? 1 : 2;  // id пакета менший за 1024
         packets_.varuint(idSize + body.size());
@@ -70,12 +68,12 @@ namespace gc::protocol {
             return {};  // у цьому тіку нічого не було
         }
 
-      const auto packets = std::exchange(packets_, {});
+        const auto packets = std::exchange(packets_, {});
         std::vector<std::byte> bytes;
         if (packets.data().size() >= COMPRESSION_THRESHOLD) {
             bytes = deflate(packets.data());
         } else {
-            bytes.push_back(std::byte{0xff});  // без стиснення якщо пакет і так маленький
+            bytes.push_back(std::byte{0xff});  // без стиснення, якщо батч і так маленький
             const auto raw = std::as_bytes(std::span{packets.data()});
             bytes.insert(bytes.end(), raw.begin(), raw.end());
         }
@@ -92,8 +90,6 @@ namespace gc::protocol {
         }
         return messages;
     }
-
-
 
     std::vector<std::byte> encode(std::uint32_t id, std::span<const std::uint8_t> body) {
         return frame(id, body, true);

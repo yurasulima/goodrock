@@ -1,52 +1,50 @@
 #include "Session.hpp"
 
 #include <spdlog/spdlog.h>
-#include <algorithm>
-#include <cstdlib>
-#include <utility>
-#include <tracy/Tracy.hpp>
 
-#include "protocol/Types.hpp"
-#include "protocol/BatchCodec.hpp"
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <exception>
+#include <iterator>
+#include <stdexcept>
+#include <tracy/Tracy.hpp>
+#include <utility>
+
+#include "StackRequests.hpp"
 #include "protocol/Constants.hpp"
-#include "protocol/packets/AddActorPacket.hpp"
 #include "protocol/packets/ChunkRadiusUpdatedPacket.hpp"
+#include "protocol/packets/ContainerPackets.hpp"
 #include "protocol/packets/CreativeContentPacket.hpp"
+#include "protocol/packets/DisconnectPacket.hpp"
+#include "protocol/packets/GameModePackets.hpp"
+#include "protocol/packets/InventoryContentPacket.hpp"
 #include "protocol/packets/ItemRegistryPacket.hpp"
+#include "protocol/packets/ItemStackRequestPacket.hpp"
+#include "protocol/packets/ItemStackResponsePacket.hpp"
 #include "protocol/packets/JigsawStructureDataPacket.hpp"
 #include "protocol/packets/LevelChunkPacket.hpp"
 #include "protocol/packets/NetworkChunkPublisherUpdatePacket.hpp"
 #include "protocol/packets/PlayStatusPacket.hpp"
+#include "protocol/packets/PlayerStatePackets.hpp"
 #include "protocol/packets/RequestChunkRadiusPacket.hpp"
 #include "protocol/packets/ResourcePackClientResponsePacket.hpp"
 #include "protocol/packets/ResourcePackStackPacket.hpp"
 #include "protocol/packets/ResourcePacksInfoPacket.hpp"
 #include "protocol/packets/StartGamePacket.hpp"
+#include "protocol/packets/TextPacket.hpp"
 #include "protocol/packets/VoxelShapesPacket.hpp"
 #include "world/Chunk.hpp"
-#include <cmath>
-
-#include "protocol/packets/PlayerStatePackets.hpp"
-#include "protocol/packets/TextPacket.hpp"
-#include "protocol/packets/InventoryContentPacket.hpp"
 #include "world/item/Items.hpp"
-#include "StackRequests.hpp"
-#include "protocol/packets/ContainerPackets.hpp"
-#include "protocol/packets/DisconnectPacket.hpp"
-#include "protocol/packets/ItemStackRequestPacket.hpp"
-#include "protocol/packets/ItemStackResponsePacket.hpp"
-#include <array>
-
-#include "protocol/packets/GameModePackets.hpp"
 
 namespace gc::server {
 
     namespace {
         constexpr std::array GAME_RULES{
-            protocol::GameRule{.name = "playerWaypoints", .value = 1u},  // 1: видно всіх, 0: вимкнено
-
-            protocol::GameRule{.name = "showCoordinates", .value = true},  // координати вгорі зліва
+                protocol::GameRule{.name = "playerWaypoints", .value = 1u},  // 1: видно всіх, 0: вимкнено
+                protocol::GameRule{.name = "showCoordinates", .value = true},  // координати вгорі зліва
         };
+
         std::vector<protocol::ItemEntry> itemEntries() {
             std::vector<protocol::ItemEntry> entries;
             for (const auto& item : world::ITEMS) {
@@ -64,8 +62,7 @@ namespace gc::server {
             }
             return items;
         }
-    }
-
+    }  // namespace
 
     void Session::push(std::vector<std::byte> batch) {
         ZoneScoped;
@@ -79,7 +76,7 @@ namespace gc::server {
         }
 
         std::vector<RawPacket> parsed;
-        protocol::BinaryReader reader{{reinterpret_cast<const std::uint8_t *>(plain->data()), plain->size()}};
+        protocol::BinaryReader reader{{reinterpret_cast<const std::uint8_t*>(plain->data()), plain->size()}};
         try {
             while (reader.remaining() > 0) {
                 protocol::BinaryReader packet{reader.bytes(reader.varuint())};
@@ -87,12 +84,76 @@ namespace gc::server {
                 const auto body = packet.bytes(packet.remaining());
                 parsed.push_back({.id = id, .body = {body.begin(), body.end()}});
             }
-        } catch (const std::out_of_range &e) {
+        } catch (const std::out_of_range& e) {
             spdlog::warn("битий пакет: {}", e.what());
         }
 
         std::lock_guard lock{mutex_};
         std::ranges::move(parsed, std::back_inserter(incoming_));
+    }
+
+    void Session::setSender(Sender sender) {
+        std::lock_guard lock{mutex_};
+        sender_ = std::move(sender);
+    }
+
+    void Session::flush() {
+        for (auto& queued : queued_) {
+            for (const auto& message : queued.before.take()) {
+                send(message);
+            }
+            for (const auto& message : *queued.cached) {
+                send(message);
+            }
+        }
+        queued_.clear();
+
+        for (const auto& message : outgoing_.take()) {
+            send(message);
+        }
+    }
+
+    void Session::kick(int reason, std::string_view message) {
+        sendPacket(protocol::DisconnectPacket{reason, message});
+        flush();  // надсилаємо зараз: наступного тіка в цієї сесії вже не буде
+        close();
+    }
+
+    void Session::setPlayer(const game::PlayerData& player) {
+        spawn_ = player.position;
+        look_ = {.pitch = player.pitch, .yaw = player.yaw, .headYaw = player.yaw};
+        inventory_ = player.inventory;
+        mode_ = player.mode;
+    }
+
+    game::PlayerData Session::player() const {
+        return {.position = position_.value_or(spawn_),
+                .pitch = look_.pitch,
+                .yaw = look_.yaw,
+                .inventory = inventory_,
+                .mode = mode_};
+    }
+
+    void Session::tick(ChunkCache& cache) {
+        cache_ = &cache;
+
+        std::vector<RawPacket> packets;
+        {
+            std::lock_guard lock{mutex_};
+            packets.swap(incoming_);
+        }
+
+        for (const auto& packet : packets) {
+            handlePacket(packet);
+        }
+    }
+
+    void Session::sendPacket(const protocol::OutboundPacket& packet) {
+        ZoneScoped;
+        thread_local protocol::BinaryWriter writer;  // один на потік, щоб не виділяти пам'ять на кожен пакет
+        writer.clear();
+        packet.write(writer);
+        outgoing_.add(std::to_underlying(packet.id()), writer.data());
     }
 
     void Session::sendSpawn() {
@@ -106,51 +167,9 @@ namespace gc::server {
         sendInventory();
     }
 
-    void Session::setPlayer(const game::PlayerData& player) {
-        spawn_ = player.position;
-        look_ = {.pitch = player.pitch, .yaw = player.yaw, .headYaw = player.yaw};
-        inventory_ = player.inventory;
-
-        mode_ = player.mode;
-    }
-
-
-    game::PlayerData Session::player() const {
-        return {.position = position_.value_or(spawn_), .pitch = look_.pitch, .yaw = look_.yaw,
-.inventory = inventory_, .mode = mode_};
-    }
-
-    void Session::setSender(Sender sender) {
-        std::lock_guard lock{mutex_};
-        sender_ = std::move(sender);
-    }
-
-    void Session::kick(int reason, std::string_view message) {
-        sendPacket(protocol::DisconnectPacket{reason, message});
-        flush();  // надсилаємо зараз: наступного тіка в цієї сесії вже не буде
-        close();
-    }
-
-    void Session::flush() {
-        for (auto &queued: queued_) {
-            for (const auto &message: queued.before.take()) {
-                send(message);
-            }
-            for (const auto &message: *queued.cached) {
-                send(message);
-            }
-        }
-        queued_.clear();
-
-        for (const auto &message: outgoing_.take()) {
-            send(message);
-        }
-    }
-
     void Session::sendCenter(int x, int y, int z) {
         sendPacket(protocol::NetworkChunkPublisherUpdatePacket{
-            x, y, z, static_cast<std::uint32_t>(sentRadius_ * world::Chunk::SIZE)
-        });
+                x, y, z, static_cast<std::uint32_t>(sentRadius_ * world::Chunk::SIZE)});
     }
 
     void Session::sendChunk(int cx, int cz) {
@@ -158,23 +177,6 @@ namespace gc::server {
         sendPacket(protocol::LevelChunkPacket{cx, cz, data});
     }
 
-    void Session::send(const std::vector<std::byte> &data) {
-        ZoneScoped;
-        Sender sender;
-        {
-            std::lock_guard lock{mutex_};
-            sender = sender_; // копія під замком
-        }
-
-        if (!sender) {
-            return;
-        }
-        try {
-            sender(data);
-        } catch (const std::exception &e) {
-            spdlog::warn("не вдалося надіслати: {}", e.what());
-        }
-    }
     void Session::sendInventory() {
         std::vector<protocol::ItemStack> slots;
         for (int slot = 0; slot < game::Inventory::SLOTS; ++slot) {
@@ -188,77 +190,51 @@ namespace gc::server {
         sendPacket(protocol::InventoryContentPacket{std::move(slots)});
     }
 
+    void Session::send(const std::vector<std::byte>& data) {
+        ZoneScoped;
+        Sender sender;
+        {
+            std::lock_guard lock{mutex_};
+            sender = sender_;  // копія під замком
+        }
+
+        if (!sender) {
+            return;
+        }
+        try {
+            sender(data);
+        } catch (const std::exception& e) {
+            spdlog::warn("не вдалося надіслати: {}", e.what());
+        }
+    }
+
+    // лише при вході: далі чанки шле Server
+    void Session::sendChunks(std::int32_t radius) {
+        ZoneScoped;
+        const int x = static_cast<int>(std::floor(spawn_.x));
+        const int z = static_cast<int>(std::floor(spawn_.z));
+        sendPacket(protocol::NetworkChunkPublisherUpdatePacket{
+                x, static_cast<int>(std::floor(spawn_.y)), z, static_cast<std::uint32_t>(radius * world::Chunk::SIZE)});
+
+        const int cx = x >> 4;  // ділення на 16 з округленням униз
+        const int cz = z >> 4;
+        if (cx == 0 && cz == 0) {
+            queued_.push_back({std::exchange(outgoing_, {}), &cache_->get(radius)});  // готові стиснуті байти
+            return;
+        }
+        for (int dx = -radius; dx <= radius; ++dx) {
+            for (int dz = -radius; dz <= radius; ++dz) {
+                sendChunk(cx + dx, cz + dz);
+            }
+        }
+    }
+
     void Session::sendGameMode() {
         sendPacket(protocol::SetPlayerGameTypePacket{static_cast<int>(mode_)});
         sendPacket(protocol::UpdateAbilitiesPacket{isCreative()});
     }
 
-    // поки одна команда; справжнє дерево команд буде окремо
-    void Session::handleCommand(std::string_view line) {
-        constexpr std::string_view GAMEMODE = "/gamemode ";
-        const auto mode = line.starts_with(GAMEMODE) ? game::parseGameMode(line.substr(GAMEMODE.size())) : std::nullopt;
-        if (!mode) {
-            sendPacket(protocol::SystemTextPacket{"§cЄ лише /gamemode survival або /gamemode creative"});
-            return;
-        }
-        mode_ = *mode;
-        sendGameMode();
-        sendInventory();
-        sendPacket(protocol::SystemTextPacket{isCreative() ? "Режим: творчість" : "Режим: виживання"});
-    }
-    void Session::handleInteract(protocol::BinaryReader& reader) {
-        constexpr int OPEN_INVENTORY = 6;
-        // другий такий пакет поспіль може зламати клієнт, тому пам'ятаємо, що вже відкрито
-        if (reader.u8() != OPEN_INVENTORY || inventoryOpen_) {
-            return;
-        }
-        inventoryOpen_ = true;
-        const auto p = position_.value_or(protocol::Vec3{});
-        sendPacket(protocol::OpenInventoryPacket{static_cast<int>(std::floor(p.x)), static_cast<int>(std::floor(p.y)),
-                                                 static_cast<int>(std::floor(p.z))});
-    }
-
-    void Session::handleContainerClose(protocol::BinaryReader& reader) {
-        constexpr std::uint8_t NONE = 0xff;  // відкрилося одночасно з чатом
-        const auto window = reader.u8();
-        const auto type = reader.u8();
-        inventoryOpen_ = false;
-        if (window != NONE) {
-            sendPacket(protocol::ContainerClosePacket{window, type});
-        }
-        if (inventory_.returnCursor()) {
-            sendInventory();
-        }
-    }
-
-    void Session::handleInputActions(protocol::BinaryReader& reader) {
-        protocol::InputActions actions;
-        actions.read(reader);
-        for (const auto& action : actions.blocks) {
-            if (blockActions_.size() < 64) {
-                blockActions_.push_back(action);
-            }
-        }
-        if (actions.request) {
-            handleStackRequests({&*actions.request, 1});
-        }
-    }
-
-    void Session::handleStackRequests(std::span<const protocol::StackRequest> requests) {
-        bool rejected = false;
-        for (const auto& request : requests) {
-
-            const auto response = applyRequest(inventory_, request, isCreative());
-            rejected |= !response.ok;
-            sendPacket(protocol::ItemStackResponsePacket{response});
-        }
-        if (rejected) {
-            sendInventory();  // клієнт помилився: показуємо, як є насправді
-        }
-    }
-
-
-    void Session::handlePacket(const RawPacket &raw) {
+    void Session::handlePacket(const RawPacket& raw) {
         ZoneScoped;
         protocol::BinaryReader packet{raw.body};
         using enum protocol::PacketId;
@@ -287,7 +263,6 @@ namespace gc::server {
                 case SET_LOCAL_PLAYER_AS_INITIALIZED:
                     if (state_ == State::SPAWNING) {
                         state_ = State::IN_GAME;
-
                         spdlog::info("гравець заспавнився!");
                     }
                     break;
@@ -316,7 +291,7 @@ namespace gc::server {
                         if (packet.u8() != protocol::TextPacket::CHAT) {
                             break;
                         }
-                        packet.string();   // ім'я від клієнта: не довіряємо, ігноруємо
+                        packet.string();  // ім'я від клієнта: не довіряємо, ігноруємо
                         auto message = packet.string();
                         // прибираємо керуючі символи (UTF-8 не зачіпається)
                         std::erase_if(message, [](unsigned char c) { return c < 32 || c == 127; });
@@ -327,20 +302,18 @@ namespace gc::server {
                     break;
                 case PLAYER_ACTION:
                     if (state_ == State::IN_GAME) {
-                        packet.varuint(); // runtime id
+                        constexpr int CREATIVE_DESTROY = 13;
+                        packet.varuint();  // runtime id
                         const auto action = packet.varint();
                         const int x = static_cast<int>(packet.varint());
                         const int y = static_cast<int>(packet.varint());
                         const int z = static_cast<int>(packet.varint());
                         spdlog::info("дія {} над блоком {} {} {}", action, x, y, z);
-                        constexpr int CREATIVE_DESTROY = 13;
-
                         if (action == CREATIVE_DESTROY && isCreative() && breaks_.size() < 64) {
                             breaks_.push_back({.x = x, .y = y, .z = z});
                         }
                     }
                     break;
-
                 case INVENTORY_TRANSACTION:
                     if (state_ == State::IN_GAME) {
                         protocol::InventoryTransactionPacket transaction;
@@ -356,7 +329,6 @@ namespace gc::server {
                         }
                     }
                     break;
-
                 case INTERACT:
                     if (state_ == State::IN_GAME) {
                         handleInteract(packet);
@@ -384,59 +356,14 @@ namespace gc::server {
                     const auto severity = packet.varint();
                     const auto badId = packet.varint();
                     const auto context = packet.string();
-                    spdlog::error("клієнт скаржиться: пакет {}, тип {}, рівень {}: {}",
-                                  badId, type, severity, context);
+                    spdlog::error("клієнт скаржиться: пакет {}, тип {}, рівень {}: {}", badId, type, severity, context);
                     break;
                 }
                 default:
                     break;
             }
-        } catch (const std::out_of_range &e) {
+        } catch (const std::out_of_range& e) {
             spdlog::warn("битий пакет: {}", e.what());
-        }
-    }
-
-    void Session::sendPacket(const protocol::OutboundPacket &packet) {
-        ZoneScoped;
-        thread_local protocol::BinaryWriter writer;  // один на потік, щоб не виділяти пам'ять на кожен пакет
-        writer.clear();
-        packet.write(writer);
-
-        outgoing_.add(std::to_underlying(packet.id()), writer.data());
-    }
-
-
-
-    void Session::handleChunkRadiusRequest(protocol::BinaryReader& reader) {
-        protocol::RequestChunkRadiusPacket request;
-        request.read(reader);
-        spdlog::info("клієнт просить радіус {}", request.radius());
-
-        const auto radius = std::clamp(request.radius(), 1, protocol::MAX_VIEW_RADIUS);
-        sendPacket(protocol::ChunkRadiusUpdatedPacket{radius});
-
-        sentRadius_ = radius;  // самі чанки дошле Server
-    }
-
-    // лише при вході: далі чанки шле Server
-    void Session::sendChunks(std::int32_t radius) {
-        ZoneScoped;
-        const int x = static_cast<int>(std::floor(spawn_.x));
-        const int z = static_cast<int>(std::floor(spawn_.z));
-        sendPacket(protocol::NetworkChunkPublisherUpdatePacket{
-                x, static_cast<int>(std::floor(spawn_.y)), z,
-                static_cast<std::uint32_t>(radius * world::Chunk::SIZE)});
-
-        const int cx = x >> 4;  // ділення на 16 з округленням униз
-        const int cz = z >> 4;
-        if (cx == 0 && cz == 0) {
-            queued_.push_back({std::exchange(outgoing_, {}), &cache_->get(radius)});  // готові стиснуті байти
-            return;
-        }
-        for (int dx = -radius; dx <= radius; ++dx) {
-            for (int dz = -radius; dz <= radius; ++dz) {
-                sendChunk(cx + dx, cz + dz);
-            }
         }
     }
 
@@ -449,7 +376,7 @@ namespace gc::server {
         state_ = State::RESOURCE_PACKS;
     }
 
-    void Session::handleResourcePackResponse(protocol::BinaryReader &reader) {
+    void Session::handleResourcePackResponse(protocol::BinaryReader& reader) {
         using Status = protocol::ResourcePackClientResponsePacket::Status;
 
         protocol::ResourcePackClientResponsePacket response;
@@ -467,17 +394,78 @@ namespace gc::server {
         }
     }
 
-    void Session::tick(ChunkCache &cache) {
-        cache_ = &cache;
+    void Session::handleChunkRadiusRequest(protocol::BinaryReader& reader) {
+        protocol::RequestChunkRadiusPacket request;
+        request.read(reader);
+        spdlog::info("клієнт просить радіус {}", request.radius());
 
-        std::vector<RawPacket> packets;
-        {
-            std::lock_guard lock{mutex_};
-            packets.swap(incoming_);
+        const auto radius = std::clamp(request.radius(), 1, protocol::MAX_VIEW_RADIUS);
+        sendPacket(protocol::ChunkRadiusUpdatedPacket{radius});
+
+        sentRadius_ = radius;  // самі чанки дошле Server
+    }
+
+    void Session::handleInputActions(protocol::BinaryReader& reader) {
+        protocol::InputActions actions;
+        actions.read(reader);
+        for (const auto& action : actions.blocks) {
+            if (blockActions_.size() < 64) {
+                blockActions_.push_back(action);
+            }
         }
-
-        for (const auto &packet: packets) {
-            handlePacket(packet);
+        if (actions.request) {
+            handleStackRequests({&*actions.request, 1});
         }
     }
-} // namespace gc::server
+
+    void Session::handleStackRequests(std::span<const protocol::StackRequest> requests) {
+        bool rejected = false;
+        for (const auto& request : requests) {
+            const auto response = applyRequest(inventory_, request, isCreative());
+            rejected |= !response.ok;
+            sendPacket(protocol::ItemStackResponsePacket{response});
+        }
+        if (rejected) {
+            sendInventory();  // клієнт помилився: показуємо, як є насправді
+        }
+    }
+
+    void Session::handleInteract(protocol::BinaryReader& reader) {
+        constexpr int OPEN_INVENTORY = 6;
+        // другий такий пакет поспіль може зламати клієнт, тому пам'ятаємо, що вже відкрито
+        if (reader.u8() != OPEN_INVENTORY || inventoryOpen_) {
+            return;
+        }
+        inventoryOpen_ = true;
+        const auto p = position_.value_or(protocol::Vec3{});
+        sendPacket(protocol::OpenInventoryPacket{static_cast<int>(std::floor(p.x)), static_cast<int>(std::floor(p.y)),
+                                                 static_cast<int>(std::floor(p.z))});
+    }
+
+    void Session::handleContainerClose(protocol::BinaryReader& reader) {
+        constexpr std::uint8_t NONE = 0xff;  // відкрилося одночасно з чатом
+        const auto window = reader.u8();
+        const auto type = reader.u8();
+        inventoryOpen_ = false;
+        if (window != NONE) {
+            sendPacket(protocol::ContainerClosePacket{window, type});
+        }
+        if (inventory_.returnCursor()) {
+            sendInventory();
+        }
+    }
+
+    // поки одна команда; справжнє дерево команд буде окремо
+    void Session::handleCommand(std::string_view line) {
+        constexpr std::string_view GAMEMODE = "/gamemode ";
+        const auto mode = line.starts_with(GAMEMODE) ? game::parseGameMode(line.substr(GAMEMODE.size())) : std::nullopt;
+        if (!mode) {
+            sendPacket(protocol::SystemTextPacket{"§cЄ лише /gamemode survival або /gamemode creative"});
+            return;
+        }
+        mode_ = *mode;
+        sendGameMode();
+        sendInventory();
+        sendPacket(protocol::SystemTextPacket{isCreative() ? "Режим: творчість" : "Режим: виживання"});
+    }
+}  // namespace gc::server

@@ -7,7 +7,9 @@ namespace gc::protocol {
     class TakeItemActorPacket final : public OutboundPacket {
     public:
         TakeItemActorPacket(std::uint64_t item, std::uint64_t taker) : item_{item}, taker_{taker} {}
-        PacketId id() const override { return PacketId::TAKE_ITEM_ACTOR; }
+        PacketId id() const override {
+            return PacketId::TAKE_ITEM_ACTOR;
+        }
 
         void write(BinaryWriter& w) const override {
             w.varuint(item_);
@@ -23,7 +25,9 @@ namespace gc::protocol {
     class ItemCountPacket final : public OutboundPacket {
     public:
         ItemCountPacket(std::uint64_t item, int count) : item_{item}, count_{count} {}
-        PacketId id() const override { return PacketId::ACTOR_EVENT; }
+        PacketId id() const override {
+            return PacketId::ACTOR_EVENT;
+        }
 
         void write(BinaryWriter& w) const override {
             constexpr std::uint8_t UPDATE_STACK_SIZE = 69;

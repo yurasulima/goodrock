@@ -1,28 +1,30 @@
 #pragma once
 
+#include <array>
 #include <string>
 #include <string_view>
 
 #include "Packet.hpp"
-#include <array>
 namespace gc::protocol {
     class PlayerListAddPacket final : public OutboundPacket {
     public:
         PlayerListAddPacket(std::uint64_t id, const Uuid& uuid, std::string_view name)
             : entityId_{id}, uuid_{uuid}, name_{name} {}
-        PacketId id() const override { return PacketId::PLAYER_LIST; }
+        PacketId id() const override {
+            return PacketId::PLAYER_LIST;
+        }
 
         void write(BinaryWriter& w) const override {
-            w.varuint(1);      // один запис
-            w.varuint(1);      // варіант: додати
-            w.u8(0);           // стара дія: додати
+            w.varuint(1);  // один запис
+            w.varuint(1);  // варіант: додати
+            w.u8(0);       // стара дія: додати
             w.uuid(uuid_);
             w.varint(static_cast<std::int64_t>(entityId_));
             w.string(name_);
-            w.string("");      // xuid
-            w.string("");      // playfab id
-            w.string("");      // platform chat id
-            w.i32(-1);         // платформа: Unknown (0 не є значенням enum)
+            w.string("");  // xuid
+            w.string("");  // playfab id
+            w.string("");  // platform chat id
+            w.i32(-1);     // платформа: Unknown (0 не є значенням enum)
             writeSkin(w);
             w.boolean(false);  // teacher
             w.boolean(false);  // host
@@ -31,7 +33,6 @@ namespace gc::protocol {
         }
 
     private:
-
         // колір на локатор-барі, 0xAARRGGBB; у сусідніх гравців різний
         std::uint32_t color() const {
             static constexpr std::array COLORS{0xffff5555u, 0xff55ff55u, 0xff55aaffu, 0xffffff55u,
@@ -44,8 +45,8 @@ namespace gc::protocol {
             static const std::string pixels(64 * 64 * 4, '\xff');
             w.string("goodcore.default");  // skin id
             w.string(R"({"geometry":{"default":"geometry.humanoid.custom"}})");
-            w.le(std::uint32_t{64});       // ширина
-            w.le(std::uint32_t{64});       // висота
+            w.le(std::uint32_t{64});  // ширина
+            w.le(std::uint32_t{64});  // висота
             w.string(pixels);
             w.varuint(0);                  // анімації
             w.le(std::uint32_t{0});        // ширина плаща
@@ -77,7 +78,9 @@ namespace gc::protocol {
     class PlayerListRemovePacket final : public OutboundPacket {
     public:
         explicit PlayerListRemovePacket(const Uuid& uuid) : uuid_{uuid} {}
-        PacketId id() const override { return PacketId::PLAYER_LIST; }
+        PacketId id() const override {
+            return PacketId::PLAYER_LIST;
+        }
 
         void write(BinaryWriter& w) const override {
             w.varuint(1);  // один запис

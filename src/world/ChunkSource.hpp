@@ -18,4 +18,4 @@ namespace gc::world {
     private:
         std::shared_ptr<storage::KeyValueStore> store_;
     };
-}
+}  // namespace gc::world

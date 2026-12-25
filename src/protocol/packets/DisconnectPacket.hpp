@@ -11,12 +11,14 @@ namespace gc::protocol {
         static constexpr int OTHER_LOCATION = 43;  // зайшли з іншого місця
 
         DisconnectPacket(int reason, std::string_view message) : reason_{reason}, message_{message} {}
-        PacketId id() const override { return PacketId::DISCONNECT; }
+        PacketId id() const override {
+            return PacketId::DISCONNECT;
+        }
         void write(BinaryWriter& writer) const override {
             writer.varint(reason_);
             writer.boolean(false);  // не ховати екран з повідомленням
             writer.string(message_);
-            writer.string("");      // без відфільтрованої версії
+            writer.string("");  // без відфільтрованої версії
         }
 
     private:

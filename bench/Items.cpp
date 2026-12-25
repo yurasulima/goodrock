@@ -1,3 +1,5 @@
+#include "world/item/Items.hpp"
+
 #include <spdlog/spdlog.h>
 
 #include <algorithm>
@@ -14,7 +16,6 @@
 #include "protocol/BatchCodec.hpp"
 #include "protocol/Types.hpp"
 #include "server/Server.hpp"
-#include "world/item/Items.hpp"
 
 using namespace gc;
 using protocol::PacketId;
@@ -69,15 +70,15 @@ namespace {
             w.u8(12);
             w.varuint(1 + i % world::ITEMS.size());
             w.u8(1);
-            w.varuint(3);          // викинути
+            w.varuint(3);  // викинути
             w.u8(3);
             w.u8(static_cast<std::uint8_t>(stack));
-            w.u8(60);              // контейнер: щойно взяте
+            w.u8(60);  // контейнер: щойно взяте
             w.boolean(false);
             w.u8(50);
             w.i32(-1);
             w.boolean(false);
-            w.varuint(0);          // без рядків
+            w.varuint(0);  // без рядків
             w.i32(0);
         }
         return batch(PacketId::ITEM_STACK_REQUEST, w);
@@ -89,7 +90,8 @@ namespace {
         for (int i = 0; i < ticks; ++i) {
             const auto start = std::chrono::steady_clock::now();
             server.tick();
-            times.push_back(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
+            times.push_back(
+                    std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
         }
         if (ticks == 1) {
             spdlog::error("{}: {:.3f} мс, {} КБ", name, times[0], sentBytes.load() / 1024);

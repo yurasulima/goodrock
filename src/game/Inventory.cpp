@@ -1,7 +1,8 @@
 #include "Inventory.hpp"
 
-#include <utility>
 #include <algorithm>
+#include <utility>
+
 namespace gc::game {
     int Inventory::add(std::int16_t id, int count) {
         // спершу доповнюємо початі стаки
@@ -91,4 +92,4 @@ namespace gc::game {
         clear(CURSOR);  // місця немає, а в креативі предмета не шкода
         return true;
     }
-}
+}  // namespace gc::game

@@ -24,4 +24,4 @@ namespace gc::storage {
         // записує або все, або нічого
         virtual void put(const std::vector<Record>& records) = 0;
     };
-}
+}  // namespace gc::storage

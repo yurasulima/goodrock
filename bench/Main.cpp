@@ -8,7 +8,6 @@
 #include <vector>
 
 #include "protocol/BatchCodec.hpp"
-
 #include "protocol/Types.hpp"
 #include "server/Server.hpp"
 

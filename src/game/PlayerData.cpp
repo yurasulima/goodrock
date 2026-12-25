@@ -1,22 +1,22 @@
 #include "PlayerData.hpp"
- 
+
 #include <cmath>
 #include <stdexcept>
- 
+
 #include "core/BinaryStream.hpp"
 #include "world/item/Items.hpp"
- 
+
 namespace gc::game {
     namespace {
         constexpr std::uint8_t VERSION = 2;  // збільшити, якщо зміниться формат
- 
+
         bool isGood(const core::Vec3& p) {
             constexpr float LIMIT = 30'000'000.f;
             // нижче світу опиняється той, хто провалився: повернемо його на спавн
             return std::abs(p.x) <= LIMIT && std::abs(p.z) <= LIMIT && p.y >= -64.f && p.y <= 1000.f;
         }
     }  // namespace
- 
+
     PlayerData newPlayer() {
         PlayerData player;
         for (int slot = 0; slot < Inventory::HOTBAR; ++slot) {
@@ -24,15 +24,15 @@ namespace gc::game {
         }
         return player;
     }
- 
+
     std::string playerKey(const std::string& xuid) {
         return "player:" + xuid;
     }
- 
+
     std::vector<std::uint8_t> packPlayer(const PlayerData& player) {
         auto inventory = player.inventory;  // копія: справжній курсор не чіпаємо
         inventory.returnCursor();           // щоб предмет «у руці» мишки теж зберігся
- 
+
         core::BinaryWriter w;
         w.u8(VERSION);
         w.vec3(player.position);
@@ -46,7 +46,7 @@ namespace gc::game {
         w.u8(static_cast<std::uint8_t>(player.mode));  // з'явилося у версії 2
         return w.data();
     }
- 
+
     PlayerData unpackPlayer(std::span<const std::uint8_t> data) {
         core::BinaryReader r{data};
         const int version = r.u8();
@@ -72,4 +72,3 @@ namespace gc::game {
         return player;
     }
 }  // namespace gc::game
- 

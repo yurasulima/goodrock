@@ -1,7 +1,8 @@
+#include "game/Digging.hpp"
+
 #include <catch2/catch_test_macros.hpp>
 
 #include "core/BinaryStream.hpp"
-#include "game/Digging.hpp"
 #include "protocol/packets/InputActions.hpp"
 #include "world/item/Items.hpp"
 

@@ -17,12 +17,7 @@ namespace gc::server {
                 writer.varint(block);
             }
         }
-    }
-
-    const std::vector<std::uint8_t>& flatChunkPayload() {
-        static const auto payload = encodeChunk(world::makeFlatChunk());
-        return payload;
-    }
+    }  // namespace
 
     std::vector<std::uint8_t> encodeChunk(const world::Chunk& chunk) {
         core::BinaryWriter writer;
@@ -44,4 +39,9 @@ namespace gc::server {
         writer.u8(0);  // border blocks
         return writer.data();
     }
-}
+
+    const std::vector<std::uint8_t>& flatChunkPayload() {
+        static const auto payload = encodeChunk(world::makeFlatChunk());
+        return payload;
+    }
+}  // namespace gc::server

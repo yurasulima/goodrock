@@ -37,7 +37,7 @@ TEST_CASE("BlockStorage запам'ятовує зміни") {
 }
 
 TEST_CASE("unload лишає потрібні та змінені чанки") {
-    BlockStorage storage{2};  // 5x5 = 25 чанків
+    BlockStorage storage{2};                    // 5x5 = 25 чанків
     storage.setBlock(-32, 5, -32, airBlock());  // чанк (-2, -2)
 
     const auto removed = storage.unload([](int cx, int cz) { return cx == 1 && cz == -1; });

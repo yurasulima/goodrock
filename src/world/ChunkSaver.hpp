@@ -21,4 +21,4 @@ namespace gc::world {
         std::shared_ptr<storage::KeyValueStore> store_;
         std::optional<std::future<bool>> running_;  // true, якщо записалося
     };
-}
+}  // namespace gc::world

@@ -20,4 +20,4 @@ namespace gc::storage {
     private:
         std::unique_ptr<rocksdb::DB> db_;
     };
-}
+}  // namespace gc::storage

@@ -89,11 +89,11 @@ namespace {
             w.boolean(false);
             w.varuint(2);  // клік предметом
             w.varuint(0);
-            w.varint(0);   // по блоку
+            w.varint(0);  // по блоку
             w.u8(0);
             w.blockPos(px, py, pz);
-            w.u8(1);       // верхня грань
-            w.varint(0);   // слот
+            w.u8(1);      // верхня грань
+            w.varint(0);  // слот
             session->push(batch(PacketId::INVENTORY_TRANSACTION, w));
         }
     };
@@ -106,7 +106,8 @@ namespace {
             prepare(i);
             const auto start = std::chrono::steady_clock::now();
             server.tick();
-            times.push_back(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
+            times.push_back(
+                    std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
         }
         std::ranges::sort(times);
         spdlog::error("  {}: p50={:.2f} p99={:.2f} max={:.2f} мс, {} КБ за тік", name, times[times.size() / 2],
@@ -170,7 +171,8 @@ namespace {
 
         measure(server, "усі ставлять блоки   ", 100, [&](int tick) {
             stand(tick);
-            constexpr std::pair<int, int> AROUND[]{{-1, -1}, {0, -1}, {1, -1}, {-1, 0}, {1, 0}, {-1, 1}, {0, 1}, {1, 1}};
+            constexpr std::pair<int, int> AROUND[]{{-1, -1}, {0, -1}, {1, -1}, {-1, 0},
+                                                   {1, 0},   {-1, 1}, {0, 1},  {1, 1}};
             const int n = tick / 4;  // п'ять блоків за секунду
             for (int i = 0; i < count; ++i) {
                 if ((tick + i) % 4 == 0 && n < 24) {
@@ -205,7 +207,8 @@ namespace {
             stand(tick);
             std::vector<BlockAction> actions;
             for (int i = 0; i < 64; ++i) {
-                actions.push_back(players[0].target(BlockAction::START, BLOCKS + i % 2));  // щоразу «починає» інший блок
+                actions.push_back(
+                        players[0].target(BlockAction::START, BLOCKS + i % 2));  // щоразу «починає» інший блок
             }
             players[0].input(actions);
         });

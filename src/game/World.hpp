@@ -1,7 +1,8 @@
-// src/game/World.hpp
 #pragma once
+
 #include <cstdint>
 #include <entt/entity/registry.hpp>
+
 #include "CommandBuffer.hpp"
 #include "entity/SpatialGrid.hpp"
 #include "world/BlockStorage.hpp"
@@ -10,26 +11,41 @@ namespace gc::game {
     class World {
     public:
         explicit World(int radius, const world::ChunkSource& source = {});
-        world::BlockStorage& blocks() { return blocks_; }
-        const world::BlockStorage& blocks() const { return blocks_; }
+
+        world::BlockStorage& blocks() {
+            return blocks_;
+        }
+        const world::BlockStorage& blocks() const {
+            return blocks_;
+        }
+        const entt::registry& registry() const {
+            return registry_;
+        }
+        const entity::SpatialGrid& grid() const {
+            return grid_;
+        }
+        CommandBuffer& commands() {
+            return commands_;
+        }
+
         entt::entity addPlayer(entity::Position position);
-        void spawnMobs(int count);
-        void tick(float dt);  // wander, потім move
-        const entt::registry& registry() const { return registry_; }
-        CommandBuffer& commands() { return commands_; }
-        void removeItem(entt::entity e);
         void setPosition(entt::entity e, entity::Position position) {
             registry_.replace<entity::Position>(e, position);
         }
-        const entity::SpatialGrid& grid() const { return grid_; }
+        void spawnMobs(int count);
+        void removeItem(entt::entity e);
+
+        void tick(float dt);
+
     private:
-        void mergeItems();
-        int ticks_ = 0;
-        world::BlockStorage blocks_;
         void applyCommands();
-        CommandBuffer commands_;
-        std::uint64_t nextId_ = 2;  // 1 це гравець
+        void mergeItems();
+
+        world::BlockStorage blocks_;
         entt::registry registry_;
         entity::SpatialGrid grid_;
+        CommandBuffer commands_;
+        std::uint64_t nextId_ = 2;  // 1: кожен гравець для самого себе
+        int ticks_ = 0;
     };
-}
+}  // namespace gc::game

@@ -55,7 +55,6 @@ namespace gc::protocol {
 
         NETWORK_CHUNK_PUBLISHER_UPDATE = 121,
 
-
         NETWORK_SETTINGS = 143,
         PLAYER_AUTH_INPUT = 144,
         CREATIVE_CONTENT = 145,
@@ -75,4 +74,4 @@ namespace gc::protocol {
 
         VOXEL_SHAPES = 337,
     };
-} // namespace gc::protocol
+}  // namespace gc::protocol

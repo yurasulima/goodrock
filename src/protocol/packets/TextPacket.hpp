@@ -7,11 +7,13 @@
 namespace gc::protocol {
     class TextPacket final : public OutboundPacket {
     public:
-        static constexpr std::uint8_t CHAT = 1;           // тип повідомлення
-        static constexpr std::uint8_t WITH_AUTHOR = 1;    // категорія: автор + текст
+        static constexpr std::uint8_t CHAT = 1;         // тип повідомлення
+        static constexpr std::uint8_t WITH_AUTHOR = 1;  // категорія: автор + текст
 
         TextPacket(std::string_view author, std::string_view message) : author_{author}, message_{message} {}
-        PacketId id() const override { return PacketId::TEXT; }
+        PacketId id() const override {
+            return PacketId::TEXT;
+        }
         void write(BinaryWriter& writer) const override {
             writer.boolean(false);  // не перекладати
             writer.u8(WITH_AUTHOR);
@@ -32,7 +34,9 @@ namespace gc::protocol {
     class SystemTextPacket final : public OutboundPacket {
     public:
         explicit SystemTextPacket(std::string_view message) : message_{message} {}
-        PacketId id() const override { return PacketId::TEXT; }
+        PacketId id() const override {
+            return PacketId::TEXT;
+        }
         void write(BinaryWriter& writer) const override {
             writer.boolean(false);  // не перекладати
             writer.u8(0);           // категорія: лише текст
@@ -46,4 +50,4 @@ namespace gc::protocol {
     private:
         std::string_view message_;
     };
-}
+}  // namespace gc::protocol

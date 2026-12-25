@@ -1,12 +1,11 @@
 #include <catch2/catch_test_macros.hpp>
-
 #include <memory>
 
 #include "storage/MemoryStore.hpp"
 #include "world/ChunkCodec.hpp"
+#include "world/ChunkSaver.hpp"
 #include "world/ChunkSource.hpp"
 #include "world/block/Blocks.hpp"
-#include "world/ChunkSaver.hpp"
 using namespace gc;
 using namespace gc::world;
 

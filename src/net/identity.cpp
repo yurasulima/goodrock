@@ -73,8 +73,7 @@ namespace gc::net {
             if (!list.empty()) {
                 list += ',';
             }
-            list += std::format(R"({{"algorithm":"{}","digest":"{}"}})", line.substr(0, space),
-                                line.substr(space + 1));
+            list += std::format(R"({{"algorithm":"{}","digest":"{}"}})", line.substr(0, space), line.substr(space + 1));
         }
         check(!list.empty(), "no fingerprint in SDP");
         return std::format(R"({{"fingerprint":[{}]}})", list);

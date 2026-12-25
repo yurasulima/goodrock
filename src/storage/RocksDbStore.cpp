@@ -13,7 +13,7 @@ namespace gc::storage {
                 throw std::runtime_error("RocksDB: " + status.ToString());
             }
         }
-    }
+    }  // namespace
 
     RocksDbStore::RocksDbStore(const std::string& path) {
         rocksdb::Options options;
@@ -44,4 +44,4 @@ namespace gc::storage {
         options.sync = true;  // дочекатися диска: запис однаково йде у фоновому потоці
         check(db_->Write(options, &batch));
     }
-}
+}  // namespace gc::storage

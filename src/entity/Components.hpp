@@ -5,8 +5,12 @@
 namespace gc::entity {
 
     struct Player {};  // мітка: ця сутність гравець
-    struct Position { float x, y, z; };
-    struct Velocity { float x, y, z; };
+    struct Position {
+        float x, y, z;
+    };
+    struct Velocity {
+        float x, y, z;
+    };
     struct NetworkActor {
         std::uint64_t runtimeId;
     };
@@ -16,7 +20,6 @@ namespace gc::entity {
     };
     // предмет, що лежить на землі
     struct DroppedItem {
-
         std::int16_t id;
         std::uint8_t count;
         float age = 0.f;           // секунд від появи
@@ -24,4 +27,4 @@ namespace gc::entity {
         bool moved = true;         // чи зрушив за останній тік
         bool grown = false;        // чи злився з іншим за останній тік
     };
-}
+}  // namespace gc::entity

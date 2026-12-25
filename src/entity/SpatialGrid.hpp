@@ -47,4 +47,4 @@ namespace gc::entity {
 
         std::unordered_map<std::uint64_t, std::vector<entt::entity>> cells_;
     };
-}
+}  // namespace gc::entity
