@@ -41,6 +41,8 @@ namespace gc::server {
     namespace {
         constexpr std::array GAME_RULES{
             protocol::GameRule{"playerWaypoints", 1u},  // 1: видно всіх, 0: вимкнено
+
+            protocol::GameRule{"showCoordinates", true},  // координати вгорі зліва
         };
         std::vector<protocol::ItemEntry> itemEntries() {
             std::vector<protocol::ItemEntry> entries;
