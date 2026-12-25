@@ -23,22 +23,31 @@ namespace gc::server {
     namespace {
         constexpr std::size_t MIN_PARALLEL = 4; // менше не варте передачі в інший потік
 
+        int chunkOf(float coordinate) {
+            return static_cast<int>(std::floor(coordinate / 16.f));
+        }
+
         // клієнту не довіряємо: лише блоки поруч із гравцем
         bool inReach(const Session &session, int x, int y, int z) {
             const auto &p = session.position();
             return p && std::abs(x - p->x) <= 8 && std::abs(y - p->y) <= 8 && std::abs(z - p->z) <= 8;
         }
     }
-    Server::Server(std::shared_ptr<storage::KeyValueStore> store) : source_{store}, saver_{std::move(store)} {}
+    Server::Server(std::shared_ptr<storage::KeyValueStore> store) : source_{store}, saver_{store}, playerStore_{store} {}
     void Server::addSession(std::shared_ptr<Session> session) {
         std::lock_guard lock{mutex_};  // tick() бере той самий замок, тож гра зараз стоїть
         const auto &xuid = session->identity().xuid;
         for (const auto &old: sessions_) {
-            if (!xuid.empty() && !old->isClosed() && old->identity().xuid == xuid) {
+            if (xuid.empty() || old->identity().xuid != xuid) {
+                continue;
+            }
+            savePlayer(*old);  // щоб нова сесія почала з того, на чому зупинилася стара
+            if (!old->isClosed()) {
                 spdlog::info("{} заходить удруге, стару сесію відключаємо", old->identity().name);
                 old->kick(protocol::DisconnectPacket::OTHER_LOCATION, "З цього акаунта зайшли ще раз");
             }
         }
+        session->setPlayer(playerStore_.load(xuid));
         sessions_.push_back(std::move(session));
     }
 
@@ -67,8 +76,8 @@ namespace gc::server {
         if (radius == 0 || std::abs(p.x) > LIMIT || std::abs(p.z) > LIMIT) {
             return;
         }
-        const int cx = static_cast<int>(std::floor(p.x / 16.f));
-        const int cz = static_cast<int>(std::floor(p.z / 16.f));
+        const int cx = chunkOf(p.x);
+        const int cz = chunkOf(p.z);
         if (cx == link.chunkX && cz == link.chunkZ && radius == link.radius) {
             return;
         }
@@ -178,10 +187,40 @@ namespace gc::server {
         }
     }
 
+    // true, коли всі чанки навколо точки появи вже в пам'яті
+    bool Server::loadSpawn(const Session &session) {
+        const int cx = chunkOf(session.spawn().x);
+        const int cz = chunkOf(session.spawn().z);
+        bool ready = true;
+        for (int x = cx - protocol::CHUNK_RADIUS; x <= cx + protocol::CHUNK_RADIUS; ++x) {
+            for (int z = cz - protocol::CHUNK_RADIUS; z <= cz + protocol::CHUNK_RADIUS; ++z) {
+                if (!world_.blocks().chunk(x, z)) {
+                    loader_.request(background_, world_.blocks(), x, z);
+                    ready = false;  // спитаємо наступного тіку
+                }
+            }
+        }
+        return ready;
+    }
+
+    void Server::savePlayer(const Session &session) {
+        if (!session.identity().xuid.empty()) {
+            playerStore_.save(session.identity().xuid, session.player());
+        }
+    }
+
     void Server::unloadChunks() {
         const auto needed = [this](int x, int z) {
             if (std::abs(x) <= protocol::CHUNK_RADIUS && std::abs(z) <= protocol::CHUNK_RADIUS) {
                 return true;  // спавн завжди завантажений
+            }
+            const bool spawning = std::ranges::any_of(sessions_, [&](const auto &session) {
+                return !players_.contains(session.get())
+                       && std::abs(x - chunkOf(session->spawn().x)) <= protocol::CHUNK_RADIUS
+                       && std::abs(z - chunkOf(session->spawn().z)) <= protocol::CHUNK_RADIUS;
+            });
+            if (spawning) {
+                return true;  // хтось саме заходить сюди
             }
             return std::ranges::any_of(players_ | std::views::values, [&](const PlayerLink &link) {
                 const int keep = link.radius + 2;  // запас на межі
@@ -208,6 +247,7 @@ namespace gc::server {
             if (!session->isClosed()) {
                 return false;
             }
+            savePlayer(*session);
             if (const auto it = players_.find(session.get()); it != players_.end()) {
                 const auto id = world_.registry().get<entity::NetworkActor>(it->second.entity).runtimeId;
                 world_.commands().push(game::Despawn{it->second.entity});
@@ -232,8 +272,14 @@ namespace gc::server {
 
         for (const auto &session: sessions_) {
             session->tick(chunkCache_);
+            if (session->waitsForChunks() && loadSpawn(*session)) {
+                session->sendSpawn();
+            }
             if (session->isInGame() && !players_.contains(session.get())) {
-                auto &link = players_.emplace(session.get(), PlayerLink{world_.addPlayer()}).first->second;
+                const auto &spawn = session->spawn();
+                auto &link = players_.emplace(session.get(), PlayerLink{world_.addPlayer({spawn.x, spawn.y, spawn.z})}).first->second;
+                link.chunkX = chunkOf(spawn.x);
+                link.chunkZ = chunkOf(spawn.z);
                 link.radius = std::min(session->radius(), protocol::CHUNK_RADIUS);
 
                 // новенький і решта додають одне одного в список гравців
@@ -263,8 +309,12 @@ namespace gc::server {
         sendBlockChanges();
         if (tickCount_ % 100 == 0) {
             saver_.update(background_, world_.blocks());
+            for (const auto &session: players_ | std::views::keys) {
+                savePlayer(*session);
+            }
             unloadChunks();  // 100 тіків = 5 секунд
         }
+        playerStore_.update(background_);
         const auto t1 = Clock::now();
 
         world_.tick(0.05f);

@@ -87,6 +87,27 @@ namespace gc::server {
         std::ranges::move(parsed, std::back_inserter(incoming_));
     }
 
+    void Session::sendSpawn() {
+        spawned_ = true;
+        sendChunks(std::min(sentRadius_, protocol::CHUNK_RADIUS));
+        sendPacket(protocol::SetPlayerFlagsPacket{});
+        sendPacket(protocol::UpdateMovementPacket{});
+        sendPacket(protocol::PlayStatusPacket{protocol::PlayStatusPacket::Status::PLAYER_SPAWN});
+        sendPacket(protocol::CreativeContentPacket{creativeItems()});
+        sendInventory();
+    }
+
+    void Session::setPlayer(const game::PlayerData& player) {
+        spawn_ = player.position;
+        look_ = {.pitch = player.pitch, .yaw = player.yaw, .headYaw = player.yaw};
+        inventory_ = player.inventory;
+    }
+
+
+    game::PlayerData Session::player() const {
+        return {.position = position_.value_or(spawn_), .pitch = look_.pitch, .yaw = look_.yaw, .inventory = inventory_};
+    }
+
     void Session::setSender(Sender sender) {
         std::lock_guard lock{mutex_};
         sender_ = std::move(sender);
@@ -234,7 +255,7 @@ namespace gc::server {
                         const float yaw = packet.f32();
                         auto p = packet.vec3();
                         if (std::isfinite(p.x) && std::isfinite(p.y) && std::isfinite(p.z)) {
-                            p.y -= 1.62f;
+                            p.y -= protocol::EYE_HEIGHT;
                             position_ = p;
                         }
                         packet.f32();  // move vector x
@@ -340,27 +361,29 @@ namespace gc::server {
         const auto radius = std::clamp(request.radius(), 1, protocol::MAX_VIEW_RADIUS);
         sendPacket(protocol::ChunkRadiusUpdatedPacket{radius});
 
-        if (sentRadius_ == 0) {
-            sendChunks(std::min(radius, protocol::CHUNK_RADIUS));
-            sendPacket(protocol::SetPlayerFlagsPacket{});
-            sendPacket(protocol::UpdateMovementPacket{});
-            sendPacket(protocol::PlayStatusPacket{protocol::PlayStatusPacket::Status::PLAYER_SPAWN});
-            sendPacket(protocol::CreativeContentPacket{creativeItems()});
-            for (int slot = 0; slot < game::Inventory::HOTBAR; ++slot) {
-                inventory_.put(slot, world::ITEMS[slot].id, 1);
-            }
-            sendInventory();
-        }
-        sentRadius_ = radius;  // решту чанків дошле Server
+        sentRadius_ = radius;  // самі чанки дошле Server
     }
 
-    // тільки перший вхід: готові стиснуті байти
+    // лише при вході: далі чанки шле Server
     void Session::sendChunks(std::int32_t radius) {
         ZoneScoped;
+        const int x = static_cast<int>(std::floor(spawn_.x));
+        const int z = static_cast<int>(std::floor(spawn_.z));
         sendPacket(protocol::NetworkChunkPublisherUpdatePacket{
-                protocol::SPAWN_X, protocol::PLAYER_SPAWN_Y, protocol::SPAWN_Z,
+                x, static_cast<int>(std::floor(spawn_.y)), z,
                 static_cast<std::uint32_t>(radius * world::Chunk::SIZE)});
-        queued_.push_back({std::exchange(outgoing_, {}), &cache_->get(radius)});
+
+        const int cx = x >> 4;  // ділення на 16 з округленням униз
+        const int cz = z >> 4;
+        if (cx == 0 && cz == 0) {
+            queued_.push_back({std::exchange(outgoing_, {}), &cache_->get(radius)});  // готові стиснуті байти
+            return;
+        }
+        for (int dx = -radius; dx <= radius; ++dx) {
+            for (int dz = -radius; dz <= radius; ++dz) {
+                sendChunk(cx + dx, cz + dz);
+            }
+        }
     }
 
     void Session::handleLogin() {
@@ -384,7 +407,7 @@ namespace gc::server {
         } else if (response.status() == Status::COMPLETED) {
             sendPacket(protocol::JigsawStructureDataPacket{});
             sendPacket(protocol::VoxelShapesPacket{});
-            sendPacket(protocol::StartGamePacket{});
+            sendPacket(protocol::StartGamePacket{spawn_, look_.pitch, look_.yaw});
             sendPacket(protocol::ItemRegistryPacket{itemEntries()});
             state_ = State::SPAWNING;
         }

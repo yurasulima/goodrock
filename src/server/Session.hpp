@@ -17,7 +17,7 @@
 #include <string>
 #include "Identity.hpp"
 #include "game/Inventory.hpp"
-
+#include "game/PlayerData.hpp"
 
 namespace gc::server {
     struct RawPacket {
@@ -46,6 +46,13 @@ namespace gc::server {
         void push(std::vector<std::byte> batch); // мережевий потік
         void tick(ChunkCache &cache); // ігровий потік
         using Sender = std::function<void(const std::vector<std::byte> &)>;
+
+        void setPlayer(const game::PlayerData& player);
+        game::PlayerData player() const;  // що зберегти
+        const protocol::Vec3& spawn() const { return spawn_; }
+        // клієнт уже попросив чанки, а ми їх ще не надіслали
+        bool waitsForChunks() const { return state_ == State::SPAWNING && sentRadius_ > 0 && !spawned_; }
+        void sendSpawn();  // чанки навколо spawn() мають бути завантажені
 
         void setSender(Sender sender);
         void kick(int reason, std::string_view message);
@@ -85,7 +92,8 @@ namespace gc::server {
 
         game::Inventory inventory_;  // тільки ігровий потік
         bool inventoryOpen_ = false;
-
+        protocol::Vec3 spawn_;  // де гравець з'явиться
+        bool spawned_ = false;
         void send(const std::vector<std::byte> &data);
         Look look_;
         void handlePacket(const RawPacket &packet); // замість handleBatch

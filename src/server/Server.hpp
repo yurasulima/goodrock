@@ -15,6 +15,7 @@
 #include "storage/MemoryStore.hpp"
 #include "world/ChunkLoader.hpp"
 #include "world/ChunkSaver.hpp"
+#include "PlayerStore.hpp"
 namespace gc::server {
 
     struct PlayerLink {
@@ -50,6 +51,8 @@ namespace gc::server {
         void placeBlocks(Session& session);
         void sendBlockChanges();
         void unloadChunks();
+        bool loadSpawn(const Session& session);
+        void savePlayer(const Session& session);
         std::uint64_t tickCount_ = 0;
         bool blocksChanged_ = false;
         std::mutex mutex_;
@@ -59,6 +62,7 @@ namespace gc::server {
         world::ChunkSource source_;
         world::ChunkLoader loader_{source_};
         world::ChunkSaver saver_;
+        PlayerStore playerStore_;
         tf::Executor executor_; 
         tf::Executor background_{2};
         game::World world_{protocol::CHUNK_RADIUS, source_};

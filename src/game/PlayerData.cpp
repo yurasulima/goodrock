@@ -1,0 +1,70 @@
+#include "PlayerData.hpp"
+ 
+#include <cmath>
+#include <stdexcept>
+ 
+#include "core/BinaryStream.hpp"
+#include "world/item/Items.hpp"
+ 
+namespace gc::game {
+    namespace {
+        constexpr std::uint8_t VERSION = 1;  // збільшити, якщо зміниться формат
+ 
+        bool isGood(const core::Vec3& p) {
+            constexpr float LIMIT = 30'000'000.f;
+            // нижче світу опиняється той, хто провалився: повернемо його на спавн
+            return std::abs(p.x) <= LIMIT && std::abs(p.z) <= LIMIT && p.y >= -64.f && p.y <= 1000.f;
+        }
+    }  // namespace
+ 
+    PlayerData newPlayer() {
+        PlayerData player;
+        for (int slot = 0; slot < Inventory::HOTBAR; ++slot) {
+            player.inventory.put(slot, world::ITEMS[slot].id, 1);
+        }
+        return player;
+    }
+ 
+    std::string playerKey(const std::string& xuid) {
+        return "player:" + xuid;
+    }
+ 
+    std::vector<std::uint8_t> packPlayer(const PlayerData& player) {
+        auto inventory = player.inventory;  // копія: справжній курсор не чіпаємо
+        inventory.returnCursor();           // щоб предмет «у руці» мишки теж зберігся
+ 
+        core::BinaryWriter w;
+        w.u8(VERSION);
+        w.vec3(player.position);
+        w.f32(player.pitch);
+        w.f32(player.yaw);
+        for (int slot = 0; slot < Inventory::SLOTS; ++slot) {
+            const auto& stack = inventory.at(slot);
+            w.varint(stack.id);
+            w.u8(stack.count);
+        }
+        return w.data();
+    }
+ 
+    PlayerData unpackPlayer(std::span<const std::uint8_t> data) {
+        core::BinaryReader r{data};
+        if (r.u8() != VERSION) {
+            throw std::runtime_error("невідома версія даних гравця");
+        }
+        PlayerData player;
+        if (const auto position = r.vec3(); isGood(position)) {
+            player.position = position;
+        }
+        player.pitch = r.f32();
+        player.yaw = r.f32();
+        for (int slot = 0; slot < Inventory::SLOTS; ++slot) {
+            const auto id = static_cast<std::int16_t>(r.varint());
+            const int count = r.u8();
+            if (count > 0 && world::findItem(id)) {  // предмет могли прибрати з гри
+                player.inventory.put(slot, id, count);
+            }
+        }
+        return player;
+    }
+}  // namespace gc::game
+ 
