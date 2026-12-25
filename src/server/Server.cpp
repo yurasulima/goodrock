@@ -446,7 +446,7 @@ namespace gc::server {
             world_.commands().push(
                     game::SpawnItem{.position = {.x = feet.x, .y = feet.y + 0.5f, .z = feet.z},
                                     .velocity = {.x = std::cos(angle) * 2.f, .y = 4.f, .z = std::sin(angle) * 2.f},
-                                    .item = {.id = stack.id, .count = stack.count, .pickupAfter = 0.5f}});
+                                    .item = {.id = stack.id, .count = stack.count, .pickupAfter = 0.5f, .damage = stack.damage}});
         }
     }
 
@@ -691,6 +691,8 @@ namespace gc::server {
             return;
         }
         dropLoot(x, y, z, hash, world::items().toolOf(session.held().id));
+
+        session.wearHeld();
     }
 
     void Server::sendBlockChanges() {
@@ -734,7 +736,7 @@ namespace gc::server {
                     .velocity = {.x = -std::sin(yaw) * std::cos(pitch) * SPEED,
                                  .y = -std::sin(pitch) * SPEED,
                                  .z = std::cos(yaw) * std::cos(pitch) * SPEED},
-                    .item = {.id = stack.id, .count = stack.count, .pickupAfter = 2.f},  // щоб не повернулося одразу
+                    .item = {.id = stack.id, .count = stack.count, .pickupAfter = 2.f, .damage = stack.damage},  // щоб не повернулося одразу
             });
         }
     }
@@ -756,7 +758,7 @@ namespace gc::server {
                 return;  // не дотягнутися
             }
             const auto item = *found;  // копія: removeItem обнулить кількість
-            const int left = session.collect(item.id, item.count);
+            const int left = session.collect(item.id, item.count, item.damage);
             if (left == item.count) {
                 return;  // інвентар повний
             }
@@ -766,7 +768,7 @@ namespace gc::server {
                 world_.commands().push(
                         game::SpawnItem{.position = p,
                                         .velocity = {},
-                                        .item = {.id = item.id, .count = static_cast<std::uint8_t>(left)}});
+                                        .item = {.id = item.id, .count = static_cast<std::uint8_t>(left), .damage = item.damage}});
             }
             const auto itemId = registry.get<entity::NetworkActor>(e).runtimeId;
             for (auto& [other, otherLink] : players_) {

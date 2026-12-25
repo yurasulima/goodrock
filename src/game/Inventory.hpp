@@ -10,7 +10,7 @@ namespace gc::game {
         std::int16_t id = 0;  // номер предмета, 0: порожньо
         std::uint8_t count = 0;
         std::int32_t stackId = 0;  // унікальний номер стака, за ним клієнт звіряється
-
+        std::uint16_t damage = 0;  // скільки разів ним уже скористалися
         bool empty() const {
             return count == 0;
         }
@@ -30,8 +30,9 @@ namespace gc::game {
             return stacks_.at(slot);
         }
 
-        int add(std::int16_t id, int count);  // повертає, скільки не влізло
-        void put(int slot, std::int16_t id, int count);
+        int add(std::int16_t id, int count, std::uint16_t damage = 0);
+        void put(int slot, std::int16_t id, int count, std::uint16_t damage = 0);
+        void wear(int slot);  // зношує на одиницю, останній раз ламає
         void clear(int slot) {
             stacks_.at(slot) = {};
         }

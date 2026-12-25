@@ -3,11 +3,14 @@
 #include <cstdint>
 
 namespace gc::world {
-    enum class ToolKind : std::uint8_t { NONE, PICKAXE, SHOVEL };
+    enum class ToolKind : std::uint8_t { NONE, PICKAXE, AXE, SHOVEL };
 
     // порядок важливий: кращий рівень більший
     enum class ToolTier : std::uint8_t { HAND, WOOD, STONE, IRON, DIAMOND };
-
+    // компонент предмета: скільки разів ним можна скористатися
+    struct Durability {
+        int max;
+    };
     // компонент предмета: ним копають
     struct Tool {
         ToolKind kind;

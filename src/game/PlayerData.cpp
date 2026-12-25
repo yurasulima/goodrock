@@ -10,7 +10,7 @@
 
 namespace gc::game {
     namespace {
-        constexpr std::uint8_t VERSION = 3;  // збільшити, якщо зміниться формат
+        constexpr std::uint8_t VERSION = 4;  // збільшити, якщо зміниться формат
 
         // що лежить у швидких слотах новачка
         constexpr std::array<std::int16_t, Inventory::HOTBAR> STARTER{
@@ -53,6 +53,7 @@ namespace gc::game {
             const auto& stack = inventory.at(slot);
             w.varint(stack.id);
             w.u8(stack.count);
+            w.varuint(stack.damage);  // з'явилося у версії 4
         }
         w.u8(static_cast<std::uint8_t>(player.mode));    // з'явилося у версії 2
         w.u8(static_cast<std::uint8_t>(player.health));  // у версії 3
@@ -74,8 +75,9 @@ namespace gc::game {
         for (int slot = 0; slot < Inventory::SLOTS; ++slot) {
             const auto id = static_cast<std::int16_t>(r.varint());
             const int count = r.u8();
+            const auto damage = static_cast<std::uint16_t>(version >= 4 ? r.varuint() : 0);
             if (count > 0 && world::items().find(id)) {  // предмет могли прибрати з гри
-                player.inventory.put(slot, id, std::min(count, world::items().maxStack(id)));
+                player.inventory.put(slot, id, std::min(count, world::items().maxStack(id)), damage);
             }
         }
         if (version >= 2) {

@@ -6,7 +6,7 @@
 #include "world/item/Items.hpp"
 
 namespace gc::game {
-    int Inventory::add(std::int16_t id, int count) {
+    int Inventory::add(std::int16_t id, int count, std::uint16_t damage) {
         const int max = world::items().maxStack(id);
         // спершу доповнюємо початі стаки
         for (int slot = 0; slot < SLOTS && count > 0; ++slot) {
@@ -21,15 +21,26 @@ namespace gc::game {
         for (int slot = 0; slot < SLOTS && count > 0; ++slot) {
             if (at(slot).empty()) {
                 const int part = std::min(count, max);
-                put(slot, id, part);
+                put(slot, id, part, damage);
                 count -= part;
             }
         }
         return count;
     }
-
-    void Inventory::put(int slot, std::int16_t id, int count) {
-        stacks_.at(slot) = {.id = id, .count = static_cast<std::uint8_t>(count), .stackId = nextStackId_++};
+    void Inventory::wear(int slot) {
+        auto& stack = stacks_.at(slot);
+        const int max = world::items().durabilityOf(stack.id);
+        if (max == 0) {
+            return;  // не інструмент
+        }
+        stack.damage += 1;
+        if (stack.damage >= max) {
+            stack = {};  // зламався
+        }
+    }
+    void Inventory::put(int slot, std::int16_t id, int count, std::uint16_t damage) {
+        stacks_.at(slot) = {
+            .id = id, .count = static_cast<std::uint8_t>(count), .stackId = nextStackId_++, .damage = damage};
     }
 
     bool Inventory::move(int from, int to, int count) {
@@ -103,7 +114,7 @@ namespace gc::game {
         if (stack.empty()) {
             return false;
         }
-        const int left = add(stack.id, stack.count);
+        const int left = add(stack.id, stack.count, stack.damage);
         remove(slot, stack.count - left);
         drop(slot, left);  // що не влізло, падає на землю
         return true;

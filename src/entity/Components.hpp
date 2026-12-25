@@ -26,5 +26,6 @@ namespace gc::entity {
         float pickupAfter = 0.5f;  // з якого віку можна підібрати
         bool moved = true;         // чи зрушив за останній тік
         bool grown = false;        // чи злився з іншим за останній тік
+        std::uint16_t damage = 0;
     };
 }  // namespace gc::entity

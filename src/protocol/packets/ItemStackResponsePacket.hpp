@@ -10,6 +10,7 @@ namespace gc::protocol {
     struct ChangedSlot {
         std::uint8_t count = 0;
         std::int32_t stackId = 0;  // 0: порожньо
+        std::uint16_t damage = 0;
     };
 
     struct StackResponse {
@@ -51,7 +52,7 @@ namespace gc::protocol {
                     }
                     w.string("");      // власна назва
                     w.boolean(false);  // відфільтрована назва
-                    w.varint(0);       // зношеність
+                    w.varint(now.damage);
                 }
             }
         }

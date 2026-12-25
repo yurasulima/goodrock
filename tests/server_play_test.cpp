@@ -567,3 +567,39 @@ TEST_CASE("кайло в руці: камінь копається швидко,
     }
     CHECK(cobblestone == 1);  // стартовий кругляк замінило кайло
 }
+
+TEST_CASE("кайло зношується, не лікується від викидання й нарешті ламається") {
+    constexpr auto PICKAXE = world::itemId("minecraft:iron_pickaxe");
+    auto data = Fixture::playerIn(game::GameMode::SURVIVAL);
+    data.inventory.put(0, PICKAXE, 1, 247);
+    Fixture f{data};
+    const auto held = [&] { return f.player.session->inventory().at(0); };
+    const auto dig = [&](int x) {
+        const auto action = [x](int kind) { return BlockAction{.action = kind, .x = x, .y = 15, .z = 8, .face = 1}; };
+        f.player.move(GROUND, {action(BlockAction::START)});
+        f.tick(GRASS_TICKS);
+        f.player.move(GROUND, {action(BlockAction::DESTROY)});
+        return f.tick();
+    };
+
+    CHECK(has(dig(10), PacketId::INVENTORY_CONTENT));
+    CHECK(held().damage == 248);
+
+    f.player.drop(0, PICKAXE, 1);
+    f.tick();
+    CHECK(held().empty());
+    // політав і впав попереду, йдемо по нього
+    for (int step = 0; step < 60 && held().empty(); ++step) {
+        f.player.move({8.5f, 16.f, 8.5f + 0.1f * static_cast<float>(step)});
+        f.tick(2);
+    }
+    REQUIRE(held().id == PICKAXE);
+    CHECK(held().damage == 248);
+
+    f.player.move(GROUND);
+    f.tick(20);
+    dig(11);
+    CHECK(held().damage == 249);
+    dig(9);
+    CHECK(held().empty());
+}

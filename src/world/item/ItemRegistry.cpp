@@ -40,6 +40,12 @@ namespace gc::world {
         return item ? get<Tool>(*item) : nullptr;
     }
 
+    int ItemRegistry::durabilityOf(std::int16_t id) const {
+        const auto* item = find(id);
+        const auto* durability = item ? get<Durability>(*item) : nullptr;
+        return durability ? durability->max : 0;  // 0: не зношується
+    }
+
     const Item& ItemRegistry::require(std::string_view name) const {
         const auto* item = find(name);
         if (!item) {

@@ -3,9 +3,11 @@
 #include <stdexcept>
 #include <thread>
 
+#include "core/BinaryStream.hpp"
 #include "game/PlayerData.hpp"
 #include "server/PlayerStore.hpp"
 #include "storage/MemoryStore.hpp"
+#include "world/item/Items.hpp"
 
 using namespace gc;
 
@@ -25,6 +27,26 @@ namespace {
         storage::MemoryStore memory;
         bool broken = true;
     };
+
+    // запис гравця у форматі старої версії: тоді зношеності ще не було
+    std::vector<std::uint8_t> oldRecord(const game::PlayerData& player, int version) {
+        core::BinaryWriter w;
+        w.u8(static_cast<std::uint8_t>(version));
+        w.vec3(player.position);
+        w.f32(player.pitch);
+        w.f32(player.yaw);
+        for (int slot = 0; slot < game::Inventory::SLOTS; ++slot) {
+            w.varint(player.inventory.at(slot).id);
+            w.u8(player.inventory.at(slot).count);
+        }
+        if (version >= 2) {
+            w.u8(static_cast<std::uint8_t>(player.mode));
+        }
+        if (version >= 3) {
+            w.u8(static_cast<std::uint8_t>(player.health));
+        }
+        return w.data();
+    }
 }  // namespace
 
 TEST_CASE("дані гравця переживають запис і читання") {
@@ -51,10 +73,9 @@ TEST_CASE("режим гри зберігається, а старі запис�
     auto data = game::packPlayer(player);
     CHECK(game::unpackPlayer(data).mode == game::GameMode::SURVIVAL);
 
-    data[0] = 1;  // запис першої версії: режиму й здоров'я в кінці немає
-    data.resize(data.size() - 2);
-    CHECK(game::unpackPlayer(data).mode == game::GameMode::CREATIVE);
-    CHECK(game::unpackPlayer(data).inventory.at(0).id == 1);
+    const auto old = game::unpackPlayer(oldRecord(player, 1));  // режиму там ще немає
+    CHECK(old.mode == game::GameMode::CREATIVE);
+    CHECK(old.inventory.at(0).id == 1);
 
     data[0] = 99;
     CHECK_THROWS(game::unpackPlayer(data));
@@ -63,12 +84,19 @@ TEST_CASE("режим гри зберігається, а старі запис�
 TEST_CASE("здоров'я зберігається, а в старому записі воно повне") {
     auto player = game::newPlayer();
     player.health = 7;
-    auto data = game::packPlayer(player);
-    CHECK(game::unpackPlayer(data).health == 7);
+    CHECK(game::unpackPlayer(game::packPlayer(player)).health == 7);
+    CHECK(game::unpackPlayer(oldRecord(player, 3)).health == 7);
+    CHECK(game::unpackPlayer(oldRecord(player, 2)).health == game::MAX_HEALTH);
+}
 
-    data[0] = 2;  // запис другої версії: здоров'я в кінці немає
-    data.pop_back();
-    CHECK(game::unpackPlayer(data).health == game::MAX_HEALTH);
+TEST_CASE("зношеність зберігається, а в старому записі інструмент цілий") {
+    auto player = game::newPlayer();
+    player.inventory.put(5, world::itemId("minecraft:iron_pickaxe"), 1, 200);
+    CHECK(game::unpackPlayer(game::packPlayer(player)).inventory.at(5).damage == 200);
+
+    const auto old = game::unpackPlayer(oldRecord(player, 3));
+    CHECK(old.inventory.at(5).id == world::itemId("minecraft:iron_pickaxe"));
+    CHECK(old.inventory.at(5).damage == 0);
 }
 
 TEST_CASE("хто провалився під світ, з'явиться на спавні") {

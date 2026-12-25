@@ -12,7 +12,9 @@ namespace gc::world {
         }
 
         registry.set("minecraft:iron_sword", MaxStack{1});
-        registry.set("minecraft:iron_pickaxe", MaxStack{1}, Tool{ToolKind::PICKAXE, ToolTier::IRON, 6.f});
+        registry.set("minecraft:iron_pickaxe", MaxStack{1}, Tool{ToolKind::PICKAXE, ToolTier::IRON, 6.f},
+                     Durability{250});
+        registry.set("minecraft:iron_axe", MaxStack{1}, Tool{ToolKind::AXE, ToolTier::IRON, 6.f}, Durability{250});
         registry.set("minecraft:bow", MaxStack{1});
         registry.set("minecraft:elytra", MaxStack{1});
         return registry;

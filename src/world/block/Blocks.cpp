@@ -106,14 +106,14 @@ namespace gc::world {
 
         // дерево
         for (const auto name : LOGS) {
-            registry.add(name, {PILLAR_AXIS}, Mineable{2.f}, Pillar{});
+            registry.add(name, {PILLAR_AXIS}, Mineable{2.f, ToolKind::AXE}, Pillar{});  // цикл по LOGS
         }
-        registry.add("minecraft:oak_planks", Mineable{2.f});
-        registry.add("minecraft:birch_planks", Mineable{2.f});
-        registry.add("minecraft:spruce_planks", Mineable{2.f});
-        registry.add("minecraft:bookshelf", Mineable{1.5f}, Loot{"minecraft:book"});
-        registry.add("minecraft:crafting_table", Mineable{2.5f});
 
+        registry.add("minecraft:oak_planks", Mineable{2.f, ToolKind::AXE});
+        registry.add("minecraft:birch_planks", Mineable{2.f, ToolKind::AXE});
+        registry.add("minecraft:spruce_planks", Mineable{2.f, ToolKind::AXE});
+        registry.add("minecraft:bookshelf", Mineable{1.5f, ToolKind::AXE}, Loot{"minecraft:book"});
+        registry.add("minecraft:crafting_table", Mineable{2.5f, ToolKind::AXE});
         // двері
         for (const auto name : DOORS) {
             registry.add(name, {DOOR_HINGE_BIT, CARDINAL_DIRECTION, OPEN_BIT, UPPER_BLOCK_BIT}, Mineable{3.f}, Opens{},
@@ -125,7 +125,7 @@ namespace gc::world {
 
         // люки
         for (const auto name : WOODEN_TRAPDOORS) {
-            registry.add(name, {DIRECTION, OPEN_BIT, UPSIDE_DOWN_BIT}, Mineable{3.f}, Opens{}, Trapdoor{});
+            registry.add(name, {DIRECTION, OPEN_BIT, UPSIDE_DOWN_BIT}, Mineable{3.f, ToolKind::AXE}, Opens{}, Trapdoor{});
         }
         for (const auto name : COPPER_TRAPDOORS) {
             registry.add(name, {DIRECTION, OPEN_BIT, UPSIDE_DOWN_BIT},

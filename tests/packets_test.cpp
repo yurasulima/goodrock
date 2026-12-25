@@ -1,6 +1,7 @@
 #include <array>
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>
+#include <string>
 #include <vector>
 
 #include "protocol/Constants.hpp"
@@ -146,4 +147,21 @@ TEST_CASE("невідома дія робить запит інвентаря н
     REQUIRE(packet.requests().size() == 1);
     CHECK(packet.requests()[0].id == -1);
     CHECK_FALSE(packet.requests()[0].supported);
+}
+
+TEST_CASE("зношеність предмета їде в NBT") {
+    BinaryWriter w;
+    writeStack(w, {.id = 299, .stackId = 5, .count = 1, .damage = 300});
+    BinaryReader r{w.data()};
+    CHECK(r.le<std::uint16_t>() == 299);
+    CHECK(r.le<std::uint16_t>() == 1);
+    r.varuint();
+    CHECK(r.boolean());
+    CHECK(r.varint() == 5);
+    r.varuint();
+    // байти з NBT у little-endian: {Damage: 300}
+    const std::vector<std::uint8_t> expected{0xff, 0xff, 1,   10,  0,   0, 3,  6, 0, 'D', 'a', 'm', 'a', 'g',
+                                             'e',  44,   1,   0,   0,   0, 0,  0, 0, 0,   0,   0,   0,   0};
+    CHECK(r.string() == std::string(expected.begin(), expected.end()));
+    CHECK(r.remaining() == 0);
 }

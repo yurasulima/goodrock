@@ -162,7 +162,7 @@ namespace gc::server {
         const auto report = [&](const protocol::StackSlot& slot) {
             if (const auto local = localSlot(slot)) {
                 const auto& stack = next.at(*local);
-                response.changed[slot.container][slot.slot] = {.count = stack.count, .stackId = stack.stackId};
+                response.changed[slot.container][slot.slot] = {.count = stack.count, .stackId = stack.stackId, .damage = stack.damage};
             }
         };
         for (const auto& action : request.actions) {

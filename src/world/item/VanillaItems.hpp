@@ -25,7 +25,6 @@ namespace gc::world {
             {"minecraft:oak_planks", 5, Category::CONSTRUCTION},
             {"minecraft:glass", 20, Category::CONSTRUCTION},
             {"minecraft:bedrock", 7, Category::NATURE},
-
             {"minecraft:stone_bricks", 98, Category::CONSTRUCTION},
             {"minecraft:brick_block", 45, Category::CONSTRUCTION},
             {"minecraft:smooth_stone", -183, Category::CONSTRUCTION},
@@ -152,5 +151,7 @@ namespace gc::world {
             {"minecraft:bow", 302, Category::EQUIPMENT},
             {"minecraft:elytra", 574, Category::EQUIPMENT},
             {"minecraft:stick", 323, Category::ITEMS},
+
+            {"minecraft:iron_axe", 300, Category::EQUIPMENT},
     };
 }  // namespace gc::world

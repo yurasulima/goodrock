@@ -150,8 +150,8 @@ namespace gc::server {
         }
 
         // кладе в інвентар, повертає, скільки не влізло
-        int collect(std::int16_t id, int count) {
-            return inventory_.add(id, count);
+        int collect(std::int16_t id, int count, std::uint16_t damage) {
+            return inventory_.add(id, count, damage);
         }
         // поставлений блок: у виживанні предмет витрачається
         void consume(int slot) {
@@ -169,6 +169,13 @@ namespace gc::server {
         // що гравець тримає в руці
         const game::ItemStack& held() const {
             return inventory_.at(heldSlot_);
+        }
+        // викопав блок: у виживанні інструмент зношується
+        void wearHeld() {
+            if (!isCreative()) {
+                inventory_.wear(heldSlot_);
+                sendInventory();
+            }
         }
     private:
         enum class State {
