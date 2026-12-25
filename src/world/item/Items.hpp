@@ -52,6 +52,8 @@ namespace gc::world {
 
     // nullptr, якщо такого предмета немає
     const Item* findItem(std::int16_t id);
+    // що випадає з блока, зламаного рукою; nullptr, якщо нічого
+    const Item* dropOf(const Block& block);
     // те, що лежить у швидких слотах 1..9
     inline constexpr std::array HOTBAR{
         Item{blocks::STONE, 1},

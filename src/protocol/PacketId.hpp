@@ -25,6 +25,7 @@ namespace gc::protocol {
 
         UPDATE_BLOCK = 21,
 
+        LEVEL_EVENT = 25,
         ACTOR_EVENT = 27,
         UPDATE_ATTRIBUTES = 29,
         INVENTORY_TRANSACTION = 30,

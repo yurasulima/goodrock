@@ -16,6 +16,7 @@
 #include "world/ChunkLoader.hpp"
 #include "world/ChunkSaver.hpp"
 #include "PlayerStore.hpp"
+#include "game/Digging.hpp"
 #include "game/MovementLimit.hpp"
 
 
@@ -32,6 +33,7 @@ namespace gc::server {
         std::string name;
         game::MovementLimit limit;
         std::uint64_t nextCorrection = 0;  // тік, з якого знову можна повертати гравця
+        std::optional<game::Digging> digging;
     };
 
 
@@ -44,6 +46,11 @@ namespace gc::server {
         void start();
         void stop();
         void tick();
+        void digBlocks(Session& session, PlayerLink& link);
+        void startDigging(const Session& session, PlayerLink& link, const protocol::BlockAction& target);
+        void stopDigging(PlayerLink& link);
+        void finishDigging(Session& session, PlayerLink& link, const protocol::BlockAction& target);
+        void sendNearby(int x, int z, const protocol::OutboundPacket& packet, const Session* except = nullptr);
 
     private:
         void pickUpItems(Session& session, PlayerLink& link);

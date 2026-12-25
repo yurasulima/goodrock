@@ -231,11 +231,22 @@ namespace gc::server {
         }
     }
 
-    void Session::handleStackRequests(protocol::BinaryReader& reader) {
-        protocol::ItemStackRequestPacket packet;
-        packet.read(reader);
+    void Session::handleInputActions(protocol::BinaryReader& reader) {
+        protocol::InputActions actions;
+        actions.read(reader);
+        for (const auto& action : actions.blocks) {
+            if (blockActions_.size() < 64) {
+                blockActions_.push_back(action);
+            }
+        }
+        if (actions.request) {
+            handleStackRequests({&*actions.request, 1});
+        }
+    }
+
+    void Session::handleStackRequests(std::span<const protocol::StackRequest> requests) {
         bool rejected = false;
-        for (const auto& request : packet.requests()) {
+        for (const auto& request : requests) {
 
             const auto response = applyRequest(inventory_, request, isCreative());
             rejected |= !response.ok;
@@ -295,6 +306,7 @@ namespace gc::server {
                         if (std::isfinite(pitch) && std::isfinite(yaw) && std::isfinite(headYaw)) {
                             look_ = {.pitch = pitch, .yaw = yaw, .headYaw = headYaw};
                         }
+                        handleInputActions(packet);
                     }
                     break;
                 case TEXT:
@@ -357,7 +369,9 @@ namespace gc::server {
                     break;
                 case ITEM_STACK_REQUEST:
                     if (state_ == State::IN_GAME) {
-                        handleStackRequests(packet);
+                        protocol::ItemStackRequestPacket request;
+                        request.read(packet);
+                        handleStackRequests(request.requests());
                     }
                     break;
                 case COMMAND_REQUEST:

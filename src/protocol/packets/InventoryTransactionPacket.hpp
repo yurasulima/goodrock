@@ -54,6 +54,34 @@ namespace gc::protocol {
                 click_ = click;
             }
         }
+        // той самий клік усередині PlayerAuthInput: нам він не потрібен, але його треба пройти
+        static void skipItemUse(BinaryReader& r) {
+            r.varint();  // request id
+            if (r.boolean()) {
+                for (auto count = r.varuint(); count > 0; --count) {
+                    r.u8();
+                    r.string();
+                }
+            }
+            ItemThrow ignored{};
+            for (auto count = r.varuint(); count > 0; --count) {
+                readAction(r, ignored);
+            }
+            r.varint();  // дія
+            r.u8();      // що спричинило
+            r.varint();  // x
+            r.varint();  // y
+            r.varint();  // z
+            r.u8();      // грань
+            r.varint();  // швидкий слот
+            r.u8();      // рука
+            readCount(r);
+            r.vec3();    // де гравець
+            r.vec3();    // куди влучив
+            r.varuint(); // блок
+            r.u8();
+            r.u8();
+        }
 
         const std::optional<BlockClick>& click() const { return click_; }
         // гравець викинув предмет клавішею

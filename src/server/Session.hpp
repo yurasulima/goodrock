@@ -19,6 +19,9 @@
 #include "game/Inventory.hpp"
 #include "game/PlayerData.hpp"
 #include <string_view>
+
+#include "protocol/packets/InputActions.hpp"
+
 namespace gc::server {
     struct RawPacket {
         protocol::PacketId id;
@@ -35,7 +38,9 @@ namespace gc::server {
         const Identity& identity() const { return identity_; }
         void setIdentity(Identity identity) { identity_ = std::move(identity); }  // до addSession
         std::vector<BlockPos> takeBreaks() { return std::exchange(breaks_, {}); }
+
         std::vector<protocol::BlockClick> takeClicks() { return std::exchange(clicks_, {}); }
+        std::vector<protocol::BlockAction> takeBlockActions() { return std::exchange(blockActions_, {}); }
         // позиція ніг з останнього пакета клієнта
         const std::optional<protocol::Vec3> &position() const {
             return position_;
@@ -103,7 +108,10 @@ namespace gc::server {
         Identity identity_;
         void handleInteract(protocol::BinaryReader &reader);
         void handleContainerClose(protocol::BinaryReader &reader);
-        void handleStackRequests(protocol::BinaryReader &reader);
+
+        void handleStackRequests(std::span<const protocol::StackRequest> requests);
+        void handleInputActions(protocol::BinaryReader &reader);
+        std::vector<protocol::BlockAction> blockActions_;
 
         game::Inventory inventory_;  // тільки ігровий потік
         bool inventoryOpen_ = false;

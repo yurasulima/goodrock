@@ -34,19 +34,26 @@ namespace gc::protocol {
 
         void read(BinaryReader& r) override {
             for (auto count = r.varuint(); count > 0; --count) {
-                auto& request = requests_.emplace_back();
-                request.id = static_cast<std::int32_t>(r.varint());
-                for (auto actions = r.varuint(); actions > 0; --actions) {
-                    if (!readAction(r, request)) {
-                        request.supported = false;
-                        return;  // довжина невідома, далі читати не можна
-                    }
+                if (!readRequest(r, requests_.emplace_back())) {
+                    return;  // довжина невідома, далі читати не можна
                 }
-                for (auto strings = r.varuint(); strings > 0; --strings) {
-                    r.string();
-                }
-                r.i32();  // для чого рядки
             }
+        }
+
+        // один запит; false, якщо в ньому є дія, якої ми не знаємо
+        static bool readRequest(BinaryReader& r, StackRequest& request) {
+            request.id = static_cast<std::int32_t>(r.varint());
+            for (auto actions = r.varuint(); actions > 0; --actions) {
+                if (!readAction(r, request)) {
+                    request.supported = false;
+                    return false;
+                }
+            }
+            for (auto strings = r.varuint(); strings > 0; --strings) {
+                r.string();
+            }
+            r.i32();  // для чого рядки
+            return true;
         }
 
         const std::vector<StackRequest>& requests() const { return requests_; }
@@ -95,6 +102,11 @@ namespace gc::protocol {
                     request.actions.push_back(action);
                     return true;
                 }
+                case 9:  // копав цим предметом: міцності в нас ще немає
+                    r.varint();  // слот
+                    r.varint();  // міцність
+                    r.i32();     // номер стака
+                    return true;
                 case 12: {  // взяти з креативного меню
                     StackAction action{.type = Type::CREATE};
                     action.creativeId = r.varuint();
