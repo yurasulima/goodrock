@@ -38,6 +38,7 @@ namespace gc::game {
         bool swap(int a, int b);
         bool remove(int from, int count);
         bool drop(int from, int count);  // викинути на землю
+        void dropAll();                  // разом із тим, що на курсорі
         std::vector<ItemStack> takeDropped() {
             return std::exchange(dropped_, {});
         }

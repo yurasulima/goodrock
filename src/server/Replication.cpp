@@ -108,7 +108,7 @@ namespace gc::server {
         }
         std::unordered_set<std::uint64_t> seen;
         for (const auto& p : players) {
-            if (p.id == self) {
+            if (p.id == self || !p.visible) {
                 continue;
             }
             const float dx = p.position.x - me->position.x;
@@ -119,7 +119,8 @@ namespace gc::server {
             }
             seen.insert(p.id);
             if (!known.contains(p.id)) {
-                session.sendPacket(protocol::AddPlayerPacket{p.id, uuidFor(p.id), p.name, p.position});
+                session.sendPacket(
+                        protocol::AddPlayerPacket{p.id, uuidFor(p.id), p.name, p.position, static_cast<int>(p.mode)});
             } else {
                 const protocol::Vec3 eyes{p.position.x, p.position.y + protocol::EYE_HEIGHT, p.position.z};
                 session.sendPacket(protocol::MoveActorAbsolutePacket{p.id, eyes, angleByte(p.look.pitch),

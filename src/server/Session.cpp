@@ -18,12 +18,14 @@
 #include "protocol/packets/CreativeContentPacket.hpp"
 #include "protocol/packets/DisconnectPacket.hpp"
 #include "protocol/packets/GameModePackets.hpp"
+#include "protocol/packets/HealthPackets.hpp"
 #include "protocol/packets/InventoryContentPacket.hpp"
 #include "protocol/packets/ItemRegistryPacket.hpp"
 #include "protocol/packets/ItemStackRequestPacket.hpp"
 #include "protocol/packets/ItemStackResponsePacket.hpp"
 #include "protocol/packets/JigsawStructureDataPacket.hpp"
 #include "protocol/packets/LevelChunkPacket.hpp"
+#include "protocol/packets/MovePlayerPacket.hpp"
 #include "protocol/packets/NetworkChunkPublisherUpdatePacket.hpp"
 #include "protocol/packets/PlayStatusPacket.hpp"
 #include "protocol/packets/PlayerStatePackets.hpp"
@@ -124,14 +126,17 @@ namespace gc::server {
         look_ = {.pitch = player.pitch, .yaw = player.yaw, .headYaw = player.yaw};
         inventory_ = player.inventory;
         mode_ = player.mode;
+        health_ = player.health;
     }
 
     game::PlayerData Session::player() const {
-        return {.position = position_.value_or(spawn_),
+        // хто вийшов з екрана смерті, наступного разу з'явиться на спавні
+        return {.position = isDead() ? game::SPAWN : position_.value_or(spawn_),
                 .pitch = look_.pitch,
                 .yaw = look_.yaw,
                 .inventory = inventory_,
-                .mode = mode_};
+                .mode = mode_,
+                .health = isDead() ? game::MAX_HEALTH : health_};
     }
 
     void Session::tick(ChunkCache& cache) {
@@ -148,6 +153,31 @@ namespace gc::server {
         }
     }
 
+    void Session::hurt(int damage) {
+        health_ = std::max(health_ - damage, 0);
+        sendHealth();
+    }
+
+    void Session::heal(int amount) {
+        if (health_ < game::MAX_HEALTH) {
+            health_ = std::min(health_ + amount, game::MAX_HEALTH);
+            sendHealth();
+        }
+    }
+
+    void Session::respawn(const protocol::Vec3& feet) {
+        health_ = game::MAX_HEALTH;
+        position_ = feet;
+        staleMoves_ = 40;        // дві секунди руху
+        inventoryOpen_ = false;  // екран смерті закрив його сам
+        sendHealth();
+        sendPacket(protocol::SetPlayerFlagsPacket{});
+        sendPacket(protocol::UpdateMovementPacket{});
+        sendPacket(protocol::MovePlayerPacket{feet, look_.pitch, look_.yaw, look_.headYaw});
+        sendPacket(protocol::RespawnPacket{feet});
+        sendInventory();
+    }
+
     void Session::sendPacket(const protocol::OutboundPacket& packet) {
         ZoneScoped;
         thread_local protocol::BinaryWriter writer;  // один на потік, щоб не виділяти пам'ять на кожен пакет
@@ -161,6 +191,7 @@ namespace gc::server {
         sendChunks(std::min(sentRadius_, protocol::CHUNK_RADIUS));
         sendPacket(protocol::SetPlayerFlagsPacket{});
         sendPacket(protocol::UpdateMovementPacket{});
+        sendHealth();
         sendGameMode();
         sendPacket(protocol::PlayStatusPacket{protocol::PlayStatusPacket::Status::PLAYER_SPAWN});
         sendPacket(protocol::CreativeContentPacket{creativeItems()});
@@ -234,6 +265,10 @@ namespace gc::server {
         sendPacket(protocol::UpdateAbilitiesPacket{isCreative()});
     }
 
+    void Session::sendHealth() {
+        sendPacket(protocol::UpdateHealthPacket{health_, game::MAX_HEALTH});
+    }
+
     void Session::handlePacket(const RawPacket& raw) {
         ZoneScoped;
         protocol::BinaryReader packet{raw.body};
@@ -267,13 +302,13 @@ namespace gc::server {
                     }
                     break;
                 case PLAYER_AUTH_INPUT:
-                    if (state_ == State::IN_GAME) {
+                    if (canAct()) {
                         const float pitch = packet.f32();
                         const float yaw = packet.f32();
                         auto p = packet.vec3();
                         if (std::isfinite(p.x) && std::isfinite(p.y) && std::isfinite(p.z)) {
                             p.y -= protocol::EYE_HEIGHT;
-                            position_ = p;
+                            acceptPosition(p);
                         }
                         packet.f32();  // move vector x
                         packet.f32();  // move vector z
@@ -302,6 +337,7 @@ namespace gc::server {
                     break;
                 case PLAYER_ACTION:
                     if (state_ == State::IN_GAME) {
+                        constexpr int RESPAWN_ACTION = 7;
                         constexpr int CREATIVE_DESTROY = 13;
                         packet.varuint();  // runtime id
                         const auto action = packet.varint();
@@ -309,13 +345,16 @@ namespace gc::server {
                         const int y = static_cast<int>(packet.varint());
                         const int z = static_cast<int>(packet.varint());
                         spdlog::info("дія {} над блоком {} {} {}", action, x, y, z);
-                        if (action == CREATIVE_DESTROY && isCreative() && breaks_.size() < 64) {
+                        if (action == RESPAWN_ACTION && isDead()) {
+                            respawnRequested_ = true;
+                        }
+                        if (action == CREATIVE_DESTROY && canAct() && isCreative() && breaks_.size() < 64) {
                             breaks_.push_back({.x = x, .y = y, .z = z});
                         }
                     }
                     break;
                 case INVENTORY_TRANSACTION:
-                    if (state_ == State::IN_GAME) {
+                    if (canAct()) {
                         protocol::InventoryTransactionPacket transaction;
                         transaction.read(packet);
                         if (const auto& click = transaction.click(); click && clicks_.size() < 64) {
@@ -330,7 +369,7 @@ namespace gc::server {
                     }
                     break;
                 case INTERACT:
-                    if (state_ == State::IN_GAME) {
+                    if (canAct()) {
                         handleInteract(packet);
                     }
                     break;
@@ -340,10 +379,18 @@ namespace gc::server {
                     }
                     break;
                 case ITEM_STACK_REQUEST:
-                    if (state_ == State::IN_GAME) {
+                    if (canAct()) {
                         protocol::ItemStackRequestPacket request;
                         request.read(packet);
                         handleStackRequests(request.requests());
+                    }
+                    break;
+                case RESPAWN:
+                    if (isInGame() && isDead()) {
+                        packet.vec3();  // клієнт не вирішує, де з'явитися
+                        if (packet.u8() == protocol::RespawnPacket::CLIENT_READY) {
+                            respawnRequested_ = true;
+                        }
                     }
                     break;
                 case COMMAND_REQUEST:
@@ -416,6 +463,15 @@ namespace gc::server {
         if (actions.request) {
             handleStackRequests({&*actions.request, 1});
         }
+    }
+
+    void Session::acceptPosition(const protocol::Vec3& feet) {
+        if (staleMoves_ > 0 && std::hypot(feet.x - position_->x, feet.y - position_->y, feet.z - position_->z) > 3.f) {
+            staleMoves_ -= 1;  // клієнт ще не отримав телепорт
+            return;
+        }
+        staleMoves_ = 0;
+        position_ = feet;
     }
 
     void Session::handleStackRequests(std::span<const protocol::StackRequest> requests) {

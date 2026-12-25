@@ -10,13 +10,17 @@
 #include "core/Types.hpp"
 
 namespace gc::game {
+    inline constexpr core::Vec3 SPAWN{8.f, 18.f, 8.f};
+    inline constexpr int MAX_HEALTH = 20;  // десять сердець, 1 це пів серця
+
     // усе, що пам'ятаємо про гравця між заходами
     struct PlayerData {
-        core::Vec3 position{8.f, 18.f, 8.f};  // ноги; спочатку точка спавну
+        core::Vec3 position = SPAWN;  // ноги
         float pitch = 0;
         float yaw = 0;
         Inventory inventory;
         GameMode mode = GameMode::CREATIVE;
+        int health = MAX_HEALTH;
     };
 
     PlayerData newPlayer();  // хто зайшов уперше

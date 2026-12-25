@@ -17,6 +17,8 @@ namespace gc::server {
         std::string name;
         protocol::Vec3 position;  // ноги
         Look look;
+        game::GameMode mode = game::GameMode::CREATIVE;
+        bool visible = true;
     };
 
     inline protocol::Uuid uuidFor(std::uint64_t id) {

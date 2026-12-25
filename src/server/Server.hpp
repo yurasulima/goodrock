@@ -20,8 +20,10 @@
 #include "TickStats.hpp"
 #include "core/Process.hpp"
 #include "game/Digging.hpp"
+#include "game/Falling.hpp"
 #include "game/MovementLimit.hpp"
 #include "game/World.hpp"
+#include "protocol/packets/HealthPackets.hpp"
 #include "storage/MemoryStore.hpp"
 #include "world/ChunkLoader.hpp"
 #include "world/ChunkSaver.hpp"
@@ -43,6 +45,10 @@ namespace gc::server {
         game::MovementLimit limit;
         std::uint64_t nextCorrection = 0;  // тік, з якого знову можна повертати гравця
         std::optional<game::Digging> digging;
+
+        game::FallTracker fall;
+        std::uint64_t diedAt = 0;
+        std::uint64_t respawnedAt = 0;
     };
 
     class Server {
@@ -71,6 +77,12 @@ namespace gc::server {
         void streamChunks(Session& session, PlayerLink& link, const protocol::Vec3& position);
         void sendReady(Session& session, PlayerLink& link);
         void unloadChunks();
+
+        // здоров'я
+        void updateHealth(Session& session, PlayerLink& link);
+        void killPlayer(Session& session, PlayerLink& link, bool inVoid);
+        void respawnPlayer(Session& session, PlayerLink& link);
+        void sendActorEvent(Session& session, const PlayerLink& link, protocol::ActorEventPacket::Event event);
 
         // блоки
         void breakBlocks(Session& session);

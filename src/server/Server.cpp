@@ -124,14 +124,21 @@ namespace gc::server {
                 announce("§e" + link.name + " приєднується до гри");
             }
             if (const auto it = players_.find(session.get()); it != players_.end()) {
-                movePlayer(*session, it->second);
-                sendReady(*session, it->second);
-                breakBlocks(*session);
-                digBlocks(*session, it->second);
-                placeBlocks(*session);
-                dropItems(*session, it->second);
-                pickUpItems(*session, it->second);
-                relayChat(*session, it->second);
+                auto& link = it->second;
+                if (session->takeRespawnRequest()) {
+                    respawnPlayer(*session, link);
+                }
+                if (!session->isDead()) {
+                    movePlayer(*session, link);
+                    breakBlocks(*session);
+                    digBlocks(*session, link);
+                    placeBlocks(*session);
+                    dropItems(*session, link);
+                    pickUpItems(*session, link);
+                    updateHealth(*session, link);  // останнім: смерть забирає інвентар
+                }
+                sendReady(*session, link);
+                relayChat(*session, link);
                 if (session->takeStatusRequest()) {
                     sendStatus(*session);
                 }
@@ -163,10 +170,14 @@ namespace gc::server {
         for (auto& [session, link] : players_) {
             const auto id = world_.registry().get<entity::NetworkActor>(link.entity).runtimeId;
             const auto& pos = world_.registry().get<entity::Position>(link.entity);
+            // мертвого ховаємо, коли анімація падіння скінчилася, а після відродження показуємо наново
+            const bool fallen = session->isDead() && tickCount_ >= link.diedAt + 20;
             views.push_back({.id = id,
                              .name = link.name,
                              .position = {.x = pos.x, .y = pos.y, .z = pos.z},
-                             .look = session->look()});
+                             .look = session->look(),
+                             .mode = session->mode(),
+                             .visible = !fallen && tickCount_ != link.respawnedAt});
         }
 
         const auto replicateOne = [this, &views](const std::pair<Session*, PlayerLink*>& target) {
@@ -373,6 +384,87 @@ namespace gc::server {
         const auto removed = world_.blocks().unload(needed);
         if (removed > 0) {
             spdlog::info("вивантажено чанків: {}, лишилось: {}", removed, world_.blocks().size());
+        }
+    }
+
+    void Server::updateHealth(Session& session, PlayerLink& link) {
+        constexpr float VOID_Y = -80.f;   // світ закінчується на -64
+        constexpr int REGENERATION = 80;  // тіків на пів серця
+
+        if (session.isCreative()) {
+            link.fall = {};  // щоб після /gamemode survival падіння рахувалося з нуля
+            return;
+        }
+        const auto feet = world_.registry().get<entity::Position>(link.entity);
+        if (feet.y < VOID_Y) {
+            session.hurt(game::MAX_HEALTH);
+            killPlayer(session, link, true);
+            return;
+        }
+        const int damage = link.fall.update(feet.y, game::isStanding(world_.blocks(), feet),
+                                            game::isInWater(world_.blocks(), feet));
+        if (damage > 0) {
+            session.hurt(damage);
+            if (session.isDead()) {
+                killPlayer(session, link, false);
+            } else {
+                sendActorEvent(session, link, protocol::ActorEventPacket::Event::HURT);
+            }
+        } else if (tickCount_ % REGENERATION == 0) {
+            session.heal(1);  // голоду ще немає, тож відновлюємо завжди
+        }
+    }
+
+    void Server::killPlayer(Session& session, PlayerLink& link, bool inVoid) {
+        link.diedAt = tickCount_;
+        stopDigging(link);
+        sendActorEvent(session, link, protocol::ActorEventPacket::Event::DEATH);
+        session.sendPacket(
+                protocol::DeathInfoPacket{inVoid ? "death.attack.outOfWorld" : "death.attack.fall", link.name});
+        announce("§e" + link.name + (inVoid ? " падає за межі світу" : " розбивається об землю"));
+
+        session.dropInventory();
+        const auto stacks = session.takeDropped();
+        session.sendInventory();
+        if (inVoid) {
+            return;  // речі зникають разом із гравцем
+        }
+        const auto feet = world_.registry().get<entity::Position>(link.entity);
+        float angle = 0.f;
+        for (const auto& stack : stacks) {
+            angle += 2.4f;  // радіани: кожен стак летить в інший бік
+            world_.commands().push(
+                    game::SpawnItem{.position = {.x = feet.x, .y = feet.y + 0.5f, .z = feet.z},
+                                    .velocity = {.x = std::cos(angle) * 2.f, .y = 4.f, .z = std::sin(angle) * 2.f},
+                                    .item = {.id = stack.id, .count = stack.count, .pickupAfter = 0.5f}});
+        }
+    }
+
+    void Server::respawnPlayer(Session& session, PlayerLink& link) {
+        auto feet = game::SPAWN;
+        const int x = static_cast<int>(std::floor(feet.x));
+        const int z = static_cast<int>(std::floor(feet.z));
+        const auto blocked = [&](float y) {
+            return world::isSolid(world_.blocks().getBlock(x, static_cast<int>(std::floor(y)), z));
+        };
+        while (blocked(feet.y) || blocked(feet.y + 1.f)) {
+            feet.y += 1.f;  // спавн забудували: з'являємось вище
+        }
+
+        world_.setPosition(link.entity, {.x = feet.x, .y = feet.y, .z = feet.z});
+        link.fall = {};
+        link.respawnedAt = tickCount_;
+        streamChunks(session, link, feet);
+        session.respawn(feet);
+    }
+
+    void Server::sendActorEvent(Session& session, const PlayerLink& link, protocol::ActorEventPacket::Event event) {
+        const auto id = world_.registry().get<entity::NetworkActor>(link.entity).runtimeId;
+        session.sendPacket(protocol::ActorEventPacket{1, event});  // сам для себе гравець завжди має номер 1
+        for (const auto& [other, otherLink] : players_) {
+            if (otherLink.knownPlayers.contains(id)) {
+                other->sendPacket(protocol::ActorEventPacket{id, event});
+            }
         }
     }
 

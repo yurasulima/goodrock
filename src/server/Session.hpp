@@ -80,6 +80,12 @@ namespace gc::server {
         bool isCreative() const {
             return mode_ == game::GameMode::CREATIVE;
         }
+        bool isDead() const {
+            return health_ == 0;
+        }
+        game::GameMode mode() const {
+            return mode_;
+        }
         int radius() const {
             return sentRadius_;
         }
@@ -113,9 +119,17 @@ namespace gc::server {
         bool takeStatusRequest() {
             return std::exchange(statusRequested_, false);
         }
+        bool takeRespawnRequest() {
+            return std::exchange(respawnRequested_, false);
+        }
         std::vector<game::ItemStack> takeDropped() {
             return inventory_.takeDropped();
         }
+
+        // здоров'я
+        void hurt(int damage);
+        void heal(int amount);
+        void respawn(const protocol::Vec3& feet);  // повне здоров'я й телепорт
 
         // інвентар
         const game::Inventory& inventory() const {
@@ -123,6 +137,9 @@ namespace gc::server {
         }
         void returnCursor() {
             inventory_.returnCursor();
+        }
+        void dropInventory() {
+            inventory_.dropAll();
         }
 
         // кладе в інвентар, повертає, скільки не влізло
@@ -157,15 +174,22 @@ namespace gc::server {
             const Messages* cached;
         };
 
+        // мертвий бачить світ і чат, але нічого не робить
+        bool canAct() const {
+            return isInGame() && !isDead();
+        }
+
         void send(const std::vector<std::byte>& data);
         void sendChunks(std::int32_t radius);
         void sendGameMode();
+        void sendHealth();
 
         void handlePacket(const RawPacket& raw);
         void handleLogin();
         void handleResourcePackResponse(protocol::BinaryReader& reader);
         void handleChunkRadiusRequest(protocol::BinaryReader& reader);
         void handleInputActions(protocol::BinaryReader& reader);
+        void acceptPosition(const protocol::Vec3& feet);
         void handleStackRequests(std::span<const protocol::StackRequest> requests);
         void handleInteract(protocol::BinaryReader& reader);
         void handleContainerClose(protocol::BinaryReader& reader);
@@ -183,8 +207,10 @@ namespace gc::server {
         bool spawned_ = false;
         protocol::Vec3 spawn_;  // де гравець з'явиться
         std::optional<protocol::Vec3> position_;
+        int staleMoves_ = 0;  // скільки ще пакетів зі старим місцем пробачимо після телепорту
         Look look_;
         game::GameMode mode_ = game::GameMode::CREATIVE;
+        int health_ = game::MAX_HEALTH;
         game::Inventory inventory_;
         bool inventoryOpen_ = false;
 
@@ -193,6 +219,7 @@ namespace gc::server {
         std::vector<protocol::BlockAction> blockActions_;
         std::vector<std::string> chat_;
         bool statusRequested_ = false;  // гравець написав /os
+        bool respawnRequested_ = false;
 
         ChunkCache* cache_ = nullptr;
         std::int32_t sentRadius_ = 0;

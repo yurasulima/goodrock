@@ -1,5 +1,6 @@
 #include "PlayerData.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <stdexcept>
 
@@ -8,7 +9,7 @@
 
 namespace gc::game {
     namespace {
-        constexpr std::uint8_t VERSION = 2;  // збільшити, якщо зміниться формат
+        constexpr std::uint8_t VERSION = 3;  // збільшити, якщо зміниться формат
 
         bool isGood(const core::Vec3& p) {
             constexpr float LIMIT = 30'000'000.f;
@@ -43,7 +44,8 @@ namespace gc::game {
             w.varint(stack.id);
             w.u8(stack.count);
         }
-        w.u8(static_cast<std::uint8_t>(player.mode));  // з'явилося у версії 2
+        w.u8(static_cast<std::uint8_t>(player.mode));    // з'явилося у версії 2
+        w.u8(static_cast<std::uint8_t>(player.health));  // у версії 3
         return w.data();
     }
 
@@ -68,6 +70,9 @@ namespace gc::game {
         }
         if (version >= 2) {
             player.mode = r.u8() == 0 ? GameMode::SURVIVAL : GameMode::CREATIVE;
+        }
+        if (version >= 3) {
+            player.health = std::clamp<int>(r.u8(), 1, MAX_HEALTH);
         }
         return player;
     }

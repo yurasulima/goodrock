@@ -7,8 +7,8 @@
 namespace gc::protocol {
     class AddPlayerPacket final : public OutboundPacket {
     public:
-        AddPlayerPacket(std::uint64_t id, const Uuid& uuid, std::string_view name, Vec3 position)
-            : entityId_{id}, uuid_{uuid}, name_{name}, position_{position} {}
+        AddPlayerPacket(std::uint64_t id, const Uuid& uuid, std::string_view name, Vec3 position, int gameMode)
+            : entityId_{id}, uuid_{uuid}, name_{name}, position_{position}, gameMode_{gameMode} {}
         PacketId id() const override {
             return PacketId::ADD_PLAYER;
         }
@@ -32,7 +32,7 @@ namespace gc::protocol {
             w.varuint(0);            // block runtime id
             w.varuint(0);            // дані предмета
 
-            w.varint(1);   // game type: creative
+            w.varint(gameMode_);
             w.varuint(0);  // entity metadata
             w.varuint(0);  // int properties
             w.varuint(0);  // float properties
@@ -60,5 +60,6 @@ namespace gc::protocol {
         Uuid uuid_;
         std::string_view name_;
         Vec3 position_;
+        int gameMode_;
     };
 }  // namespace gc::protocol

@@ -12,7 +12,6 @@ namespace gc::protocol {
         RESOURCE_PACK_STACK = 7,
         RESOURCE_PACK_CLIENT_RESPONSE = 8,
         TEXT = 9,
-
         START_GAME = 11,
         ADD_PLAYER = 12,
         ADD_ACTOR = 13,
@@ -36,6 +35,7 @@ namespace gc::protocol {
 
         SET_ACTOR_DATA = 39,
 
+        RESPAWN = 45,
         CONTAINER_OPEN = 46,
         CONTAINER_CLOSE = 47,
 
@@ -67,6 +67,8 @@ namespace gc::protocol {
         ITEM_REGISTRY = 162,
 
         UPDATE_ABILITIES = 187,
+
+        DEATH_INFO = 189,
 
         REQUEST_NETWORK_SETTINGS = 193,
 

@@ -80,6 +80,13 @@ namespace gc::game {
         return true;
     }
 
+    void Inventory::dropAll() {
+        for (int slot = 0; slot <= CURSOR; ++slot) {
+            drop(slot, at(slot).count);
+        }
+        clear(CREATED);
+    }
+
     bool Inventory::returnCursor() {
         const auto stack = at(CURSOR);  // копія: курсор зараз очистимо
         if (stack.empty()) {
