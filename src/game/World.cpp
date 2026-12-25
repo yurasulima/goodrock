@@ -11,9 +11,9 @@
 namespace gc::game {
     World::World(int radius, const world::ChunkSource& source) : blocks_{radius, source} {}
 
-    entt::entity World::addPlayer() {
+    entt::entity World::addPlayer(entity::Position position) {
         const auto e = registry_.create();
-        registry_.emplace<entity::Position>(e, 8.f, 18.f, 8.f);  // точка спавну
+        registry_.emplace<entity::Position>(e, position);
         registry_.emplace<entity::NetworkActor>(e, nextId_++);
         registry_.emplace<entity::Player>(e);
         return e;

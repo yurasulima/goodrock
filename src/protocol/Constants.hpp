@@ -9,12 +9,11 @@ namespace gc::protocol {
     inline constexpr std::size_t MAX_SEGMENT = 10'000;  // даних в одному повідомленні NetherNet
     inline constexpr std::int32_t CHUNK_RADIUS = 4;
     inline constexpr std::int32_t MAX_VIEW_RADIUS = 30;  // стеля дальності
-    // точка спавну: StartGame і NetworkChunkPublisherUpdate мають збігатися
+    // куди показує компас
     inline constexpr std::int32_t SPAWN_X = 8;
     inline constexpr std::int32_t SPAWN_Z = 8;
     inline constexpr std::int32_t WORLD_SPAWN_Y = 16;
-    inline constexpr std::int32_t PLAYER_SPAWN_Y = 18;
-
+    inline constexpr float EYE_HEIGHT = 1.62f;  // від ніг до очей
     inline constexpr int SENT_SUB_CHUNKS = 24;  // y від -64 до 319
 
     inline constexpr std::size_t MAX_BATCH = 4 * 1024 * 1024;

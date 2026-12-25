@@ -12,7 +12,7 @@ namespace gc::game {
         explicit World(int radius, const world::ChunkSource& source = {});
         world::BlockStorage& blocks() { return blocks_; }
         const world::BlockStorage& blocks() const { return blocks_; }
-        entt::entity addPlayer();
+        entt::entity addPlayer(entity::Position position);
         void spawnMobs(int count);
         void tick(float dt);  // wander, потім move
         const entt::registry& registry() const { return registry_; }

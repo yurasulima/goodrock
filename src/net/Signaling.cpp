@@ -182,17 +182,17 @@ namespace gc::net {
 
         const auto connection = std::make_shared<Connection>();
         connection->session()->setIdentity(std::move(player));
-        const auto answer = connection->answer(offer);
-        reply(socket, "application/sdp", identity_.signAnswer(answer));
-
-
+        const auto answer = identity_.signAnswer(connection->answer(offer));
         {
             std::lock_guard lock{mutex_};
             std::erase_if(connections_, [](const auto& old) { return old->isClosed(); });
-            connections_.push_back(connection);
         }
         // після прибирання: щойно відключений ще має встигнути отримати повідомлення
-        server_.addSession(connection->session());
+        server_.addSession(connection->session());  // виняток, якщо дані гравця не читаються
+        reply(socket, "application/sdp", answer);
+
+        std::lock_guard lock{mutex_};
+        connections_.push_back(connection);
         spdlog::info("SDP answer надіслано");
     }
 
