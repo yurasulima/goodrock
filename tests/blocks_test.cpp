@@ -1,10 +1,10 @@
-#include "world/block/Blocks.hpp"
-
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>
 #include <set>
+#include <stdexcept>
 #include <string_view>
 
+#include "world/block/BlockRegistry.hpp"
 #include "world/item/Items.hpp"
 
 using namespace gc::world;
@@ -17,32 +17,66 @@ TEST_CASE("хеші збігаються з палітрою Minecraft") {
 }
 
 TEST_CASE("тверді блоки") {
-    CHECK(isSolid(blocks::STONE.hash));
-    CHECK_FALSE(isSolid(blocks::AIR.hash));
-    CHECK_FALSE(isSolid(blocks::WATER.hash));
-    CHECK(isSolid(12345));  // невідомий
+    const auto types = vanillaBlocks();
+    CHECK(types.isSolid(blocks::STONE.hash));
+    CHECK_FALSE(types.isSolid(blocks::AIR.hash));
+    CHECK_FALSE(types.isSolid(blocks::WATER.hash));
+    CHECK(types.isSolid(12345));  // невідомий
 }
 
-TEST_CASE("у реєстрі немає двох блоків з однаковим ім'ям або хешем") {
-    std::set<std::string_view> names;
-    std::set<std::int32_t> hashes;
-    for (const auto& block : blocks::ALL) {
-        CAPTURE(block.name);
-        CHECK(names.insert(block.name).second);
-        CHECK(hashes.insert(block.hash).second);
-        CHECK(findBlock(block.hash)->name == block.name);
-    }
-    CHECK(findBlock(12345) == nullptr);
+TEST_CASE("стан блока веде до свого виду") {
+    const auto types = vanillaBlocks();
+    const auto* upright = types.find(blocks::OAK_LOG.hash);
+    const auto* lying = types.find(blockHash("minecraft:oak_log", {{"pillar_axis", "x"}}));
+    REQUIRE(upright);
+    REQUIRE(lying);
+    CHECK(upright != lying);
+    CHECK(upright->type == lying->type);
+    CHECK(types.get<Mineable>(*lying)->hardness == 2.f);
+    CHECK(types.get<BlockType>(*lying)->name == "minecraft:oak_log");
+    CHECK(types.find(12345) == nullptr);
+}
+
+TEST_CASE("компонент є лише в того виду, якому його дали") {
+    struct Glows {
+        int light;
+    };
+    BlockRegistry types;
+    types.add(blocks::GLOWSTONE, Glows{15});
+    types.add(blocks::STONE);
+    const auto* glows = types.get<Glows>(*types.find(blocks::GLOWSTONE.hash));
+    REQUIRE(glows);
+    CHECK(glows->light == 15);
+    CHECK(types.get<Glows>(*types.find(blocks::STONE.hash)) == nullptr);
+}
+
+TEST_CASE("той самий блок двічі не додати") {
+    BlockRegistry types;
+    types.add(blocks::STONE);
+    CHECK_THROWS_AS(types.add(blocks::STONE), std::logic_error);
 }
 
 TEST_CASE("предмети не повторюються, а їхні блоки є в реєстрі") {
+    const auto types = vanillaBlocks();
     std::set<std::int16_t> ids;
+    std::set<std::string_view> names;
     for (const auto& item : ITEMS) {
         CAPTURE(item.name);
         CHECK(item.id != 0);  // 0 означає порожній слот
         CHECK(ids.insert(item.id).second);
-        CHECK((item.block == 0 || findBlock(item.block) != nullptr));  // 0: просто предмет, не блок
+        CHECK(names.insert(item.name).second);
         CHECK(findItem(item.id) == &item);
+    }
+    for (const auto& item : ITEMS) {
+        if (item.block == 0) {
+            continue;  // просто предмет, не блок
+        }
+        CAPTURE(item.name);
+        const auto* block = types.find(item.block);
+        REQUIRE(block);
+        CHECK(types.get<BlockType>(*block)->name == item.name);
+        const auto* loot = types.get<Loot>(*block);
+        CHECK((!loot || loot->item.empty() || names.contains(loot->item)));  // одрук в імені
     }
     CHECK(findItem(0) == nullptr);
 }

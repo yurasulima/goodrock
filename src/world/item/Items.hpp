@@ -5,6 +5,7 @@
 #include <stdexcept>
 #include <string_view>
 
+#include "world/block/BlockRegistry.hpp"
 #include "world/block/Blocks.hpp"
 
 namespace gc::world {
@@ -13,7 +14,7 @@ namespace gc::world {
 
     struct Item {
         // предмет, з якого ставиться блок; ім'я в них однакове
-        constexpr Item(const Block& placed, std::int16_t id, Category category = Category::CONSTRUCTION)
+        constexpr Item(const BlockId& placed, std::int16_t id, Category category = Category::CONSTRUCTION)
             : name{placed.name}, id{id}, category{category}, block{placed.hash} {}
         // звичайний предмет, поставити його не можна
         constexpr Item(std::string_view name, std::int16_t id, Category category = Category::ITEMS)
@@ -75,5 +76,5 @@ namespace gc::world {
     const Item* findItem(std::int16_t id);
 
     // що випадає з блока, зламаного рукою; nullptr, якщо нічого
-    const Item* dropOf(const Block& block);
+    const Item* dropOf(const BlockRegistry& blocks, const Block& block);
 }  // namespace gc::world

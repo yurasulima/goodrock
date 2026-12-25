@@ -1,6 +1,5 @@
 #pragma once
 
-#include <array>
 #include <cstdint>
 #include <initializer_list>
 #include <stdexcept>
@@ -58,79 +57,53 @@ namespace gc::world {
         return static_cast<std::int32_t>(hash);
     }
 
-    struct Block {
+    // ім'я блока й хеш одного з його станів, рахується при компіляції
+    struct BlockId {
         std::string_view name;
         std::int32_t hash;
-        bool solid = true;      // чи можна на ньому стояти
-        float hardness = -1.f;  // скільки копати; від'ємна: зламати не можна
-        bool byHand = true;     // false: рукою довго, і нічого не випаде
     };
 
-    // звичайний твердий блок без станів
-    constexpr Block simple(std::string_view name, float hardness, bool byHand = true) {
-        return {.name = name, .hash = blockHash(name), .hardness = hardness, .byHand = byHand};
+    constexpr BlockId blockId(std::string_view name, std::initializer_list<BlockState> states = {}) {
+        return {.name = name, .hash = blockHash(name, states)};
     }
 
     namespace blocks {
-        inline constexpr Block AIR{.name = "minecraft:air", .hash = blockHash("minecraft:air"), .solid = false};
-        inline constexpr Block BEDROCK{
-                .name = "minecraft:bedrock",
-                .hash = blockHash("minecraft:bedrock", {{.key = "infiniburn_bit", .value = false}})};
-        inline constexpr Block WATER{.name = "minecraft:water",
-                                     .hash = blockHash("minecraft:water", {{.key = "liquid_depth", .value = 0}}),
-                                     .solid = false};
-        inline constexpr Block OAK_LOG{.name = "minecraft:oak_log",
-                                       .hash = blockHash("minecraft:oak_log", {{.key = "pillar_axis", .value = "y"}}),
-                                       .hardness = 2.f};
+        inline constexpr BlockId AIR = blockId("minecraft:air");
+        inline constexpr BlockId BEDROCK = blockId("minecraft:bedrock", {{.key = "infiniburn_bit", .value = false}});
+        inline constexpr BlockId WATER = blockId("minecraft:water", {{.key = "liquid_depth", .value = 0}});
+        inline constexpr BlockId OAK_LOG = blockId("minecraft:oak_log", {{.key = "pillar_axis", .value = "y"}});
 
-        inline constexpr Block STONE = simple("minecraft:stone", 1.5f, false);
-        inline constexpr Block DIRT = simple("minecraft:dirt", 0.5f);
-        inline constexpr Block GRASS = simple("minecraft:grass_block", 0.6f);
-        inline constexpr Block SAND = simple("minecraft:sand", 0.5f);
-        inline constexpr Block COBBLESTONE = simple("minecraft:cobblestone", 2.f, false);
-        inline constexpr Block OAK_PLANKS = simple("minecraft:oak_planks", 2.f);
-        inline constexpr Block GLASS = simple("minecraft:glass", 0.3f);
-        inline constexpr Block STONE_BRICKS = simple("minecraft:stone_bricks", 1.5f, false);
-        inline constexpr Block BRICKS = simple("minecraft:brick_block", 2.f, false);
-        inline constexpr Block SMOOTH_STONE = simple("minecraft:smooth_stone", 2.f, false);
-        inline constexpr Block MOSSY_COBBLESTONE = simple("minecraft:mossy_cobblestone", 2.f, false);
-        inline constexpr Block BIRCH_PLANKS = simple("minecraft:birch_planks", 2.f);
-        inline constexpr Block SPRUCE_PLANKS = simple("minecraft:spruce_planks", 2.f);
-        inline constexpr Block BOOKSHELF = simple("minecraft:bookshelf", 1.5f);
-        inline constexpr Block WHITE_WOOL = simple("minecraft:white_wool", 0.8f);
-        inline constexpr Block RED_WOOL = simple("minecraft:red_wool", 0.8f);
-        inline constexpr Block BLUE_WOOL = simple("minecraft:blue_wool", 0.8f);
-        inline constexpr Block GOLD_BLOCK = simple("minecraft:gold_block", 3.f, false);
-        inline constexpr Block IRON_BLOCK = simple("minecraft:iron_block", 5.f, false);
-        inline constexpr Block DIAMOND_BLOCK = simple("minecraft:diamond_block", 5.f, false);
-        inline constexpr Block GLOWSTONE = simple("minecraft:glowstone", 0.3f);
-        inline constexpr Block SEA_LANTERN = simple("minecraft:sea_lantern", 0.3f);
-        inline constexpr Block GRAVEL = simple("minecraft:gravel", 0.6f);
-        inline constexpr Block CLAY = simple("minecraft:clay", 0.6f);
-        inline constexpr Block SNOW = simple("minecraft:snow", 0.2f);
-        inline constexpr Block OBSIDIAN = simple("minecraft:obsidian", 35.f, false);
-        inline constexpr Block NETHERRACK = simple("minecraft:netherrack", 0.4f, false);
-        inline constexpr Block CRAFTING_TABLE = simple("minecraft:crafting_table", 2.5f);
-
-        // новий блок треба дописати і сюди
-        inline constexpr std::array ALL{
-                AIR,          STONE,          DIRT,        GRASS,         SAND,
-                BEDROCK,      WATER,          COBBLESTONE, OAK_PLANKS,    GLASS,
-                OAK_LOG,      STONE_BRICKS,   BRICKS,      SMOOTH_STONE,  MOSSY_COBBLESTONE,
-                BIRCH_PLANKS, SPRUCE_PLANKS,  BOOKSHELF,   WHITE_WOOL,    RED_WOOL,
-                BLUE_WOOL,    GOLD_BLOCK,     IRON_BLOCK,  DIAMOND_BLOCK, GLOWSTONE,
-                SEA_LANTERN,  GRAVEL,         CLAY,        SNOW,          OBSIDIAN,
-                NETHERRACK,   CRAFTING_TABLE,
-        };
+        inline constexpr BlockId STONE = blockId("minecraft:stone");
+        inline constexpr BlockId DIRT = blockId("minecraft:dirt");
+        inline constexpr BlockId GRASS = blockId("minecraft:grass_block");
+        inline constexpr BlockId SAND = blockId("minecraft:sand");
+        inline constexpr BlockId COBBLESTONE = blockId("minecraft:cobblestone");
+        inline constexpr BlockId OAK_PLANKS = blockId("minecraft:oak_planks");
+        inline constexpr BlockId GLASS = blockId("minecraft:glass");
+        inline constexpr BlockId STONE_BRICKS = blockId("minecraft:stone_bricks");
+        inline constexpr BlockId BRICKS = blockId("minecraft:brick_block");
+        inline constexpr BlockId SMOOTH_STONE = blockId("minecraft:smooth_stone");
+        inline constexpr BlockId MOSSY_COBBLESTONE = blockId("minecraft:mossy_cobblestone");
+        inline constexpr BlockId BIRCH_PLANKS = blockId("minecraft:birch_planks");
+        inline constexpr BlockId SPRUCE_PLANKS = blockId("minecraft:spruce_planks");
+        inline constexpr BlockId BOOKSHELF = blockId("minecraft:bookshelf");
+        inline constexpr BlockId WHITE_WOOL = blockId("minecraft:white_wool");
+        inline constexpr BlockId RED_WOOL = blockId("minecraft:red_wool");
+        inline constexpr BlockId BLUE_WOOL = blockId("minecraft:blue_wool");
+        inline constexpr BlockId GOLD_BLOCK = blockId("minecraft:gold_block");
+        inline constexpr BlockId IRON_BLOCK = blockId("minecraft:iron_block");
+        inline constexpr BlockId DIAMOND_BLOCK = blockId("minecraft:diamond_block");
+        inline constexpr BlockId GLOWSTONE = blockId("minecraft:glowstone");
+        inline constexpr BlockId SEA_LANTERN = blockId("minecraft:sea_lantern");
+        inline constexpr BlockId GRAVEL = blockId("minecraft:gravel");
+        inline constexpr BlockId CLAY = blockId("minecraft:clay");
+        inline constexpr BlockId SNOW = blockId("minecraft:snow");
+        inline constexpr BlockId OBSIDIAN = blockId("minecraft:obsidian");
+        inline constexpr BlockId NETHERRACK = blockId("minecraft:netherrack");
+        inline constexpr BlockId CRAFTING_TABLE = blockId("minecraft:crafting_table");
     }  // namespace blocks
 
     constexpr std::int32_t airBlock() {
         return blocks::AIR.hash;
     }
-
-    // nullptr, якщо такого блока немає в реєстрі
-    const Block* findBlock(std::int32_t hash);
-
-    // невідомий блок вважаємо твердим
-    bool isSolid(std::int32_t hash);
 }  // namespace gc::world

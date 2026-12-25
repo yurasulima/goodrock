@@ -9,20 +9,31 @@
 using namespace gc;
 
 TEST_CASE("час копання рукою") {
-    CHECK(game::digTicks(world::blocks::DIRT) == 15);
-    CHECK(game::digTicks(world::blocks::GLASS) == 9);
-    CHECK(game::digTicks(world::blocks::OAK_LOG) == 60);
-    CHECK(game::digTicks(world::blocks::STONE) == 150);  // без кайла довго
-    CHECK_FALSE(game::digTicks(world::blocks::BEDROCK));
-    CHECK_FALSE(game::digTicks(world::blocks::AIR));
-    CHECK_FALSE(game::digTicks(world::blocks::WATER));
+    const auto types = world::vanillaBlocks();
+    const auto ticks = [&](const world::BlockId& id) {
+        return game::digTicks(*types.get<world::Mineable>(*types.find(id.hash)));
+    };
+    const auto mineable = [&](const world::BlockId& id) {
+        return types.get<world::Mineable>(*types.find(id.hash)) != nullptr;
+    };
+    CHECK(ticks(world::blocks::DIRT) == 15);
+    CHECK(ticks(world::blocks::GLASS) == 9);
+    CHECK(ticks(world::blocks::OAK_LOG) == 60);
+    CHECK(ticks(world::blocks::STONE) == 150);  // без кайла довго
+    CHECK_FALSE(mineable(world::blocks::BEDROCK));
+    CHECK_FALSE(mineable(world::blocks::AIR));
+    CHECK_FALSE(mineable(world::blocks::WATER));
 }
 
 TEST_CASE("що випадає з блока") {
-    CHECK(world::dropOf(world::blocks::GRASS)->block == world::blocks::DIRT.hash);
-    CHECK(world::dropOf(world::blocks::OAK_LOG)->block == world::blocks::OAK_LOG.hash);
-    CHECK(world::dropOf(world::blocks::STONE) == nullptr);  // потрібне кайло
-    CHECK(world::dropOf(world::blocks::GLASS) == nullptr);
+    const auto types = world::vanillaBlocks();
+    const auto drop = [&](std::int32_t hash) { return world::dropOf(types, *types.find(hash)); };
+    CHECK(drop(world::blocks::GRASS.hash)->block == world::blocks::DIRT.hash);
+    CHECK(drop(world::blocks::OAK_LOG.hash)->block == world::blocks::OAK_LOG.hash);
+    CHECK(drop(world::blocks::STONE.hash) == nullptr);  // потрібне кайло
+    CHECK(drop(world::blocks::GLASS.hash) == nullptr);
+    // лежача колода падає тим самим предметом
+    CHECK(drop(world::blockHash("minecraft:oak_log", {{"pillar_axis", "x"}}))->block == world::blocks::OAK_LOG.hash);
 }
 
 TEST_CASE("дії копання читаються з пакета руху") {

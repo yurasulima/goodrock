@@ -365,7 +365,7 @@ namespace gc::server {
             if (const auto it = players_.find(session.get()); it != players_.end()) {
                 const auto& link = it->second;
                 areas.push_back({link.chunkX, link.chunkZ, link.radius + 2});  // запас на межі
-            } else {  // хтось саме заходить сюди
+            } else {                                                           // хтось саме заходить сюди
                 areas.push_back({chunkOf(session->spawn().x), chunkOf(session->spawn().z), protocol::CHUNK_RADIUS});
             }
         }
@@ -451,9 +451,7 @@ namespace gc::server {
         auto feet = game::SPAWN;
         const int x = static_cast<int>(std::floor(feet.x));
         const int z = static_cast<int>(std::floor(feet.z));
-        const auto blocked = [&](float y) {
-            return world::isSolid(world_.blocks().getBlock(x, static_cast<int>(std::floor(y)), z));
-        };
+        const auto blocked = [&](float y) { return world_.blocks().isSolid(x, static_cast<int>(std::floor(y)), z); };
         while (blocked(feet.y) || blocked(feet.y + 1.f)) {
             feet.y += 1.f;  // спавн забудували: з'являємось вище
         }
@@ -508,8 +506,8 @@ namespace gc::server {
             const int z = click.z + side.z;
 
             auto& blocks = world_.blocks();
-            const bool canPlace = world::isSolid(blocks.getBlock(click.x, click.y, click.z))  // є до чого ставити
-                                  && !world::isSolid(blocks.getBlock(x, y, z))                // місце вільне
+            const bool canPlace = blocks.isSolid(click.x, click.y, click.z)            // є до чого ставити
+                                  && !blocks.isSolid(x, y, z)                          // місце вільне
                                   && !entity::isOccupied(world_.registry(), x, y, z);  // там ніхто не стоїть
 
             if (!canPlace || !blocks.setBlock(x, y, z, item->block)) {
@@ -560,23 +558,25 @@ namespace gc::server {
             return;
         }
         const auto hash = world_.blocks().getBlock(target.x, target.y, target.z);
-        const auto* block = world::findBlock(hash);
-        const auto ticks = block ? game::digTicks(*block) : std::nullopt;
-        if (!ticks) {
+        const auto& types = world_.blocks().types();
+        const auto* block = types.find(hash);
+        const auto* mineable = block ? types.get<world::Mineable>(*block) : nullptr;
+        if (!mineable) {
             return;  // повітря, вода, бедрок
         }
+        const int ticks = game::digTicks(*mineable);
         link.digging = game::Digging{.x = target.x,
                                      .y = target.y,
                                      .z = target.z,
                                      .face = target.face,
                                      .block = hash,
                                      .started = tickCount_,
-                                     .ticks = *ticks};
+                                     .ticks = ticks};
         sendNearby(target.x, target.z,
                    protocol::LevelEventPacket{
                            protocol::LevelEventPacket::START_CRACKS,
                            {static_cast<float>(target.x), static_cast<float>(target.y), static_cast<float>(target.z)},
-                           65535 / std::max(*ticks, 1)});
+                           65535 / std::max(ticks, 1)});
     }
 
     void Server::stopDigging(PlayerLink& link) {
@@ -606,7 +606,8 @@ namespace gc::server {
         }
         sendNearby(x, z,
                    protocol::LevelEventPacket{protocol::LevelEventPacket::BLOCK_DESTROYED, centerOf(x, y, z), hash});
-        if (const auto* item = world::dropOf(*world::findBlock(hash))) {
+        const auto& types = world_.blocks().types();
+        if (const auto* item = world::dropOf(types, *types.find(hash))) {
             world_.commands().push(game::SpawnItem{.position = {.x = static_cast<float>(x) + 0.5f,
                                                                 .y = static_cast<float>(y) + 0.25f,
                                                                 .z = static_cast<float>(z) + 0.5f},

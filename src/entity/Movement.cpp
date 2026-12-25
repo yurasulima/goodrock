@@ -9,7 +9,7 @@
 
 namespace gc::entity {
     namespace {
-        constexpr float GRAVITY = 32.f;  // блоків/с²
+        constexpr float GRAVITY = 32.f;   // блоків/с²
         constexpr float MAX_FALL = 18.f;  // менше блока за тік, щоб не пролетіти крізь підлогу
         constexpr float ITEM_GRAVITY = 16.f;
 
@@ -23,7 +23,7 @@ namespace gc::entity {
 
         // незавантажений чанк вважаємо стіною
         bool solid(const world::BlockStorage& blocks, float x, float y, float z) {
-            return !loaded(blocks, x, z) || world::isSolid(blocks.getBlock(cell(x), cell(y), cell(z)));
+            return !loaded(blocks, x, z) || blocks.isSolid(cell(x), cell(y), cell(z));
         }
     }  // namespace
 

@@ -8,6 +8,7 @@
 
 #include "Chunk.hpp"
 #include "ChunkSource.hpp"
+#include "block/BlockRegistry.hpp"
 
 namespace gc::world {
     struct ChunkCopy {
@@ -27,11 +28,19 @@ namespace gc::world {
 
         // поза чанками та поза висотою світу повертає повітря
         std::int32_t getBlock(int x, int y, int z) const;
+        bool isSolid(int x, int y, int z) const {
+            return types_.isSolid(getBlock(x, y, z));
+        }
         // false, якщо там немає чанка або y поза світом
         bool setBlock(int x, int y, int z, std::int32_t block);
         // віддає зміни, накопичені з минулого виклику
         std::vector<BlockChange> takeChanges() {
             return std::exchange(changes_, {});
+        }
+
+        // види блоків цього світу
+        const BlockRegistry& types() const {
+            return types_;
         }
 
         // nullptr, якщо чанк не завантажений
@@ -66,6 +75,7 @@ namespace gc::world {
             return (static_cast<std::uint64_t>(static_cast<std::uint32_t>(cx)) << 32) | static_cast<std::uint32_t>(cz);
         }
 
+        BlockRegistry types_ = vanillaBlocks();
         std::unordered_map<std::uint64_t, Chunk> chunks_;
         std::vector<BlockChange> changes_;
         std::unordered_set<std::uint64_t> modified_;  // змінені, ще не збережені
