@@ -1,0 +1,360 @@
+#include <algorithm>
+#include <catch2/catch_test_macros.hpp>
+#include <chrono>
+#include <cstdint>
+#include <limits>
+#include <memory>
+#include <string>
+#include <thread>
+#include <vector>
+
+#include "Client.hpp"
+#include "game/PlayerData.hpp"
+#include "storage/MemoryStore.hpp"
+#include "world/block/Blocks.hpp"
+
+using namespace gc;
+using namespace gc::test;
+using world::blocks::DIRT;
+using world::blocks::GLASS;
+using world::blocks::GRASS;
+using world::blocks::STONE;
+
+namespace {
+    constexpr protocol::Vec3 GROUND{8.5f, 16.f, 8.5f};
+    constexpr int GRASS_TICKS = 18;
+
+    // сервер з одним гравцем, який уже стоїть на землі
+    struct Fixture {
+        explicit Fixture(game::GameMode mode = game::GameMode::CREATIVE) {
+            auto data = game::newPlayer();
+            data.mode = mode;
+            store->put({{game::playerKey("1"), game::packPlayer(data)}});
+            server = std::make_unique<server::Server>(store);
+            player.join(*server);
+            player.move(GROUND);
+            server->tick();
+            player.take();
+        }
+
+        std::vector<Received> tick(int count = 1) {
+            for (int i = 0; i < count; ++i) {
+                server->tick();
+            }
+            return player.take();
+        }
+
+        std::shared_ptr<storage::MemoryStore> store = std::make_shared<storage::MemoryStore>();
+        std::unique_ptr<server::Server> server;
+        Client player{"Перший", "1"};
+    };
+}  // namespace
+
+TEST_CASE("чат: ім'я бере сервер, а не клієнт") {
+    Fixture f;
+    f.player.chat("привіт");
+    CHECK(shownTexts(f.tick()) == std::vector<ShownText>{{"Перший", "привіт"}});
+}
+
+TEST_CASE("чат: сміття й спам не проходять") {
+    Fixture f;
+    f.player.chat("а\nб\x7f");  // керуючі символи зникають, літери лишаються
+    f.player.chat("\n\t");
+    f.player.chat(std::string(513, 'x'));
+    CHECK(shownTexts(f.tick()) == std::vector<ShownText>{{"Перший", "аб"}});
+
+    for (int i = 0; i < 10; ++i) {
+        f.player.chat("спам");
+    }
+    CHECK(shownTexts(f.tick()).size() == 4);
+}
+
+TEST_CASE("команда перемикає режим, а невідома пояснює, що є") {
+    Fixture f;
+    f.player.command("/gamemode survival");
+    const auto packets = f.tick();
+    CHECK_FALSE(f.player.session->isCreative());
+    CHECK(has(packets, PacketId::SET_PLAYER_GAME_TYPE));
+    CHECK(has(packets, PacketId::UPDATE_ABILITIES));
+
+    f.player.command("/gamemode щось");
+    f.player.command("/stop");
+    CHECK(shownTexts(f.tick()).size() == 2);
+    CHECK_FALSE(f.player.session->isCreative());
+
+    f.player.command("/gamemode 1");
+    f.tick();
+    CHECK(f.player.session->isCreative());
+}
+
+TEST_CASE("творчість: зламаний блок бачать усі") {
+    Fixture f;
+    Client other{"Другий", "2"};
+    other.join(*f.server);
+    f.tick();
+    other.take();
+
+    f.player.breakBlock(10, 15, 8);
+    const std::vector<ShownBlock> expected{{10, 15, 8, world::airBlock()}};
+    CHECK(shownBlocks(f.tick()) == expected);
+    const auto seen = other.take();
+    CHECK(shownBlocks(seen) == expected);
+    CHECK(has(seen, PacketId::LEVEL_EVENT));  // частинки й звук
+}
+
+TEST_CASE("далекий блок не ламається, і клієнт отримує справжній") {
+    Fixture f;
+    f.player.breakBlock(30, 15, 8);
+    const auto shown = shownBlocks(f.tick());
+    REQUIRE(shown.size() == 1);
+    CHECK(shown[0].x == 30);
+    CHECK(shown[0].block != world::airBlock());
+}
+
+TEST_CASE("у виживанні миттєве ламання не працює") {
+    Fixture f{game::GameMode::SURVIVAL};
+    f.player.breakBlock(10, 15, 8);
+    CHECK(shownBlocks(f.tick()).empty());
+}
+
+TEST_CASE("копання: зарано не можна, вчасно можна, предмет потрапляє в інвентар") {
+    Fixture f{game::GameMode::SURVIVAL};
+    const auto action = [](int kind) { return BlockAction{.action = kind, .x = 9, .y = 15, .z = 8, .face = 1}; };
+
+    f.player.move(GROUND, {action(BlockAction::START)});
+    CHECK(has(f.tick(), PacketId::LEVEL_EVENT));  // тріщини
+    f.player.move(GROUND, {action(BlockAction::DESTROY)});
+    CHECK(shownBlocks(f.tick()) == std::vector<ShownBlock>{{9, 15, 8, GRASS.hash}});
+
+    const int dirtBefore = f.player.session->inventory().at(2).count;  // земля лежить у слоті 2
+    f.player.move(GROUND, {action(BlockAction::START)});
+    f.tick(GRASS_TICKS);
+    f.player.move(GROUND, {action(BlockAction::DESTROY)});
+    CHECK(shownBlocks(f.tick()) == std::vector<ShownBlock>{{9, 15, 8, world::airBlock()}});
+
+    // предмет лежить на дні ямки: треба зійти до нього
+    f.player.move({9.5f, 15.f, 8.5f});
+    CHECK(has(f.tick(40), PacketId::TAKE_ITEM_ACTOR));
+    CHECK(f.player.session->inventory().at(2).count == dirtBefore + 1);  // із трави падає земля
+}
+
+TEST_CASE("копання: покинутий блок не можна доламати") {
+    Fixture f{game::GameMode::SURVIVAL};
+    const auto action = [](int kind) { return BlockAction{.action = kind, .x = 9, .y = 15, .z = 8, .face = 1}; };
+    f.player.move(GROUND, {action(BlockAction::START)});
+    f.tick(5);
+    f.player.move(GROUND, {action(BlockAction::ABORT)});
+    f.tick(GRASS_TICKS);
+    f.player.move(GROUND, {action(BlockAction::DESTROY)});
+    CHECK(shownBlocks(f.tick()) == std::vector<ShownBlock>{{9, 15, 8, GRASS.hash}});
+}
+
+TEST_CASE("копання: повітря, далекий блок і грань, якої не буває, нічого не починають") {
+    Fixture f{game::GameMode::SURVIVAL};
+    f.player.move(GROUND, {{.action = BlockAction::START, .x = 9, .y = 15, .z = 8, .face = 6}});
+    CHECK_FALSE(has(f.tick(), PacketId::LEVEL_EVENT));
+    f.player.move(GROUND, {{.action = BlockAction::START, .x = 9, .y = 17, .z = 8, .face = 1}});  // повітря
+    CHECK_FALSE(has(f.tick(), PacketId::LEVEL_EVENT));
+    f.player.move(GROUND, {{.action = BlockAction::START, .x = 30, .y = 15, .z = 8, .face = 1}});
+    CHECK_FALSE(has(f.tick(), PacketId::LEVEL_EVENT));
+}
+
+TEST_CASE("блок ставиться з кожного боку сусіда") {
+    // грань, по якій клацнули, і куди стане блок
+    struct Side {
+        int face, x, y, z;
+    };
+    for (const auto& side : {Side{0, 11, 17, 8}, Side{1, 11, 19, 8}, Side{2, 11, 18, 7}, Side{3, 11, 18, 9},
+                             Side{4, 10, 18, 8}, Side{5, 12, 18, 8}}) {
+        CAPTURE(side.face);
+        Fixture f;
+        for (int y = 15; y < 18; ++y) {
+            f.player.click(11, y, 8, 1, 0);  // стовп із каменю до y = 18
+            f.tick();
+        }
+        f.player.breakBlock(11, 17, 8);  // знизу верхнього блока теж має бути вільно
+        f.tick();
+        f.player.click(11, 18, 8, side.face, 7);
+        CHECK(shownBlocks(f.tick()) == std::vector<ShownBlock>{{side.x, side.y, side.z, GLASS.hash}});
+    }
+}
+
+TEST_CASE("блок не ставиться в гравця, в зайняте місце і в повітрі") {
+    Fixture f;
+    f.player.click(8, 15, 8, 1, 0);  // під ноги самому собі
+    CHECK(shownBlocks(f.tick()) == std::vector<ShownBlock>{{8, 16, 8, world::airBlock()}});
+    f.player.click(11, 14, 8, 1, 0);  // там уже трава
+    CHECK(shownBlocks(f.tick()) == std::vector<ShownBlock>{{11, 15, 8, GRASS.hash}});
+    f.player.click(11, 18, 8, 1, 0);  // немає до чого чіпляти
+    CHECK(shownBlocks(f.tick()) == std::vector<ShownBlock>{{11, 19, 8, world::airBlock()}});
+}
+
+TEST_CASE("клац із неможливим слотом або гранню сервер пропускає") {
+    Fixture f;
+    f.player.click(11, 15, 8, 1, 9);
+    f.player.click(11, 15, 8, 1, -1);
+    f.player.click(11, 15, 8, 6, 0);
+    f.player.click(40, 15, 8, 1, 0);
+    CHECK(shownBlocks(f.tick()).empty());
+}
+
+TEST_CASE("поставлений блок витрачається лише у виживанні") {
+    Fixture creative;
+    creative.player.click(11, 15, 8, 1, 0);
+    CHECK(shownBlocks(creative.tick()) == std::vector<ShownBlock>{{11, 16, 8, STONE.hash}});
+    CHECK(creative.player.session->inventory().at(0).count == 1);
+
+    Fixture survival{game::GameMode::SURVIVAL};
+    survival.player.click(11, 15, 8, 1, 0);
+    const auto packets = survival.tick();
+    CHECK(shownBlocks(packets) == std::vector<ShownBlock>{{11, 16, 8, STONE.hash}});
+    CHECK(has(packets, PacketId::INVENTORY_CONTENT));
+    CHECK(survival.player.session->inventory().at(0).empty());
+}
+
+TEST_CASE("телепорт клієнта сервер скасовує, але не засипає його пакетами") {
+    Fixture f;
+    f.player.move({500.f, 16.f, 8.5f});
+    CHECK(countOf(f.tick(), PacketId::MOVE_PLAYER) == 1);
+    CHECK(f.player.session->position()->x == GROUND.x);
+
+    f.player.move({500.f, 16.f, 8.5f});
+    CHECK_FALSE(has(f.tick(), PacketId::MOVE_PLAYER));  // щойно повертали
+    f.tick(20);
+    f.player.move({500.f, 16.f, 8.5f});
+    CHECK(has(f.tick(), PacketId::MOVE_PLAYER));
+}
+
+TEST_CASE("позиція з NaN не потрапляє на сервер") {
+    Fixture f;
+    f.player.move({std::numeric_limits<float>::quiet_NaN(), 16.f, 8.5f});
+    f.tick();
+    CHECK(f.player.session->position()->x == GROUND.x);
+}
+
+TEST_CASE("гравець пішов у сусідній чанк і отримав нові") {
+    Fixture f;
+    f.player.move({24.5f, 16.f, 8.5f});
+    std::vector<std::int64_t> columns;
+    for (int i = 0; i < 2000 && columns.size() < 9; ++i) {
+        for (const auto& packet : f.tick()) {
+            if (packet.id == PacketId::LEVEL_CHUNK) {
+                columns.push_back(packet.reader().varint());
+            }
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds{1});
+    }
+    CHECK(columns == std::vector<std::int64_t>(9, 5));  // лише новий стовпчик x = 5
+}
+
+TEST_CASE("викинутий клавішею предмет бачить сусід") {
+    Fixture f;
+    Client other{"Другий", "2"};
+    other.join(*f.server);
+    other.take();
+
+    f.player.drop(0, 1, 1);
+    CHECK(has(f.tick(2), PacketId::INVENTORY_CONTENT));
+    CHECK(f.player.session->inventory().at(0).empty());
+    CHECK(has(other.take(), PacketId::ADD_ITEM_ACTOR));
+}
+
+TEST_CASE("інвентар відкривається один раз, поки його не закрили") {
+    Fixture f;
+    BinaryWriter open;
+    open.u8(6);
+    BinaryWriter close;
+    close.u8(0);
+    close.u8(0xff);
+    close.boolean(false);
+
+    f.player.send(PacketId::INTERACT, open);
+    f.player.send(PacketId::INTERACT, open);
+    CHECK(countOf(f.tick(), PacketId::CONTAINER_OPEN) == 1);
+    f.player.send(PacketId::CONTAINER_CLOSE, close);
+    f.player.send(PacketId::INTERACT, open);
+    const auto packets = f.tick();
+    CHECK(countOf(packets, PacketId::CONTAINER_CLOSE) == 1);
+    CHECK(countOf(packets, PacketId::CONTAINER_OPEN) == 1);
+}
+
+TEST_CASE("копання припиняється, коли гравець відійшов") {
+    Fixture f{game::GameMode::SURVIVAL};
+    f.player.move(GROUND, {{.action = BlockAction::START, .x = 9, .y = 15, .z = 8, .face = 1}});
+    f.tick();
+    for (float x = 8.5f; x > -4.f; x -= 0.5f) {
+        f.player.move({x, 16.f, 8.5f});
+        f.tick();
+    }
+    f.player.move({-4.f, 16.f, 8.5f});
+    CHECK_FALSE(has(f.tick(20), PacketId::LEVEL_EVENT));  // частинок від копання вже немає
+}
+
+TEST_CASE("зміни блоків не йдуть гравцеві, який далеко") {
+    Fixture f;
+    auto data = game::newPlayer();
+    data.position.x = 500.f;
+    f.store->put({{game::playerKey("2"), game::packPlayer(data)}});
+    Client distant{"Далекий", "2"};
+    distant.join(*f.server);
+    CHECK(distant.session->spawn().x == 500.f);
+    f.tick();
+    distant.take();
+
+    f.player.breakBlock(10, 15, 8);
+    CHECK(shownBlocks(f.tick()).size() == 1);
+    const auto packets = distant.take();
+    CHECK(shownBlocks(packets).empty());
+    CHECK_FALSE(has(packets, PacketId::LEVEL_EVENT));
+}
+
+TEST_CASE("у повний інвентар предмет підбирається частково, решта лежить") {
+    auto full = game::newPlayer();
+    for (int slot = 0; slot < game::Inventory::SLOTS; ++slot) {
+        full.inventory.put(slot, 1, slot == 5 ? 62 : 64);
+    }
+    auto rich = game::newPlayer();
+    rich.inventory.put(0, 1, 5);
+    Fixture f;
+    f.store->put({{game::playerKey("2"), game::packPlayer(full)}, {game::playerKey("3"), game::packPlayer(rich)}});
+    Client taker{"Повний", "2"};
+    Client giver{"Щедрий", "3"};
+    taker.join(*f.server);
+    giver.join(*f.server);
+
+    f.player.move({4.5f, 16.f, 8.5f});  // щоб не забрав сам
+    giver.move(GROUND, {}, 90.f);       // дивиться під ноги
+    taker.move(GROUND);
+    f.tick();
+    giver.drop(0, 1, 5);
+    f.tick();
+    giver.move({12.5f, 16.f, 8.5f});
+    f.tick(60);
+    CHECK(taker.session->inventory().at(5).count == 64);
+
+    taker.move({4.5f, 16.f, 8.5f});
+    giver.move({9.5f, 16.f, 8.5f});
+    f.tick(5);
+    CHECK(giver.session->inventory().at(0).count == 3);  // решту забрав назад
+}
+
+TEST_CASE("у творчості копання з PlayerAuthInput не враховується") {
+    Fixture f;
+    f.player.move(GROUND, {{.action = BlockAction::START, .x = 9, .y = 15, .z = 8, .face = 1}});
+    CHECK_FALSE(has(f.tick(), PacketId::LEVEL_EVENT));
+}
+
+TEST_CASE("предмет із курсора повертається, коли інвентар закрили") {
+    auto data = game::newPlayer();
+    data.inventory.put(game::Inventory::CURSOR, 2, 5);
+    Fixture f;
+    f.player.session->setPlayer(data);
+    BinaryWriter close;
+    close.u8(0);
+    close.u8(0xff);
+    close.boolean(false);
+    f.player.send(PacketId::CONTAINER_CLOSE, close);
+    CHECK(has(f.tick(), PacketId::INVENTORY_CONTENT));
+    CHECK(f.player.session->inventory().at(game::Inventory::CURSOR).empty());
+    CHECK(f.player.session->inventory().at(9).count == 5);  // перший вільний слот
+}
