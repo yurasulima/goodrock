@@ -103,6 +103,30 @@ TEST_CASE("люк повертається до гравця і чіпляєть
     CHECK(placed(4, false, 0.f) == state(3, false));
 }
 
+TEST_CASE("усі колоди й люки повертаються, а залізний люк рукою не відкрити") {
+    const auto types = vanillaBlocks();
+    int logs = 0;
+    int trapdoors = 0;
+    for (const auto& item : items().all()) {
+        CAPTURE(item.name);
+        const auto* block = types.find(items().blockOf(item.id));
+        if (!block) {
+            continue;
+        }
+        if (types.has<Pillar>(*block)) {
+            ++logs;
+            CHECK(types.with(*block, {{"pillar_axis", "x"}}) == blockHash(item.name, {{"pillar_axis", "x"}}));
+        }
+        if (types.has<Trapdoor>(*block)) {
+            ++trapdoors;
+            CHECK(types.with(*block, {{"direction", 2}}) != block->hash);
+            CHECK(types.has<Opens>(*block) == (item.name != "minecraft:iron_trapdoor"));
+        }
+    }
+    CHECK(logs == 50);
+    CHECK(trapdoors == 22);
+}
+
 TEST_CASE("крізь відкритий люк можна пройти") {
     const auto types = vanillaBlocks();
     const auto* closed = types.find("minecraft:trapdoor");

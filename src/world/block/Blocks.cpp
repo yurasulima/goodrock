@@ -1,5 +1,7 @@
 #include "Blocks.hpp"
 
+#include <string_view>
+
 #include "BlockRegistry.hpp"
 
 namespace gc::world {
@@ -14,6 +16,50 @@ namespace gc::world {
         constexpr auto PILLAR_AXIS = words("pillar_axis", {"y", "x", "z"});
         constexpr auto UPPER_BLOCK_BIT = flag("upper_block_bit");
         constexpr auto UPSIDE_DOWN_BIT = flag("upside_down_bit");
+
+        // колоди й стовбури, кора з усіх боків, обтесані: усі лягають однаково
+        constexpr std::string_view LOGS[]{"minecraft:oak_log",        "minecraft:stripped_oak_log",
+                                          "minecraft:spruce_log",     "minecraft:stripped_spruce_log",
+                                          "minecraft:birch_log",      "minecraft:stripped_birch_log",
+                                          "minecraft:jungle_log",     "minecraft:stripped_jungle_log",
+                                          "minecraft:acacia_log",     "minecraft:stripped_acacia_log",
+                                          "minecraft:dark_oak_log",   "minecraft:stripped_dark_oak_log",
+                                          "minecraft:mangrove_log",   "minecraft:stripped_mangrove_log",
+                                          "minecraft:poplar_log",     "minecraft:stripped_poplar_log",
+                                          "minecraft:cherry_log",     "minecraft:stripped_cherry_log",
+                                          "minecraft:pale_oak_log",   "minecraft:stripped_pale_oak_log",
+                                          "minecraft:crimson_stem",   "minecraft:stripped_crimson_stem",
+                                          "minecraft:warped_stem",    "minecraft:stripped_warped_stem",
+                                          "minecraft:oak_wood",       "minecraft:stripped_oak_wood",
+                                          "minecraft:spruce_wood",    "minecraft:stripped_spruce_wood",
+                                          "minecraft:birch_wood",     "minecraft:stripped_birch_wood",
+                                          "minecraft:jungle_wood",    "minecraft:stripped_jungle_wood",
+                                          "minecraft:acacia_wood",    "minecraft:stripped_acacia_wood",
+                                          "minecraft:dark_oak_wood",  "minecraft:stripped_dark_oak_wood",
+                                          "minecraft:mangrove_wood",  "minecraft:stripped_mangrove_wood",
+                                          "minecraft:poplar_wood",    "minecraft:stripped_poplar_wood",
+                                          "minecraft:cherry_wood",    "minecraft:stripped_cherry_wood",
+                                          "minecraft:pale_oak_wood",  "minecraft:stripped_pale_oak_wood",
+                                          "minecraft:crimson_hyphae", "minecraft:stripped_crimson_hyphae",
+                                          "minecraft:warped_hyphae",  "minecraft:stripped_warped_hyphae",
+                                          "minecraft:bamboo_block",   "minecraft:stripped_bamboo_block"};
+
+        constexpr std::string_view WOODEN_TRAPDOORS[]{
+                "minecraft:trapdoor",          "minecraft:spruce_trapdoor", "minecraft:birch_trapdoor",
+                "minecraft:jungle_trapdoor",   "minecraft:acacia_trapdoor", "minecraft:dark_oak_trapdoor",
+                "minecraft:mangrove_trapdoor", "minecraft:poplar_trapdoor", "minecraft:cherry_trapdoor",
+                "minecraft:pale_oak_trapdoor", "minecraft:bamboo_trapdoor", "minecraft:crimson_trapdoor",
+                "minecraft:warped_trapdoor"};
+
+        // теж відкриваються рукою, але добути можна лише кайлом
+        constexpr std::string_view COPPER_TRAPDOORS[]{"minecraft:copper_trapdoor",
+                                                      "minecraft:exposed_copper_trapdoor",
+                                                      "minecraft:weathered_copper_trapdoor",
+                                                      "minecraft:oxidized_copper_trapdoor",
+                                                      "minecraft:waxed_copper_trapdoor",
+                                                      "minecraft:waxed_exposed_copper_trapdoor",
+                                                      "minecraft:waxed_weathered_copper_trapdoor",
+                                                      "minecraft:waxed_oxidized_copper_trapdoor"};
     }  // namespace
 
     // Решта ванільних блоків з їхніми властивостями чекає в data/blocks.json
@@ -36,7 +82,9 @@ namespace gc::world {
         registry.add("minecraft:netherrack", Mineable{0.4f, false});
 
         // дерево
-        registry.add("minecraft:oak_log", {PILLAR_AXIS}, Mineable{2.f}, Pillar{});
+        for (const auto name : LOGS) {
+            registry.add(name, {PILLAR_AXIS}, Mineable{2.f}, Pillar{});
+        }
         registry.add("minecraft:oak_planks", Mineable{2.f});
         registry.add("minecraft:birch_planks", Mineable{2.f});
         registry.add("minecraft:spruce_planks", Mineable{2.f});
@@ -44,7 +92,17 @@ namespace gc::world {
         registry.add("minecraft:crafting_table", Mineable{2.5f});
         registry.add("minecraft:wooden_door", {DOOR_HINGE_BIT, CARDINAL_DIRECTION, OPEN_BIT, UPPER_BLOCK_BIT},
                      Mineable{3.f});
-        registry.add("minecraft:trapdoor", {DIRECTION, OPEN_BIT, UPSIDE_DOWN_BIT}, Mineable{3.f}, Opens{}, Trapdoor{});
+
+        // люки
+        for (const auto name : WOODEN_TRAPDOORS) {
+            registry.add(name, {DIRECTION, OPEN_BIT, UPSIDE_DOWN_BIT}, Mineable{3.f}, Opens{}, Trapdoor{});
+        }
+        for (const auto name : COPPER_TRAPDOORS) {
+            registry.add(name, {DIRECTION, OPEN_BIT, UPSIDE_DOWN_BIT}, Mineable{3.f, false}, Opens{}, Trapdoor{});
+        }
+        // без Opens: залізний відкриває лише редстоун
+        registry.add("minecraft:iron_trapdoor", {DIRECTION, OPEN_BIT, UPSIDE_DOWN_BIT}, Mineable{5.f, false},
+                     Trapdoor{});
 
         // будівельні
         registry.add("minecraft:cobblestone", Mineable{2.f, false});
