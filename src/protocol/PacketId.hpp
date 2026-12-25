@@ -78,5 +78,7 @@ namespace gc::protocol {
         JIGSAW_STRUCTURE_DATA = 313,
 
         VOXEL_SHAPES = 337,
+
+        LOCATOR_BAR = 341,
     };
 }  // namespace gc::protocol

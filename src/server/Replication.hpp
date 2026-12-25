@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <entt/entity/registry.hpp>
 #include <string>
@@ -21,6 +22,12 @@ namespace gc::server {
         bool visible = true;
     };
 
+    // яку позначку гравця клієнт уже має на локатор-барі
+    struct SentWaypoint {
+        protocol::Vec3 position;
+        std::size_t icon;
+    };
+
     inline protocol::Uuid uuidFor(std::uint64_t id) {
         protocol::Uuid uuid{};
         for (int i = 0; i < 8; ++i) {
@@ -36,4 +43,8 @@ namespace gc::server {
     // інші гравці; known: id тих, кого клієнт уже бачить
     void replicatePlayers(const std::vector<PlayerView>& players, std::uint64_t self, Session& session,
                           std::unordered_set<std::uint64_t>& known);
+
+    // позначки гравців на локатор-барі, хоч би як далеко вони були; sent: id гравця -> що клієнт уже має
+    void replicateWaypoints(const std::vector<PlayerView>& players, std::uint64_t self, Session& session,
+                            std::unordered_map<std::uint64_t, SentWaypoint>& sent);
 }  // namespace gc::server

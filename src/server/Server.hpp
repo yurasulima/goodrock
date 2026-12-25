@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "PlayerStore.hpp"
+#include "Replication.hpp"
 #include "Session.hpp"
 #include "TickStats.hpp"
 #include "core/Process.hpp"
@@ -41,6 +42,7 @@ namespace gc::server {
 
         std::unordered_map<std::uint64_t, std::uint64_t> known;  // id сутності -> тік, коли бачили востаннє
         std::unordered_set<std::uint64_t> knownPlayers;  // id гравців, яких клієнт бачить
+        std::unordered_map<std::uint64_t, SentWaypoint> waypoints;  // позначки, які клієнт має на локатор-барі
 
         game::MovementLimit limit;
         std::uint64_t nextCorrection = 0;  // тік, з якого знову можна повертати гравця

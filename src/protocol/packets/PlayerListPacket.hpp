@@ -6,6 +6,13 @@
 
 #include "Packet.hpp"
 namespace gc::protocol {
+    // колір гравця на локатор-барі, 0xAARRGGBB; у сусідніх гравців різний
+    inline std::uint32_t playerColor(std::uint64_t id) {
+        static constexpr std::array COLORS{0xffff5555u, 0xff55ff55u, 0xff55aaffu, 0xffffff55u,
+                                           0xffff55ffu, 0xff55ffffu, 0xffffaa00u, 0xffffffffu};
+        return COLORS[id % COLORS.size()];
+    }
+
     class PlayerListAddPacket final : public OutboundPacket {
     public:
         PlayerListAddPacket(std::uint64_t id, const Uuid& uuid, std::string_view name)
@@ -29,17 +36,10 @@ namespace gc::protocol {
             w.boolean(false);  // teacher
             w.boolean(false);  // host
             w.boolean(false);  // sub client
-            w.le(color());
+            w.le(playerColor(entityId_));
         }
 
     private:
-        // колір на локатор-барі, 0xAARRGGBB; у сусідніх гравців різний
-        std::uint32_t color() const {
-            static constexpr std::array COLORS{0xffff5555u, 0xff55ff55u, 0xff55aaffu, 0xffffff55u,
-                                               0xffff55ffu, 0xff55ffffu, 0xffffaa00u, 0xffffffffu};
-            return COLORS[entityId_ % COLORS.size()];
-        }
-
         // тимчасовий білий скін 64x64 для всіх
         static void writeSkin(BinaryWriter& w) {
             static const std::string pixels(64 * 64 * 4, '\xff');

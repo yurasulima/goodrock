@@ -10,7 +10,9 @@
 #include "protocol/packets/AddItemActorPacket.hpp"
 #include "protocol/packets/AddPlayerPacket.hpp"
 #include "protocol/packets/ItemActorPackets.hpp"
+#include "protocol/packets/LocatorBarPacket.hpp"
 #include "protocol/packets/MoveActorAbsolutePacket.hpp"
+#include "protocol/packets/PlayerListPacket.hpp"
 #include "protocol/packets/RemoveActorPacket.hpp"
 #include "world/item/Items.hpp"
 
@@ -39,6 +41,15 @@ namespace gc::server {
                                             .count = item.count,
                                             .block = known ? known->block : 0};
             return {id, stack, position, {v.x * TICK, v.y * TICK, v.z * TICK}};
+        }
+
+        float distance(const protocol::Vec3& a, const protocol::Vec3& b) {
+            return std::hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+        }
+
+        // що далі гравець, то менша позначка
+        std::size_t waypointIcon(float blocks) {
+            return blocks < 179.f ? 0 : blocks < 230.f ? 1 : blocks < 281.f ? 2 : 3;
         }
     }  // namespace
 
@@ -133,5 +144,54 @@ namespace gc::server {
             }
         }
         known = std::move(seen);
+    }
+
+    void replicateWaypoints(const std::vector<PlayerView>& players, std::uint64_t self, Session& session,
+                            std::unordered_map<std::uint64_t, SentWaypoint>& sent) {
+        using Action = protocol::Waypoint::Action;
+
+        const auto me = std::ranges::find(players, self, &PlayerView::id);
+        if (me == players.end()) {
+            return;
+        }
+        std::vector<protocol::Waypoint> changes;
+        const auto add = [&changes](Action action, std::uint64_t id, const SentWaypoint& waypoint) {
+            changes.push_back({.action = action,
+                               .id = uuidFor(id),
+                               .position = waypoint.position,
+                               .icon = waypoint.icon,
+                               .color = protocol::playerColor(id)});
+        };
+
+        // хто вийшов або загинув, того прибираємо
+        std::erase_if(sent, [&](const auto& entry) {
+            const auto it = std::ranges::find(players, entry.first, &PlayerView::id);
+            if (it != players.end() && it->visible) {
+                return false;
+            }
+            add(Action::REMOVE, entry.first, entry.second);
+            return true;
+        });
+
+        for (const auto& p : players) {
+            if (p.id == self || !p.visible) {
+                continue;
+            }
+            const float away = distance(p.position, me->position);
+            const SentWaypoint now{.position = p.position, .icon = waypointIcon(away)};
+            const auto [it, isNew] = sent.try_emplace(p.id, now);
+            if (isNew) {
+                add(Action::ADD, p.id, now);
+                continue;
+            }
+            // здалеку крок убік майже не зсуває позначку: шлемо, коли напрямок змінився десь на градус
+            if (distance(p.position, it->second.position) > away * 0.02f || now.icon != it->second.icon) {
+                it->second = now;
+                add(Action::UPDATE, p.id, now);
+            }
+        }
+        if (!changes.empty()) {
+            session.sendPacket(protocol::LocatorBarPacket{std::move(changes)});
+        }
     }
 }  // namespace gc::server

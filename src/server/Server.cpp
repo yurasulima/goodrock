@@ -186,6 +186,7 @@ namespace gc::server {
 
             const auto self = world_.registry().get<entity::NetworkActor>(target.second->entity).runtimeId;
             replicatePlayers(views, self, *target.first, target.second->knownPlayers);
+            replicateWaypoints(views, self, *target.first, target.second->waypoints);
         };
         if (targets.size() < MIN_PARALLEL) {
             for (const auto& target : targets) {
