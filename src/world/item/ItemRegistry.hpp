@@ -1,5 +1,5 @@
 #pragma once
-
+#include "world/Tool.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <entt/entity/registry.hpp>
@@ -62,7 +62,7 @@ namespace gc::world {
         // те, що питають найчастіше; незнайомий предмет звичайний
         int maxStack(std::int16_t id) const;
         std::int32_t blockOf(std::int16_t id) const;  // 0, якщо це не блок
-
+        const Tool* toolOf(std::int16_t id) const;  // nullptr, якщо це не інструмент
     private:
         const Item& require(std::string_view name) const;
 

@@ -99,7 +99,7 @@ namespace gc::server {
         // Прибирає блок разом із другою половиною дверей і дверима, що на ньому стояли.
         // except: кому не слати частинки; false, якщо тут немає світу
         bool removeBlock(int x, int y, int z, const Session* except = nullptr);
-        void dropLoot(int x, int y, int z, std::int32_t block);
+        void dropLoot(int x, int y, int z, std::int32_t block, const world::Tool* tool = nullptr);
         void sendBlockChanges();
 
         // предмети

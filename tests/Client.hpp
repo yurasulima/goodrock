@@ -196,6 +196,22 @@ namespace gc::test {
             send(PacketId::INVENTORY_TRANSACTION, w);
         }
 
+        // вибирає швидкий слот; window 119: ліва рука
+        void hold(int slot, int window = 0) {
+            BinaryWriter w;
+            w.varuint(1);            // runtime id
+            w.le(std::uint16_t{0});  // предмет: сервер йому не вірить
+            w.le(std::uint16_t{0});
+            w.varuint(0);
+            w.boolean(false);
+            w.varuint(0);
+            w.string("");
+            w.u8(static_cast<std::uint8_t>(slot));
+            w.u8(static_cast<std::uint8_t>(slot));
+            w.u8(static_cast<std::uint8_t>(window));
+            send(PacketId::MOB_EQUIPMENT, w);
+        }
+
         // викидання клавішею: count предметів id зі слота
         void drop(int slot, int id, int count) {
             BinaryWriter w;

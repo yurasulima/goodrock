@@ -24,5 +24,9 @@ namespace gc::world {
     }
 
     // що випадає з блока, зламаного рукою; nullptr, якщо нічого
-    const Item* dropOf(const BlockRegistry& blocks, const Block& block);
+    // чи випаде щось, якщо копати цим інструментом; nullptr: рукою
+    bool canHarvest(const Mineable& block, const Tool* tool);
+
+    // що випадає з блока; nullptr, якщо нічого
+    const Item* dropOf(const BlockRegistry& blocks, const Block& block, const Tool* tool);
 }  // namespace gc::world

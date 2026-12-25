@@ -166,7 +166,10 @@ namespace gc::server {
         void sendCenter(int x, int y, int z);
         void sendChunk(int cx, int cz);
         void sendInventory();
-
+        // що гравець тримає в руці
+        const game::ItemStack& held() const {
+            return inventory_.at(heldSlot_);
+        }
     private:
         enum class State {
             LOGIN,
@@ -174,7 +177,7 @@ namespace gc::server {
             SPAWNING,
             IN_GAME,
         };
-
+        int heldSlot_ = 0;  // вибраний швидкий слот, 0..8
         // батч перед кешованими чанками та самі чанки
         struct Queued {
             protocol::PacketBatch before;

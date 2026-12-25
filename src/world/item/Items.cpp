@@ -12,7 +12,7 @@ namespace gc::world {
         }
 
         registry.set("minecraft:iron_sword", MaxStack{1});
-        registry.set("minecraft:iron_pickaxe", MaxStack{1});
+        registry.set("minecraft:iron_pickaxe", MaxStack{1}, Tool{ToolKind::PICKAXE, ToolTier::IRON, 6.f});
         registry.set("minecraft:bow", MaxStack{1});
         registry.set("minecraft:elytra", MaxStack{1});
         return registry;
@@ -23,9 +23,16 @@ namespace gc::world {
         return registry;
     }
 
-    const Item* dropOf(const BlockRegistry& blocks, const Block& block) {
+    bool canHarvest(const Mineable& block, const Tool* tool) {
+        if (block.tier == ToolTier::HAND) {
+            return true;
+        }
+        return tool && tool->kind == block.tool && tool->tier >= block.tier;
+    }
+
+    const Item* dropOf(const BlockRegistry& blocks, const Block& block, const Tool* tool) {
         const auto* mineable = blocks.get<Mineable>(block);
-        if (!mineable || !mineable->byHand) {
+        if (!mineable || !canHarvest(*mineable, tool)) {
             return nullptr;
         }
         const auto* loot = blocks.get<Loot>(block);

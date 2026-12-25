@@ -35,6 +35,11 @@ namespace gc::world {
         return places ? places->block : 0;
     }
 
+    const Tool* ItemRegistry::toolOf(std::int16_t id) const {
+        const auto* item = find(id);
+        return item ? get<Tool>(*item) : nullptr;
+    }
+
     const Item& ItemRegistry::require(std::string_view name) const {
         const auto* item = find(name);
         if (!item) {

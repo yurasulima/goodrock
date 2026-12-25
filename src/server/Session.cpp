@@ -27,6 +27,7 @@
 #include "protocol/packets/ItemStackResponsePacket.hpp"
 #include "protocol/packets/JigsawStructureDataPacket.hpp"
 #include "protocol/packets/LevelChunkPacket.hpp"
+#include "protocol/packets/MobEquipmentPacket.hpp"
 #include "protocol/packets/MovePlayerPacket.hpp"
 #include "protocol/packets/NetworkChunkPublisherUpdatePacket.hpp"
 #include "protocol/packets/PlayStatusPacket.hpp"
@@ -396,6 +397,16 @@ namespace gc::server {
                                 inventory_.drop(thrown->slot, thrown->count);
                             }
                             sendInventory();  // показуємо, що лишилося насправді
+                        }
+                    }
+                    break;
+
+                case MOB_EQUIPMENT:
+                    if (isInGame()) {
+                        protocol::MobEquipmentPacket equipment;
+                        equipment.read(packet);
+                        if (equipment.isInventory() && equipment.slot() < game::Inventory::HOTBAR) {
+                            heldSlot_ = equipment.slot();
                         }
                     }
                     break;

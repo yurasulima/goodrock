@@ -531,3 +531,39 @@ TEST_CASE("предмет із курсора не зникає, коли інв
     CHECK(f.player.session->inventory().at(game::Inventory::CURSOR).empty());
     CHECK(countOf(watcher.take(), PacketId::ADD_ITEM_ACTOR) == 1);  // лежить на землі
 }
+
+TEST_CASE("кайло в руці: камінь копається швидко, і з нього падає кругляк") {
+    auto data = Fixture::playerIn(game::GameMode::SURVIVAL);
+    data.inventory.put(1, world::itemId("minecraft:iron_pickaxe"), 1);  // камінь лежить у слоті 0
+    Fixture f{data};
+    f.player.click(9, 15, 8, 1, 0);
+    f.tick();
+    const auto dig = [&](int ticks) {
+        const auto action = [](int kind) { return BlockAction{.action = kind, .x = 9, .y = 16, .z = 8, .face = 1}; };
+        f.player.move(GROUND, {action(BlockAction::START)});
+        f.tick(ticks);
+        f.player.move(GROUND, {action(BlockAction::DESTROY)});
+        return shownBlocks(f.tick());
+    };
+
+    // рукою за 8 тіків не встигнути
+    f.player.hold(3);
+    CHECK(dig(8) == std::vector<ShownBlock>{{9, 16, 8, STONE.hash}});
+
+    // слот лівої руки й слот, якого немає, нічого не міняють
+    f.player.hold(1, 119);
+    f.player.hold(9);
+    CHECK(dig(8) == std::vector<ShownBlock>{{9, 16, 8, STONE.hash}});
+
+    f.player.hold(1);
+    CHECK(dig(8) == std::vector<ShownBlock>{{9, 16, 8, world::airBlock()}});
+
+    f.player.move({9.5f, 16.f, 8.5f});
+    CHECK(has(f.tick(40), PacketId::TAKE_ITEM_ACTOR));
+    int cobblestone = 0;
+    for (int slot = 0; slot < game::Inventory::SLOTS; ++slot) {
+        const auto& stack = f.player.session->inventory().at(slot);
+        cobblestone += stack.id == world::itemId("minecraft:cobblestone") ? stack.count : 0;
+    }
+    CHECK(cobblestone == 1);  // стартовий кругляк замінило кайло
+}

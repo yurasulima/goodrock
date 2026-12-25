@@ -28,6 +28,7 @@ namespace gc::protocol {
         ACTOR_EVENT = 27,
         UPDATE_ATTRIBUTES = 29,
         INVENTORY_TRANSACTION = 30,
+        MOB_EQUIPMENT = 31,
 
         INTERACT = 33,
 

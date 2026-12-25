@@ -1,6 +1,7 @@
 #include "game/Digging.hpp"
 
 #include <catch2/catch_test_macros.hpp>
+#include <string_view>
 
 #include "core/BinaryStream.hpp"
 #include "protocol/packets/InputActions.hpp"
@@ -11,7 +12,7 @@ using namespace gc;
 TEST_CASE("час копання рукою") {
     const auto types = world::vanillaBlocks();
     const auto ticks = [&](const world::BlockId& id) {
-        return game::digTicks(*types.get<world::Mineable>(*types.find(id.hash)));
+        return game::digTicks(*types.get<world::Mineable>(*types.find(id.hash)), nullptr);
     };
     const auto mineable = [&](const world::BlockId& id) {
         return types.get<world::Mineable>(*types.find(id.hash)) != nullptr;
@@ -27,13 +28,45 @@ TEST_CASE("час копання рукою") {
 
 TEST_CASE("що випадає з блока") {
     const auto types = world::vanillaBlocks();
-    const auto drop = [&](std::int32_t hash) { return world::dropOf(types, *types.find(hash)); };
+    const auto drop = [&](std::int32_t hash) { return world::dropOf(types, *types.find(hash), nullptr); };
     CHECK(drop(world::blocks::GRASS.hash)->name == world::blocks::DIRT.name);
     CHECK(drop(world::blocks::OAK_LOG.hash)->name == world::blocks::OAK_LOG.name);
     CHECK(drop(world::blocks::STONE.hash) == nullptr);  // потрібне кайло
     CHECK(drop(world::blocks::GLASS.hash) == nullptr);
     // лежача колода падає тим самим предметом
     CHECK(drop(world::blockHash("minecraft:oak_log", {{"pillar_axis", "x"}}))->name == world::blocks::OAK_LOG.name);
+}
+
+TEST_CASE("залізне кайло: швидкість і що випадає") {
+    const auto types = world::vanillaBlocks();
+    const auto* pickaxe = world::items().toolOf(world::itemId("minecraft:iron_pickaxe"));
+    REQUIRE(pickaxe);
+    const auto ticks = [&](std::string_view name) {
+        return game::digTicks(*types.get<world::Mineable>(*types.find(name)), pickaxe);
+    };
+    const auto drops = [&](std::string_view name) {
+        return world::dropOf(types, *types.find(name), pickaxe) != nullptr;
+    };
+    CHECK(ticks("minecraft:stone") == 8);
+    CHECK(ticks("minecraft:cobblestone") == 10);
+    CHECK(ticks("minecraft:iron_block") == 25);
+    CHECK(ticks("minecraft:dirt") == 15);        // для землі потрібна лопата: як рукою
+    CHECK(ticks("minecraft:obsidian") == 3500);  // рівень замалий: як рукою
+    CHECK(ticks("minecraft:snow") == 20);
+
+    CHECK(world::dropOf(types, *types.find("minecraft:stone"), pickaxe)->name == "minecraft:cobblestone");
+    CHECK(drops("minecraft:diamond_block"));
+    CHECK(drops("minecraft:dirt"));
+    CHECK_FALSE(drops("minecraft:obsidian"));
+    CHECK_FALSE(drops("minecraft:snow"));
+    CHECK_FALSE(drops("minecraft:glass"));
+}
+
+TEST_CASE("слабке кайло не бере міцний блок") {
+    const world::Tool wooden{world::ToolKind::PICKAXE, world::ToolTier::WOOD, 2.f};
+    const world::Mineable iron{5.f, world::ToolKind::PICKAXE, world::ToolTier::STONE};
+    CHECK_FALSE(world::canHarvest(iron, &wooden));
+    CHECK(game::digTicks(iron, &wooden) == 500);
 }
 
 TEST_CASE("дії копання читаються з пакета руху") {

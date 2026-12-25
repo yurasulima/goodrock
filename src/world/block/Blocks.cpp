@@ -93,15 +93,16 @@ namespace gc::world {
         registry.add("minecraft:bedrock", {INFINIBURN_BIT});
 
         // земля й камінь
-        registry.add("minecraft:stone", Mineable{1.5f, false}, Loot{"minecraft:cobblestone"});
+        registry.add("minecraft:stone", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD},
+                     Loot{"minecraft:cobblestone"});
         registry.add("minecraft:grass_block", Mineable{0.6f}, Loot{"minecraft:dirt"});
         registry.add("minecraft:dirt", Mineable{0.5f});
         registry.add("minecraft:sand", Mineable{0.5f});
         registry.add("minecraft:gravel", Mineable{0.6f});
         registry.add("minecraft:clay", Mineable{0.6f}, Loot{"minecraft:clay_ball"});
-        registry.add("minecraft:snow", Mineable{0.2f, false}, Loot{"minecraft:snowball"});
-        registry.add("minecraft:obsidian", Mineable{35.f, false});
-        registry.add("minecraft:netherrack", Mineable{0.4f, false});
+        registry.add("minecraft:snow", Mineable{0.2f, ToolKind::SHOVEL, ToolTier::WOOD}, Loot{"minecraft:snowball"});
+        registry.add("minecraft:obsidian", Mineable{35.f, ToolKind::PICKAXE, ToolTier::DIAMOND});
+        registry.add("minecraft:netherrack", Mineable{0.4f, ToolKind::PICKAXE, ToolTier::WOOD});
 
         // дерево
         for (const auto name : LOGS) {
@@ -120,32 +121,33 @@ namespace gc::world {
         }
         // без Opens: залізні відкриває лише редстоун
         registry.add("minecraft:iron_door", {DOOR_HINGE_BIT, CARDINAL_DIRECTION, OPEN_BIT, UPPER_BLOCK_BIT},
-                     Mineable{5.f}, Door{});
+                     Mineable{5.f, ToolKind::PICKAXE}, Door{});
 
         // люки
         for (const auto name : WOODEN_TRAPDOORS) {
             registry.add(name, {DIRECTION, OPEN_BIT, UPSIDE_DOWN_BIT}, Mineable{3.f}, Opens{}, Trapdoor{});
         }
         for (const auto name : COPPER_TRAPDOORS) {
-            registry.add(name, {DIRECTION, OPEN_BIT, UPSIDE_DOWN_BIT}, Mineable{3.f, false}, Opens{}, Trapdoor{});
+            registry.add(name, {DIRECTION, OPEN_BIT, UPSIDE_DOWN_BIT},
+                         Mineable{3.f, ToolKind::PICKAXE, ToolTier::STONE}, Opens{}, Trapdoor{});
         }
         // залізний теж без Opens
-        registry.add("minecraft:iron_trapdoor", {DIRECTION, OPEN_BIT, UPSIDE_DOWN_BIT}, Mineable{5.f, false},
-                     Trapdoor{});
+        registry.add("minecraft:iron_trapdoor", {DIRECTION, OPEN_BIT, UPSIDE_DOWN_BIT},
+                     Mineable{5.f, ToolKind::PICKAXE, ToolTier::WOOD}, Trapdoor{});
 
         // будівельні
-        registry.add("minecraft:cobblestone", Mineable{2.f, false});
-        registry.add("minecraft:mossy_cobblestone", Mineable{2.f, false});
-        registry.add("minecraft:stone_bricks", Mineable{1.5f, false});
-        registry.add("minecraft:smooth_stone", Mineable{2.f, false});
-        registry.add("minecraft:brick_block", Mineable{2.f, false});
+        registry.add("minecraft:cobblestone", Mineable{2.f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:mossy_cobblestone", Mineable{2.f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:stone_bricks", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:smooth_stone", Mineable{2.f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:brick_block", Mineable{2.f, ToolKind::PICKAXE, ToolTier::WOOD});
         registry.add("minecraft:glass", Mineable{0.3f}, Loot{});
         registry.add("minecraft:white_wool", Mineable{0.8f});
         registry.add("minecraft:red_wool", Mineable{0.8f});
         registry.add("minecraft:blue_wool", Mineable{0.8f});
-        registry.add("minecraft:iron_block", Mineable{5.f, false});
-        registry.add("minecraft:gold_block", Mineable{3.f, false});
-        registry.add("minecraft:diamond_block", Mineable{5.f, false});
+        registry.add("minecraft:iron_block", Mineable{5.f, ToolKind::PICKAXE, ToolTier::STONE});
+        registry.add("minecraft:gold_block", Mineable{3.f, ToolKind::PICKAXE, ToolTier::IRON});
+        registry.add("minecraft:diamond_block", Mineable{5.f, ToolKind::PICKAXE, ToolTier::IRON});
         registry.add("minecraft:glowstone", Mineable{0.3f}, Loot{"minecraft:glowstone_dust"});
         registry.add("minecraft:sea_lantern", Mineable{0.3f}, Loot{"minecraft:prismarine_crystals"});
 

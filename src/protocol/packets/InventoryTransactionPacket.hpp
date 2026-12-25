@@ -99,17 +99,17 @@ namespace gc::protocol {
             return thrown_;
         }
 
-    private:
-        // тип пакета
-        static constexpr std::uint64_t NORMAL = 0;
-        static constexpr std::uint64_t USE_ITEM = 2;
-        // дія предметом
-        static constexpr std::int64_t CLICK_BLOCK = 0;
-        // звідки зміна
-        static constexpr std::uint64_t CONTAINER = 0;
-        static constexpr std::uint64_t WORLD = 2;
-
-        // викидання це дві дії: у слоті стало менше, а у світі з'явився предмет
+        static int readCount(BinaryReader& r) {
+            r.le<std::uint16_t>();  // id
+            const int count = r.le<std::uint16_t>();
+            r.varuint();  // metadata
+            if (r.boolean()) {
+                r.varint();  // номер стака
+            }
+            r.varuint();  // блок
+            r.string();   // дані предмета
+            return count;
+        }
         static void readAction(BinaryReader& r, ItemThrow& thrown) {
             const auto source = r.varuint();
             if (r.boolean()) {
@@ -128,18 +128,20 @@ namespace gc::protocol {
             }
         }
 
+    private:
+        // тип пакета
+        static constexpr std::uint64_t NORMAL = 0;
+        static constexpr std::uint64_t USE_ITEM = 2;
+        // дія предметом
+        static constexpr std::int64_t CLICK_BLOCK = 0;
+        // звідки зміна
+        static constexpr std::uint64_t CONTAINER = 0;
+        static constexpr std::uint64_t WORLD = 2;
+
+        // викидання це дві дії: у слоті стало менше, а у світі з'явився предмет
+
         // з усього стака нам потрібна лише кількість
-        static int readCount(BinaryReader& r) {
-            r.le<std::uint16_t>();  // id
-            const int count = r.le<std::uint16_t>();
-            r.varuint();  // metadata
-            if (r.boolean()) {
-                r.varint();  // номер стака
-            }
-            r.varuint();  // блок
-            r.string();   // дані предмета
-            return count;
-        }
+
 
         std::optional<BlockClick> click_;
         std::optional<ItemThrow> thrown_;

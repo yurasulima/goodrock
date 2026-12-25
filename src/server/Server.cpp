@@ -511,10 +511,11 @@ namespace gc::server {
         return true;
     }
 
-    void Server::dropLoot(int x, int y, int z, std::int32_t block) {
+    void Server::dropLoot(int x, int y, int z, std::int32_t block, const world::Tool* tool) {
         const auto& types = world_.blocks().types();
         const auto* state = types.find(block);
-        const auto* item = state ? world::dropOf(types, *state) : nullptr;
+        const auto* item = state ? world::dropOf(types, *state, tool) : nullptr;
+        // далі без змін
         if (!item) {
             return;
         }
@@ -649,7 +650,7 @@ namespace gc::server {
         if (!mineable) {
             return;  // повітря, вода, бедрок
         }
-        const int ticks = game::digTicks(*mineable);
+        const int ticks = game::digTicks(*mineable, world::items().toolOf(session.held().id));
         link.digging = game::Digging{.x = target.x,
                                      .y = target.y,
                                      .z = target.z,
@@ -689,7 +690,7 @@ namespace gc::server {
             session.sendPacket(protocol::UpdateBlockPacket{x, y, z, hash});  // зарано: повертаємо блок
             return;
         }
-        dropLoot(x, y, z, hash);
+        dropLoot(x, y, z, hash, world::items().toolOf(session.held().id));
     }
 
     void Server::sendBlockChanges() {

@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "BlockProperty.hpp"
+#include "world/Tool.hpp"
 
 namespace gc::world {
     // вид блока: «дубова колода», спільне для всіх її поворотів
@@ -19,9 +20,9 @@ namespace gc::world {
     // компонент: блок можна викопати; без нього зламати не можна
     struct Mineable {
         float hardness;
-        bool byHand = true;  // false: рукою довго, і нічого не випаде
+        ToolKind tool = ToolKind::NONE;  // чим копати швидше
+        ToolTier tier = ToolTier::HAND;  // найгірший рівень, з яким щось випаде
     };
-
     // компонент: чи можна на блоці стояти; без нього блок твердий
     struct Collision {
         bool solid;
