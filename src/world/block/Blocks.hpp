@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <initializer_list>
+#include <span>
 #include <stdexcept>
 #include <string_view>
 #include <variant>
@@ -12,7 +13,7 @@ namespace gc::world {
         std::variant<bool, std::int32_t, std::string_view> value;
     };
 
-    constexpr std::int32_t blockHash(std::string_view name, std::initializer_list<BlockState> states = {}) {
+    constexpr std::int32_t blockHash(std::string_view name, std::span<const BlockState> states) {
         std::uint32_t hash = 0x811c9dc5;
         const auto byte = [&hash](std::uint32_t v) { hash = (hash ^ (v & 0xff)) * 0x01000193; };
         // рядок NBT: довжина u16, потім байти
@@ -55,6 +56,10 @@ namespace gc::world {
         byte(0);  // end states
         byte(0);  // end root
         return static_cast<std::int32_t>(hash);
+    }
+
+    constexpr std::int32_t blockHash(std::string_view name, std::initializer_list<BlockState> states = {}) {
+        return blockHash(name, std::span{states.begin(), states.size()});
     }
 
     // ім'я блока й хеш одного з його станів, рахується при компіляції

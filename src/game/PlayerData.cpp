@@ -1,6 +1,7 @@
 #include "PlayerData.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <stdexcept>
 
@@ -10,6 +11,15 @@
 namespace gc::game {
     namespace {
         constexpr std::uint8_t VERSION = 3;  // збільшити, якщо зміниться формат
+
+        // що лежить у швидких слотах новачка
+        constexpr std::array<std::int16_t, Inventory::HOTBAR> STARTER{
+                world::itemId("minecraft:stone"),      world::itemId("minecraft:cobblestone"),
+                world::itemId("minecraft:dirt"),       world::itemId("minecraft:grass_block"),
+                world::itemId("minecraft:sand"),       world::itemId("minecraft:oak_log"),
+                world::itemId("minecraft:oak_planks"), world::itemId("minecraft:glass"),
+                world::itemId("minecraft:bedrock"),
+        };
 
         bool isGood(const core::Vec3& p) {
             constexpr float LIMIT = 30'000'000.f;
@@ -21,7 +31,7 @@ namespace gc::game {
     PlayerData newPlayer() {
         PlayerData player;
         for (int slot = 0; slot < Inventory::HOTBAR; ++slot) {
-            player.inventory.put(slot, world::ITEMS[slot].id, 1);
+            player.inventory.put(slot, STARTER.at(slot), 1);
         }
         return player;
     }
@@ -32,7 +42,7 @@ namespace gc::game {
 
     std::vector<std::uint8_t> packPlayer(const PlayerData& player) {
         auto inventory = player.inventory;  // копія: справжній курсор не чіпаємо
-        inventory.returnItems();  // щоб предмети з курсора й сітки крафту теж збереглися
+        inventory.returnItems();            // щоб предмети з курсора й сітки крафту теж збереглися
 
         core::BinaryWriter w;
         w.u8(VERSION);

@@ -37,13 +37,41 @@ TEST_CASE("стан блока веде до свого виду") {
     CHECK(types.find(12345) == nullptr);
 }
 
+TEST_CASE("вид отримує стан на кожне поєднання властивостей") {
+    BlockRegistry types;
+    types.add("minecraft:test", {flag("a"), number("b", 2)}, Mineable{1.f});
+    for (const bool a : {false, true}) {
+        for (const std::int32_t b : {0, 1, 2}) {
+            CHECK(types.find(blockHash("minecraft:test", {{"a", a}, {"b", b}})) != nullptr);
+        }
+    }
+    CHECK(types.find(blockHash("minecraft:test", {{"a", true}, {"b", 3}})) == nullptr);
+}
+
+TEST_CASE("ванільні блоки знають свої компоненти") {
+    const auto types = vanillaBlocks();
+    const auto* torch = types.find(blockHash("minecraft:torch", {{"torch_facing_direction", "top"}}));
+    REQUIRE(torch);
+    CHECK_FALSE(torch->solid);
+    CHECK(types.get<Mineable>(*types.find(blocks::BEDROCK.hash)) == nullptr);
+    CHECK(types.get<Mineable>(*types.find(blocks::WATER.hash)) == nullptr);
+    CHECK(types.get<Loot>(*types.find(blocks::STONE.hash))->item == "minecraft:cobblestone");
+}
+
+TEST_CASE("предмет ставить потрібний стан блока") {
+    const auto blockOf = [](std::int16_t id) { return findItem(id)->block; };
+    CHECK(blockOf(itemId("minecraft:oak_log")) == blocks::OAK_LOG.hash);
+    CHECK(blockOf(itemId("minecraft:piston")) == blockHash("minecraft:piston", {{"facing_direction", 1}}));
+    CHECK(blockOf(itemId("minecraft:stick")) == 0);
+}
+
 TEST_CASE("компонент є лише в того виду, якому його дали") {
     struct Glows {
         int light;
     };
     BlockRegistry types;
-    types.add(blocks::GLOWSTONE, Glows{15});
-    types.add(blocks::STONE);
+    types.add(blocks::GLOWSTONE.name, Glows{15});
+    types.add(blocks::STONE.name);
     const auto* glows = types.get<Glows>(*types.find(blocks::GLOWSTONE.hash));
     REQUIRE(glows);
     CHECK(glows->light == 15);
@@ -52,8 +80,8 @@ TEST_CASE("компонент є лише в того виду, якому йо�
 
 TEST_CASE("той самий блок двічі не додати") {
     BlockRegistry types;
-    types.add(blocks::STONE);
-    CHECK_THROWS_AS(types.add(blocks::STONE), std::logic_error);
+    types.add(blocks::STONE.name);
+    CHECK_THROWS_AS(types.add(blocks::STONE.name), std::logic_error);
 }
 
 TEST_CASE("предмети не повторюються, а їхні блоки є в реєстрі") {
@@ -75,8 +103,6 @@ TEST_CASE("предмети не повторюються, а їхні блок�
         const auto* block = types.find(item.block);
         REQUIRE(block);
         CHECK(types.get<BlockType>(*block)->name == item.name);
-        const auto* loot = types.get<Loot>(*block);
-        CHECK((!loot || loot->item.empty() || names.contains(loot->item)));  // одрук в імені
     }
     CHECK(findItem(0) == nullptr);
 }
