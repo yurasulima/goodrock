@@ -15,9 +15,11 @@
 #include "Replication.hpp"
 #include "entity/Bounds.hpp"
 #include "entity/Components.hpp"
+#include "game/Placement.hpp"
 #include "protocol/packets/DisconnectPacket.hpp"
 #include "protocol/packets/ItemActorPackets.hpp"
 #include "protocol/packets/LevelEventPacket.hpp"
+#include "protocol/packets/LevelSoundPacket.hpp"
 #include "protocol/packets/MovePlayerPacket.hpp"
 #include "protocol/packets/PlayerListPacket.hpp"
 #include "protocol/packets/TextPacket.hpp"
@@ -132,7 +134,7 @@ namespace gc::server {
                     movePlayer(*session, link);
                     breakBlocks(*session);
                     digBlocks(*session, link);
-                    placeBlocks(*session);
+                    useBlocks(*session);
                     dropItems(*session, link);
                     pickUpItems(*session, link);
                     updateHealth(*session, link);  // останнім: смерть забирає інвентар
@@ -489,36 +491,73 @@ namespace gc::server {
         }
     }
 
-    void Server::placeBlocks(Session& session) {
-        // сусід із кожного боку: низ, верх, північ, південь, захід, схід
-        static constexpr BlockPos SIDES[]{{0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}, {-1, 0, 0}, {1, 0, 0}};
-
+    void Server::useBlocks(Session& session) {
         for (const auto& click : session.takeClicks()) {
             const bool known =
                     click.face >= 0 && click.face < 6 && click.slot >= 0 && click.slot < game::Inventory::HOTBAR;
-            const auto* item = known ? world::findItem(session.inventory().at(click.slot).id) : nullptr;
-            if (!item || item->block == 0 || !inReach(session, click.x, click.y, click.z)) {
+            if (!known || !inReach(session, click.x, click.y, click.z)) {
                 continue;
             }
-            const auto side = SIDES[click.face];
-            const int x = click.x + side.x;
-            const int y = click.y + side.y;
-            const int z = click.z + side.z;
-
-            auto& blocks = world_.blocks();
-            const bool canPlace = blocks.isSolid(click.x, click.y, click.z)            // є до чого ставити
-                                  && !blocks.isSolid(x, y, z)                          // місце вільне
-                                  && !entity::isOccupied(world_.registry(), x, y, z);  // там ніхто не стоїть
-
-            if (!canPlace || !blocks.setBlock(x, y, z, item->block)) {
-                // відмова: повертаємо клієнту справжній блок
-                session.sendPacket(protocol::UpdateBlockPacket{x, y, z, blocks.getBlock(x, y, z)});
-            } else {
-                session.consume(click.slot);
+            // спершу взаємодія, і лише якщо її немає, ставимо блок
+            if (!openBlock(session, click)) {
+                placeBlock(session, click);
             }
-            if (!session.isCreative()) {
-                session.sendInventory();  // клієнт теж відняв предмет: звіряємось
-            }
+        }
+    }
+
+    bool Server::openBlock(const Session& session, const protocol::BlockClick& click) {
+        auto& blocks = world_.blocks();
+        const auto* block = blocks.types().find(blocks.getBlock(click.x, click.y, click.z));
+        if (!block || !blocks.types().has<world::Opens>(*block)) {
+            return false;
+        }
+        // навпочіпки з предметом у руці: гравець хоче поставити щось поруч, а не відкрити
+        if (session.isSneaking() && !session.inventory().at(click.slot).empty()) {
+            return false;
+        }
+        const bool open = !blocks.types().isOn(*block, "open_bit");
+        const auto changed = blocks.types().with(*block, {{"open_bit", open}});
+        blocks.setBlock(click.x, click.y, click.z, changed);
+        sendNearby(click.x, click.z,
+                   protocol::LevelSoundPacket{open ? protocol::LevelSoundPacket::TRAPDOOR_OPEN
+                                                   : protocol::LevelSoundPacket::TRAPDOOR_CLOSE,
+                                              centerOf(click.x, click.y, click.z), changed});
+        return true;
+    }
+
+    void Server::placeBlock(Session& session, const protocol::BlockClick& click) {
+        // сусід із кожного боку: низ, верх, північ, південь, захід, схід
+        static constexpr BlockPos SIDES[]{{0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}, {-1, 0, 0}, {1, 0, 0}};
+
+        const auto item = world::items().blockOf(session.inventory().at(click.slot).id);
+        if (item == 0) {
+            return;
+        }
+        const auto side = SIDES[click.face];
+        const int x = click.x + side.x;
+        const int y = click.y + side.y;
+        const int z = click.z + side.z;
+
+        auto& blocks = world_.blocks();
+        const auto& types = blocks.types();
+        // повітря й вода: до них не чіпляють, зате на їхнє місце можна ставити
+        const auto empty = [&](int bx, int by, int bz) {
+            const auto* there = types.find(blocks.getBlock(bx, by, bz));
+            return there && types.has<world::Replaceable>(*there);
+        };
+        const bool canPlace = !empty(click.x, click.y, click.z) && empty(x, y, z) &&
+                              !entity::isOccupied(world_.registry(), x, y, z);  // там ніхто не стоїть
+
+        const auto block = game::placedState(
+                types, item, {.face = click.face, .upperHalf = click.upperHalf, .yaw = session.look().yaw});
+        if (!canPlace || !blocks.setBlock(x, y, z, block)) {
+            // відмова: повертаємо клієнту справжній блок
+            session.sendPacket(protocol::UpdateBlockPacket{x, y, z, blocks.getBlock(x, y, z)});
+        } else {
+            session.consume(click.slot);
+        }
+        if (!session.isCreative()) {
+            session.sendInventory();  // клієнт теж відняв предмет: звіряємось
         }
     }
 

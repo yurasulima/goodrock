@@ -1,0 +1,45 @@
+#include "ItemRegistry.hpp"
+
+#include <stdexcept>
+#include <string>
+
+namespace gc::world {
+    void ItemRegistry::add(std::string_view name, std::int16_t id, Category category) {
+        if (byId_.contains(id) || byName_.contains(name)) {
+            throw std::logic_error("предмет уже є в реєстрі: " + std::string{name});
+        }
+        byId_.emplace(id, items_.size());
+        byName_.emplace(name, items_.size());
+        items_.push_back({.type = types_.create(), .name = name, .id = id, .category = category});
+    }
+
+    const Item* ItemRegistry::find(std::int16_t id) const {
+        const auto it = byId_.find(id);
+        return it == byId_.end() ? nullptr : &items_[it->second];
+    }
+
+    const Item* ItemRegistry::find(std::string_view name) const {
+        const auto it = byName_.find(name);
+        return it == byName_.end() ? nullptr : &items_[it->second];
+    }
+
+    int ItemRegistry::maxStack(std::int16_t id) const {
+        const auto* item = find(id);
+        const auto* stack = item ? get<MaxStack>(*item) : nullptr;
+        return stack ? stack->count : DEFAULT_STACK;
+    }
+
+    std::int32_t ItemRegistry::blockOf(std::int16_t id) const {
+        const auto* item = find(id);
+        const auto* places = item ? get<PlacesBlock>(*item) : nullptr;
+        return places ? places->block : 0;
+    }
+
+    const Item& ItemRegistry::require(std::string_view name) const {
+        const auto* item = find(name);
+        if (!item) {
+            throw std::logic_error("такого предмета немає: " + std::string{name});
+        }
+        return *item;
+    }
+}  // namespace gc::world

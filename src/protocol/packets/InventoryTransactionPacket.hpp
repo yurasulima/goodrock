@@ -9,8 +9,9 @@ namespace gc::protocol {
     // клієнт клацнув предметом по блоку
     struct BlockClick {
         int x, y, z;
-        int face;  // 0 низ, 1 верх, 2 північ, 3 південь, 4 захід, 5 схід
-        int slot;  // швидкий слот, 0..8
+        int face;                // 0 низ, 1 верх, 2 північ, 3 південь, 4 захід, 5 схід
+        int slot;                // швидкий слот, 0..8
+        bool upperHalf = false;  // влучив у верхню половину блока
     };
 
     // гравець викинув предмет клавішею
@@ -53,7 +54,10 @@ namespace gc::protocol {
             click.z = static_cast<int>(r.varint());
             click.face = r.u8();
             click.slot = static_cast<int>(r.varint());
-            // далі предмет і позиції від клієнта: не довіряємо, не читаємо
+            r.u8();                               // рука
+            readCount(r);                         // предмет від клієнта: не довіряємо, дивимось у свій інвентар
+            r.vec3();                             // де гравець: теж знаємо самі
+            click.upperHalf = r.vec3().y > 0.5f;  // куди влучив, від кута блока
             if (action == CLICK_BLOCK) {
                 click_ = click;
             }

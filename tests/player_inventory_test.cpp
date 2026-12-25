@@ -44,7 +44,7 @@ TEST_CASE("предмет із креативного меню потрапля�
 
     const auto response = server::applyRequest(inventory, request, true);
     REQUIRE(response.ok);
-    CHECK(inventory.at(20).id == world::ITEMS[9].id);
+    CHECK(inventory.at(20).id == world::items().all()[9].id);
     CHECK(inventory.at(20).count == 64);
     CHECK(response.changed.at(29).at(20).stackId == inventory.at(20).stackId);
     CHECK(inventory.at(Inventory::CREATED).empty());

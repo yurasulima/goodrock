@@ -5,11 +5,11 @@
 #include <map>
 #include <tuple>
 
-#include "Inventory.hpp"
 #include "entity/Movement.hpp"
 #include "entity/Wander.hpp"
 #include "world/TerrainGenerator.hpp"
 #include "world/block/Blocks.hpp"
+#include "world/item/Items.hpp"
 
 namespace gc::game {
     namespace {
@@ -88,7 +88,8 @@ namespace gc::game {
         using Key = std::tuple<int, int, int, std::int16_t>;
         std::map<Key, entt::entity> first;
         for (auto [e, p, item] : registry_.view<const entity::Position, entity::DroppedItem>().each()) {
-            if (item.count == 0 || item.count >= Inventory::MAX_STACK) {
+            const int max = world::items().maxStack(item.id);
+            if (item.count == 0 || item.count >= max) {
                 continue;
             }
             const Key key{static_cast<int>(std::floor(p.x)), static_cast<int>(std::floor(p.y)),
@@ -98,7 +99,7 @@ namespace gc::game {
                 continue;
             }
             auto& target = registry_.get<entity::DroppedItem>(it->second);
-            if (target.count + item.count > Inventory::MAX_STACK) {
+            if (target.count + item.count > max) {
                 it->second = e;  // той уже майже повний, далі збираємо в цей
                 continue;
             }

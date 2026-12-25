@@ -1,0 +1,43 @@
+#pragma once
+
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <string_view>
+
+#include "world/block/BlockRegistry.hpp"
+
+namespace gc::game {
+    // як гравець ставить блок
+    struct Placement {
+        int face;        // грань сусіда: 0 низ, 1 верх, 2 північ, 3 південь, 4 захід, 5 схід
+        bool upperHalf;  // клацнув у верхню половину грані
+        float yaw;       // куди дивиться, у градусах; 0: на південь
+    };
+
+    // чверть кола, у яку дивиться гравець: 0 південь, 1 захід, 2 північ, 3 схід
+    inline int quarterOf(float yaw) {
+        const auto quarter = static_cast<int>(std::lround(std::remainder(yaw, 360.f) / 90.f));  // -2..2
+        return (quarter + 4) % 4;
+    }
+
+    // який саме стан поставити
+    inline std::int32_t placedState(const world::BlockRegistry& types, std::int32_t block, const Placement& how) {
+        const auto* state = types.find(block);
+        if (!state) {
+            return block;
+        }
+        if (types.has<world::Pillar>(*state)) {
+            static constexpr std::array<std::string_view, 6> AXES{"y", "y", "z", "z", "x", "x"};
+            return types.with(*state, {{"pillar_axis", AXES.at(static_cast<std::size_t>(how.face))}});
+        }
+        if (types.has<world::Trapdoor>(*state)) {
+            // петлі з дальнього від гравця боку; числа ванільні
+            static constexpr std::array<std::int32_t, 4> DIRECTIONS{3, 0, 2, 1};  // південь, захід, північ, схід
+            const auto direction = DIRECTIONS.at(static_cast<std::size_t>(quarterOf(how.yaw)));
+            const bool top = how.face == 0 || (how.face != 1 && how.upperHalf);
+            return types.with(*state, {{"direction", direction}, {"upside_down_bit", top}});
+        }
+        return block;  // цьому блоку байдуже, як його ставлять
+    }
+}  // namespace gc::game

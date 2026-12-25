@@ -28,12 +28,12 @@ TEST_CASE("час копання рукою") {
 TEST_CASE("що випадає з блока") {
     const auto types = world::vanillaBlocks();
     const auto drop = [&](std::int32_t hash) { return world::dropOf(types, *types.find(hash)); };
-    CHECK(drop(world::blocks::GRASS.hash)->block == world::blocks::DIRT.hash);
-    CHECK(drop(world::blocks::OAK_LOG.hash)->block == world::blocks::OAK_LOG.hash);
+    CHECK(drop(world::blocks::GRASS.hash)->name == world::blocks::DIRT.name);
+    CHECK(drop(world::blocks::OAK_LOG.hash)->name == world::blocks::OAK_LOG.name);
     CHECK(drop(world::blocks::STONE.hash) == nullptr);  // потрібне кайло
     CHECK(drop(world::blocks::GLASS.hash) == nullptr);
     // лежача колода падає тим самим предметом
-    CHECK(drop(world::blockHash("minecraft:oak_log", {{"pillar_axis", "x"}}))->block == world::blocks::OAK_LOG.hash);
+    CHECK(drop(world::blockHash("minecraft:oak_log", {{"pillar_axis", "x"}}))->name == world::blocks::OAK_LOG.name);
 }
 
 TEST_CASE("дії копання читаються з пакета руху") {

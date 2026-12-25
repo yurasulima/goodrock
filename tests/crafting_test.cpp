@@ -90,7 +90,7 @@ TEST_CASE("нечесний або незавершений крафт нічо�
     Inventory inventory;
     inventory.put(0, LOG, 5);
     inventory.put(1, world::itemId("minecraft:dirt"), 5);
-    CHECK_FALSE(apply(inventory, {craft(PLANKS, 1), take(5, 4)}));  // нічого не витратив
+    CHECK_FALSE(apply(inventory, {craft(PLANKS, 1), take(5, 4)}));                      // нічого не витратив
     CHECK_FALSE(apply(inventory, {craft(PLANKS, 1), consume(ALL, 1, 1), take(5, 4)}));  // не той предмет
     CHECK_FALSE(apply(inventory, {craft(PLANKS, 2), consume(ALL, 0, 1), take(5, 8)}));  // замало
     CHECK_FALSE(apply(inventory, {craft(PLANKS, 1), consume(ALL, 0, 2), take(5, 4)}));  // забагато
@@ -181,9 +181,7 @@ TEST_CASE("при вході приходять рецепти, а паличк�
     client.join(server);
     CHECK(has(client.take(), PacketId::CRAFTING_DATA));
 
-    const auto* stick = world::findItem(STICK);
-    REQUIRE(stick);
-    CHECK(stick->block == 0);
+    CHECK(world::items().blockOf(STICK) == 0);
     auto player = client.session->player();
     player.inventory.put(0, STICK, 1);
     client.session->setPlayer(player);

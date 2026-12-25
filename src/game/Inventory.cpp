@@ -3,13 +3,16 @@
 #include <algorithm>
 #include <utility>
 
+#include "world/item/Items.hpp"
+
 namespace gc::game {
     int Inventory::add(std::int16_t id, int count) {
+        const int max = world::items().maxStack(id);
         // спершу доповнюємо початі стаки
         for (int slot = 0; slot < SLOTS && count > 0; ++slot) {
             auto& stack = stacks_.at(slot);
-            if (stack.id == id && !stack.empty()) {
-                const int part = std::min(count, MAX_STACK - stack.count);
+            if (stack.id == id && !stack.empty() && stack.count < max) {
+                const int part = std::min(count, max - stack.count);
                 stack.count = static_cast<std::uint8_t>(stack.count + part);
                 count -= part;
             }
@@ -17,7 +20,7 @@ namespace gc::game {
         // решту кладемо в порожні слоти
         for (int slot = 0; slot < SLOTS && count > 0; ++slot) {
             if (at(slot).empty()) {
-                const int part = std::min(count, MAX_STACK);
+                const int part = std::min(count, max);
                 put(slot, id, part);
                 count -= part;
             }
@@ -42,7 +45,7 @@ namespace gc::game {
             if (!whole) {
                 target.stackId = nextStackId_++;  // стак розділився, другій частині новий номер
             }
-        } else if (target.id == source.id && target.count + count <= MAX_STACK) {
+        } else if (target.id == source.id && target.count + count <= world::items().maxStack(target.id)) {
             target.count = static_cast<std::uint8_t>(target.count + count);
         } else {
             return false;

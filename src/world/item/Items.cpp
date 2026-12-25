@@ -1,40 +1,26 @@
 #include "Items.hpp"
 
-#include <algorithm>
-#include <iterator>
-#include <unordered_map>
-
 namespace gc::world {
-    namespace {
-        std::vector<Item> withBlocks() {
-            const auto blocks = vanillaBlocks();
-            std::vector<Item> items{std::begin(VANILLA_ITEMS), std::end(VANILLA_ITEMS)};
-            for (auto& item : items) {
-                const auto* block = blocks.find(item.name);
-                if (item.block == 0 && block) {
-                    item.block = block->hash;
-                }
+    ItemRegistry vanillaItems() {
+        ItemRegistry registry;
+        const auto blocks = vanillaBlocks();
+        for (const auto& [name, id, category] : VANILLA_ITEMS) {
+            registry.add(name, id, category);
+            if (const auto* block = blocks.find(name)) {
+                registry.set(name, PlacesBlock{block->hash});
             }
-            return items;
         }
 
-        std::unordered_map<std::int16_t, const Item*> byId(const std::vector<Item>& items) {
-            std::unordered_map<std::int16_t, const Item*> result;
-            for (const auto& item : items) {
-                result.emplace(item.id, &item);
-            }
-            return result;
-        }
-    }  // namespace
+        registry.set("minecraft:iron_sword", MaxStack{1});
+        registry.set("minecraft:iron_pickaxe", MaxStack{1});
+        registry.set("minecraft:bow", MaxStack{1});
+        registry.set("minecraft:elytra", MaxStack{1});
+        return registry;
+    }
 
-    const std::vector<Item> ITEMS = withBlocks();
-
-    // після ITEMS: у межах файла змінні створюються по черзі
-    static const auto ITEMS_BY_ID = byId(ITEMS);
-
-    const Item* findItem(std::int16_t id) {
-        const auto it = ITEMS_BY_ID.find(id);
-        return it == ITEMS_BY_ID.end() ? nullptr : it->second;
+    const ItemRegistry& items() {
+        static const auto registry = vanillaItems();
+        return registry;
     }
 
     const Item* dropOf(const BlockRegistry& blocks, const Block& block) {
@@ -43,8 +29,6 @@ namespace gc::world {
             return nullptr;
         }
         const auto* loot = blocks.get<Loot>(block);
-        const auto name = loot ? loot->item : blocks.get<BlockType>(block)->name;
-        const auto it = std::ranges::find(ITEMS, name, &Item::name);
-        return it == ITEMS.end() ? nullptr : &*it;
+        return items().find(loot ? loot->item : blocks.get<BlockType>(block)->name);
     }
 }  // namespace gc::world

@@ -1,7 +1,9 @@
 #include "BlockRegistry.hpp"
 
+#include <algorithm>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace gc::world {
@@ -9,11 +11,14 @@ namespace gc::world {
         const auto* collision = types_.try_get<Collision>(type);
         const bool solid = !collision || collision->solid;
 
+        const bool opens = types_.all_of<Opens>(type);
+
         int total = 1;
         for (const auto& property : properties) {
             total *= property.count;
         }
         std::vector<BlockState> states(properties.size());
+        std::vector<std::int32_t> hashes;
         for (int index = 0; index < total; ++index) {
             // номер стану розкладаємо на значення властивостей, як число на цифри
             int rest = index;
@@ -22,11 +27,17 @@ namespace gc::world {
                 rest /= properties[i].count;
             }
             const auto hash = blockHash(name, states);
-            if (!states_.emplace(hash, Block{.type = type, .hash = hash, .solid = solid}).second) {
+            const bool open = opens && std::ranges::any_of(states, [](const BlockState& state) {
+                                  return state.key == "open_bit" && state.value == decltype(state.value){true};
+                              });
+            if (!states_.emplace(hash, Block{.type = type, .hash = hash, .index = index, .solid = solid && !open})
+                         .second) {
                 throw std::logic_error("блок уже є в реєстрі: " + std::string{name});
             }
             firstStates_.try_emplace(name, hash);
+            hashes.push_back(hash);
         }
+        types_.emplace<States>(type, std::vector(properties.begin(), properties.end()), std::move(hashes));
     }
 
     const Block* BlockRegistry::find(std::int32_t hash) const {
@@ -37,6 +48,33 @@ namespace gc::world {
     const Block* BlockRegistry::find(std::string_view name) const {
         const auto it = firstStates_.find(name);
         return it == firstStates_.end() ? nullptr : find(it->second);
+    }
+
+    std::int32_t BlockRegistry::with(const Block& block, std::initializer_list<BlockState> changes) const {
+        const auto& [properties, hashes] = types_.get<States>(block.type);
+        int index = block.index;
+        for (const auto& change : changes) {
+            int step = 1;  // на скільки зсувається номер стану, коли значення властивості росте на одиницю
+            for (const auto& property : properties) {
+                if (property.key == change.key) {
+                    const int current = index / step % property.count;
+                    for (int value = 0; value < property.count; ++value) {
+                        if (property.state(value).value == change.value) {
+                            index += (value - current) * step;
+                            break;
+                        }
+                    }
+                    break;
+                }
+                step *= property.count;
+            }
+        }
+        return hashes[static_cast<std::size_t>(index)];
+    }
+
+    bool BlockRegistry::isOn(const Block& block, std::string_view flag) const {
+        // якщо вимкнути й нічого не змінилося, прапорець і так був вимкнений
+        return with(block, {{flag, false}}) != block.hash;
     }
 
     bool BlockRegistry::isSolid(std::int32_t hash) const {

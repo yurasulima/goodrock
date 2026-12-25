@@ -40,8 +40,8 @@ namespace gc::server {
         int radius = protocol::CHUNK_RADIUS;      // радіус чанків, які клієнт має
         std::vector<std::pair<int, int>> wanted;  // ще не надіслані чанки
 
-        std::unordered_map<std::uint64_t, std::uint64_t> known;  // id сутності -> тік, коли бачили востаннє
-        std::unordered_set<std::uint64_t> knownPlayers;  // id гравців, яких клієнт бачить
+        std::unordered_map<std::uint64_t, std::uint64_t> known;     // id сутності -> тік, коли бачили востаннє
+        std::unordered_set<std::uint64_t> knownPlayers;             // id гравців, яких клієнт бачить
         std::unordered_map<std::uint64_t, SentWaypoint> waypoints;  // позначки, які клієнт має на локатор-барі
 
         game::MovementLimit limit;
@@ -89,7 +89,9 @@ namespace gc::server {
 
         // блоки
         void breakBlocks(Session& session);
-        void placeBlocks(Session& session);
+        void useBlocks(Session& session);  // кліки: відкрити блок або поставити новий
+        bool openBlock(const Session& session, const protocol::BlockClick& click);
+        void placeBlock(Session& session, const protocol::BlockClick& click);
         void digBlocks(Session& session, PlayerLink& link);
         void startDigging(const Session& session, PlayerLink& link, const protocol::BlockAction& target);
         void stopDigging(PlayerLink& link);

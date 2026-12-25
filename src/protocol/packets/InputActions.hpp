@@ -11,7 +11,7 @@ namespace gc::protocol {
     struct BlockAction {
         static constexpr int START = 0;
         static constexpr int ABORT = 1;
-        static constexpr int DESTROY = 26;  // клієнт вважає, що докопав
+        static constexpr int DESTROY = 26;   // клієнт вважає, що докопав
         static constexpr int CONTINUE = 27;  // копає далі або перейшов на сусідній блок
 
         int action;
@@ -21,12 +21,14 @@ namespace gc::protocol {
 
     // хвіст PlayerAuthInput: усе, що йде після повороту голови
     struct InputActions {
+        bool sneaking = false;
         std::vector<BlockAction> blocks;
         std::optional<StackRequest> request;
 
         void read(BinaryReader& r) {
             for (auto flags = r.varuint(); flags > 0; --flags) {
-                r.varint();  // стрибок, присідання тощо
+                constexpr std::int64_t SNEAKING = 8;
+                sneaking |= r.varint() == SNEAKING;  // решта: стрибок, біг тощо
             }
             r.varuint();  // миша, дотик чи геймпад
             r.varuint();  // режим екрана

@@ -6,6 +6,7 @@
 #include <span>
 #include <string_view>
 #include <unordered_map>
+#include <vector>
 
 #include "BlockProperty.hpp"
 
@@ -31,10 +32,24 @@ namespace gc::world {
         std::string_view item;
     };
 
+    // компонент: блок лягає вздовж осі тієї грані, по якій клацнули; потребує властивості pillar_axis
+    struct Pillar {};
+
+    // компонент: клік відкриває й закриває блок; потребує властивості open_bit.
+    // Крізь відкритий можна пройти
+    struct Opens {};
+
+    // компонент: ставиться як люк; потребує властивостей direction і upside_down_bit
+    struct Trapdoor {};
+
+    // компонент: на місце цього блока можна поставити інший
+    struct Replaceable {};
+
     // один стан виду: «дубова колода, що лежить уздовж x»
     struct Block {
         entt::entity type;
         std::int32_t hash;
+        int index;   // місце серед станів свого виду
         bool solid;  // копія з Collision: фізика питає це щотіка
     };
 
@@ -70,7 +85,26 @@ namespace gc::world {
             return types_.try_get<Component>(block.type);
         }
 
+        // чи є компонент; для компонентів без полів, як Pillar
+        template <class Component>
+        bool has(const Block& block) const {
+            return types_.all_of<Component>(block.type);
+        }
+
+        // Хеш того самого блока з іншими властивостями: with(log, {{"pillar_axis", "x"}}).
+        // Властивість чи значення, яких у нього немає, пропускає
+        std::int32_t with(const Block& block, std::initializer_list<BlockState> changes) const;
+
+        // чи увімкнена властивість-прапорець: isOn(door, "open_bit"); false, якщо її немає
+        bool isOn(const Block& block, std::string_view flag) const;
+
     private:
+        // усі стани виду; хеш стоїть на місці Block::index
+        struct States {
+            std::vector<BlockProperty> properties;
+            std::vector<std::int32_t> hashes;
+        };
+
         template <class... Components>
         entt::entity create(std::string_view name, std::span<const BlockProperty> properties,
                             const Components&... components) {

@@ -121,7 +121,7 @@ TEST_CASE("клієнт бере предмет із меню, а обман с�
     auto packets = client.take();
     CHECK(countOf(packets, PacketId::ITEM_STACK_RESPONSE) == 1);
     CHECK_FALSE(has(packets, PacketId::INVENTORY_CONTENT));
-    CHECK(client.session->inventory().at(20).id == world::ITEMS[1].id);
+    CHECK(client.session->inventory().at(20).id == world::items().all()[1].id);
     CHECK(client.session->inventory().at(20).count == 64);
 
     BinaryWriter leftover;  // з меню взяли, але нікуди не поклали

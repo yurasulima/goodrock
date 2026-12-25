@@ -103,6 +103,9 @@ namespace gc::server {
         const Look& look() const {
             return look_;
         }
+        bool isSneaking() const {
+            return sneaking_;
+        }
 
         // що гравець зробив із минулого тіка
         std::vector<protocol::Vec3> takeMoves() {
@@ -214,6 +217,7 @@ namespace gc::server {
         std::optional<protocol::Vec3> position_;
         int staleMoves_ = 0;  // скільки ще пакетів зі старим місцем пробачимо після телепорту
         Look look_;
+        bool sneaking_ = false;
         game::GameMode mode_ = game::GameMode::CREATIVE;
         int health_ = game::MAX_HEALTH;
         game::Inventory inventory_;

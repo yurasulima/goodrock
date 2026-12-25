@@ -6,6 +6,7 @@
 #include "game/Inventory.hpp"
 #include "game/World.hpp"
 #include "world/block/Blocks.hpp"
+#include "world/item/Items.hpp"
 
 using namespace gc;
 using game::Inventory;
@@ -72,7 +73,7 @@ TEST_CASE("предмет із курсора повертається у віл
 TEST_CASE("предмет із курсора доповнює стак, а зайве падає на землю") {
     Inventory inventory;
     for (int slot = 0; slot < Inventory::SLOTS; ++slot) {
-        inventory.put(slot, 1, Inventory::MAX_STACK);
+        inventory.put(slot, 1, 64);
     }
     inventory.put(4, 2, 60);
     inventory.put(Inventory::CURSOR, 2, 10);
@@ -120,4 +121,13 @@ TEST_CASE("у кожного гравця й моба свій номер, і в
     CHECK(id(a) != 1);  // 1: гравець для самого себе
     world.setPosition(a, {5.f, 17.f, 5.f});
     CHECK(world.registry().get<entity::Position>(a).x == 5.f);
+}
+
+TEST_CASE("мечі не складаються в один слот") {
+    constexpr auto SWORD = world::itemId("minecraft:iron_sword");
+    Inventory inventory;
+    CHECK(inventory.add(SWORD, 2) == 0);
+    CHECK(inventory.at(0).count == 1);
+    CHECK(inventory.at(1).count == 1);
+    CHECK_FALSE(inventory.move(0, 1, 1));
 }

@@ -46,13 +46,13 @@ namespace gc::server {
 
     namespace {
         constexpr std::array GAME_RULES{
-                protocol::GameRule{.name = "playerWaypoints", .value = 1u},  // 1: видно всіх, 0: вимкнено
+                protocol::GameRule{.name = "playerWaypoints", .value = 1u},    // 1: видно всіх, 0: вимкнено
                 protocol::GameRule{.name = "showCoordinates", .value = true},  // координати вгорі зліва
         };
 
         std::vector<protocol::ItemEntry> itemEntries() {
             std::vector<protocol::ItemEntry> entries;
-            for (const auto& item : world::ITEMS) {
+            for (const auto& item : world::items().all()) {
                 entries.push_back({.name = item.name, .id = item.id});
             }
             return entries;
@@ -60,9 +60,10 @@ namespace gc::server {
 
         std::vector<protocol::CreativeItem> creativeItems() {
             std::vector<protocol::CreativeItem> items;
-            for (const auto& item : world::ITEMS) {
-                items.push_back(
-                        {.id = item.id, .block = item.block, .category = static_cast<std::uint8_t>(item.category)});
+            for (const auto& item : world::items().all()) {
+                items.push_back({.id = item.id,
+                                 .block = world::items().blockOf(item.id),
+                                 .category = static_cast<std::uint8_t>(item.category)});
             }
             return items;
         }
@@ -74,9 +75,9 @@ namespace gc::server {
                                             .height = recipe.height,
                                             .output = recipe.output,
                                             .count = static_cast<std::uint16_t>(recipe.count),
-                                            .block = world::findItem(recipe.output)->block};
+                                            .block = world::items().blockOf(recipe.output)};
                 for (int cell = 0; cell < recipe.width * recipe.height; ++cell) {
-                    const auto* item = world::findItem(recipe.input.at(cell));
+                    const auto* item = world::items().find(recipe.input.at(cell));
                     entry.input.push_back(item ? item->name : "");
                 }
                 entries.push_back(std::move(entry));
@@ -85,8 +86,10 @@ namespace gc::server {
         }
 
         protocol::ItemStack shown(const game::ItemStack& stack) {
-            const auto* item = world::findItem(stack.id);
-            return {.id = stack.id, .stackId = stack.stackId, .count = stack.count, .block = item ? item->block : 0};
+            return {.id = stack.id,
+                    .stackId = stack.stackId,
+                    .count = stack.count,
+                    .block = world::items().blockOf(stack.id)};
         }
     }  // namespace
 
@@ -483,6 +486,7 @@ namespace gc::server {
     void Session::handleInputActions(protocol::BinaryReader& reader) {
         protocol::InputActions actions;
         actions.read(reader);
+        sneaking_ = actions.sneaking;
         for (const auto& action : actions.blocks) {
             if (blockActions_.size() < 64) {
                 blockActions_.push_back(action);

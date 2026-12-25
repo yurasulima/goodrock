@@ -12,6 +12,7 @@
 #include "game/PlayerData.hpp"
 #include "storage/MemoryStore.hpp"
 #include "world/block/Blocks.hpp"
+#include "world/item/Items.hpp"
 
 using namespace gc;
 using namespace gc::test;
@@ -26,15 +27,20 @@ namespace {
 
     // сервер з одним гравцем, який уже стоїть на землі
     struct Fixture {
-        explicit Fixture(game::GameMode mode = game::GameMode::CREATIVE) {
-            auto data = game::newPlayer();
-            data.mode = mode;
+        explicit Fixture(game::GameMode mode = game::GameMode::CREATIVE) : Fixture{playerIn(mode)} {}
+        explicit Fixture(const game::PlayerData& data) {
             store->put({{game::playerKey("1"), game::packPlayer(data)}});
             server = std::make_unique<server::Server>(store);
             player.join(*server);
             player.move(GROUND);
             server->tick();
             player.take();
+        }
+
+        static game::PlayerData playerIn(game::GameMode mode) {
+            auto data = game::newPlayer();
+            data.mode = mode;
+            return data;
         }
 
         std::vector<Received> tick(int count = 1) {
@@ -177,6 +183,51 @@ TEST_CASE("блок ставиться з кожного боку сусіда")
         f.player.click(11, 18, 8, side.face, 7);
         CHECK(shownBlocks(f.tick()) == std::vector<ShownBlock>{{side.x, side.y, side.z, GLASS.hash}});
     }
+}
+
+TEST_CASE("колода, поставлена на стіну, лежить") {
+    Fixture f;
+    f.player.click(11, 15, 8, 1, 0);  // камінь, до якого чіплятимемо
+    f.tick();
+    f.player.click(11, 16, 8, 5, 5);
+    CHECK(shownBlocks(f.tick()) ==
+          std::vector<ShownBlock>{{12, 16, 8, world::blockHash("minecraft:oak_log", {{"pillar_axis", "x"}})}});
+    f.player.click(11, 16, 8, 1, 5);
+    CHECK(shownBlocks(f.tick()) == std::vector<ShownBlock>{{11, 17, 8, world::blocks::OAK_LOG.hash}});
+}
+
+TEST_CASE("клік відкриває люк, а навпочіпки з блоком у руці ставить блок поруч") {
+    constexpr auto TRAPDOOR = world::itemId("minecraft:trapdoor");
+    const auto trapdoor = [](bool open) {
+        return world::blockHash("minecraft:trapdoor",
+                                {{"direction", 3}, {"open_bit", open}, {"upside_down_bit", false}});
+    };
+    auto data = game::newPlayer();
+    data.mode = game::GameMode::SURVIVAL;
+    data.inventory.clear(0);
+    data.inventory.put(0, TRAPDOOR, 5);
+    data.inventory.clear(8);  // порожня рука
+    Fixture f{data};
+
+    f.player.click(11, 15, 8, 1, 0);
+    CHECK(shownBlocks(f.tick()) == std::vector<ShownBlock>{{11, 16, 8, trapdoor(false)}});
+    CHECK(f.player.session->inventory().at(0).count == 4);
+
+    f.player.click(11, 16, 8, 1, 0);
+    const auto opened = f.tick();
+    CHECK(shownBlocks(opened) == std::vector<ShownBlock>{{11, 16, 8, trapdoor(true)}});
+    CHECK(has(opened, PacketId::LEVEL_SOUND));
+    CHECK(f.player.session->inventory().at(0).count == 4);  // нічого не поставили
+
+    f.player.click(11, 16, 8, 1, 8);  // порожньою рукою теж
+    CHECK(shownBlocks(f.tick()) == std::vector<ShownBlock>{{11, 16, 8, trapdoor(false)}});
+
+    f.player.move(GROUND, {}, 0.f, 0.f, true);
+    f.player.click(11, 16, 8, 1, 1);
+    CHECK(shownBlocks(f.tick()) == std::vector<ShownBlock>{{11, 17, 8, world::blocks::COBBLESTONE.hash}});
+    f.player.move(GROUND, {}, 0.f, 0.f, true);
+    f.player.click(11, 16, 8, 1, 8);  // навпочіпки, але рука порожня
+    CHECK(shownBlocks(f.tick()) == std::vector<ShownBlock>{{11, 16, 8, trapdoor(true)}});
 }
 
 TEST_CASE("блок не ставиться в гравця, в зайняте місце і в повітрі") {

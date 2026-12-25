@@ -74,8 +74,8 @@ namespace gc::game {
         for (int slot = 0; slot < Inventory::SLOTS; ++slot) {
             const auto id = static_cast<std::int16_t>(r.varint());
             const int count = r.u8();
-            if (count > 0 && world::findItem(id)) {  // предмет могли прибрати з гри
-                player.inventory.put(slot, id, count);
+            if (count > 0 && world::items().find(id)) {  // предмет могли прибрати з гри
+                player.inventory.put(slot, id, std::min(count, world::items().maxStack(id)));
             }
         }
         if (version >= 2) {

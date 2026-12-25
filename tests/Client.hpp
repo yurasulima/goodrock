@@ -129,16 +129,19 @@ namespace gc::test {
         }
 
         // клієнт шле це щотіка: де стоїть, куди дивиться і що копає
-        void move(protocol::Vec3 feet, const std::vector<BlockAction>& actions = {}, float pitch = 0.f,
-                  float yaw = 0.f) {
+        void move(protocol::Vec3 feet, const std::vector<BlockAction>& actions = {}, float pitch = 0.f, float yaw = 0.f,
+                  bool sneaking = false) {
             BinaryWriter w;
             w.f32(pitch);
             w.f32(yaw);
             w.vec3({feet.x, feet.y + protocol::EYE_HEIGHT, feet.z});
             w.f32(0.f);  // move vector
             w.f32(0.f);
-            w.f32(yaw);    // голова
-            w.varuint(0);  // прапорці
+            w.f32(yaw);                   // голова
+            w.varuint(sneaking ? 1 : 0);  // прапорці
+            if (sneaking) {
+                w.varint(8);
+            }
             w.varuint(1);  // миша
             w.varuint(0);
             w.varint(2);
@@ -170,7 +173,7 @@ namespace gc::test {
         }
 
         // клац предметом зі швидкого слота по грані блока
-        void click(int x, int y, int z, int face, int slot) {
+        void click(int x, int y, int z, int face, int slot, float hitY = 0.f) {
             BinaryWriter w;
             w.varint(0);
             w.boolean(false);
@@ -181,6 +184,15 @@ namespace gc::test {
             w.blockPos(x, y, z);
             w.u8(static_cast<std::uint8_t>(face));
             w.varint(slot);
+            w.u8(0);                 // рука
+            w.le(std::uint16_t{0});  // предмет: сервер йому не вірить
+            w.le(std::uint16_t{0});
+            w.varuint(0);
+            w.boolean(false);
+            w.varuint(0);
+            w.string("");
+            w.vec3({});                  // де гравець
+            w.vec3({0.5f, hitY, 0.5f});  // куди влучив
             send(PacketId::INVENTORY_TRANSACTION, w);
         }
 

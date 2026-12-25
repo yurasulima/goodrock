@@ -57,6 +57,7 @@ namespace gc::protocol {
         SET_LOCAL_PLAYER_AS_INITIALIZED = 113,
 
         NETWORK_CHUNK_PUBLISHER_UPDATE = 121,
+        LEVEL_SOUND = 123,
 
         NETWORK_SETTINGS = 143,
         PLAYER_AUTH_INPUT = 144,

@@ -90,7 +90,7 @@ namespace gc::server {
                 }
                 inventory.clear(Inventory::CREATED);
                 if (left_ > 0) {
-                    inventory.put(Inventory::CREATED, item_, std::min(left_, Inventory::MAX_STACK));
+                    inventory.put(Inventory::CREATED, item_, std::min(left_, world::items().maxStack(item_)));
                 }
             }
 
@@ -105,10 +105,12 @@ namespace gc::server {
                 return craft.start(action.recipeId, action.count);
             }
             if (action.type == Type::CREATE) {
-                if (action.creativeId == 0 || action.creativeId > world::ITEMS.size()) {
+                const auto& menu = world::items().all();
+                if (action.creativeId == 0 || action.creativeId > menu.size()) {
                     return false;
                 }
-                inventory.put(Inventory::CREATED, world::ITEMS[action.creativeId - 1].id, Inventory::MAX_STACK);
+                const auto id = menu[action.creativeId - 1].id;
+                inventory.put(Inventory::CREATED, id, world::items().maxStack(id));
                 return true;
             }
 

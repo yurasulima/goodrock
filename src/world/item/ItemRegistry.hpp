@@ -1,0 +1,77 @@
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <entt/entity/registry.hpp>
+#include <string_view>
+#include <unordered_map>
+#include <vector>
+
+namespace gc::world {
+    // вкладка креативного меню, числа з протоколу
+    enum class Category : std::uint8_t { CONSTRUCTION = 1, NATURE = 2, EQUIPMENT = 3, ITEMS = 4 };
+
+    // компонент: предмет можна поставити; без нього це просто предмет
+    struct PlacesBlock {
+        std::int32_t block;  // хеш стану
+    };
+
+    // компонент: скільки штук влазить в один слот; без нього DEFAULT_STACK
+    struct MaxStack {
+        int count;
+    };
+
+    // вид предмета; усе інше про нього кажуть компоненти
+    struct Item {
+        entt::entity type;
+        std::string_view name;
+        std::int16_t id;  // номер у протоколі, з ванільного списку
+        Category category;
+    };
+
+    // Заповнюється один раз, далі тільки читається
+    class ItemRegistry {
+    public:
+        static constexpr int DEFAULT_STACK = 64;
+
+        // add("minecraft:stick", 323, Category::ITEMS); std::logic_error, якщо ім'я чи номер уже є
+        void add(std::string_view name, std::int16_t id, Category category);
+
+        // дає предмету компоненти: set("minecraft:cake", MaxStack{1}); std::logic_error, якщо предмета немає
+        template <class... Components>
+        void set(std::string_view name, const Components&... components) {
+            const auto type = require(name).type;
+            (types_.emplace_or_replace<Components>(type, components), ...);
+        }
+
+        // nullptr, якщо такого предмета немає
+        const Item* find(std::int16_t id) const;
+        const Item* find(std::string_view name) const;
+
+        // усі предмети в порядку креативного меню
+        const std::vector<Item>& all() const {
+            return items_;
+        }
+
+        // компонент; nullptr, якщо його немає
+        template <class Component>
+        const Component* get(const Item& item) const {
+            return types_.try_get<Component>(item.type);
+        }
+
+        // те, що питають найчастіше; незнайомий предмет звичайний
+        int maxStack(std::int16_t id) const;
+        std::int32_t blockOf(std::int16_t id) const;  // 0, якщо це не блок
+
+    private:
+        const Item& require(std::string_view name) const;
+
+        entt::registry types_;  // сутність тут це вид предмета, а не предмет в інвентарі
+        std::vector<Item> items_;
+        std::unordered_map<std::int16_t, std::size_t> byId_;  // місце в items_
+        std::unordered_map<std::string_view, std::size_t> byName_;
+    };
+
+    // усі предмети, які знає ядро
+    ItemRegistry vanillaItems();
+}  // namespace gc::world

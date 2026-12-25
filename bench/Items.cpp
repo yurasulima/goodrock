@@ -68,7 +68,7 @@ namespace {
             w.varuint(2);          // дві дії
             w.varuint(12);         // взяти з меню
             w.u8(12);
-            w.varuint(1 + i % world::ITEMS.size());
+            w.varuint(1 + i % world::items().all().size());
             w.u8(1);
             w.varuint(3);  // викинути
             w.u8(3);

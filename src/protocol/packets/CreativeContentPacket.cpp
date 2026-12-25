@@ -7,7 +7,7 @@
 
 namespace gc::protocol {
     namespace {
-        constexpr std::array<std::uint8_t, 3> CATEGORIES{1, 2, 4};  // спорядження (3) поки немає
+        constexpr std::array<std::uint8_t, 4> CATEGORIES{1, 2, 3, 4};
     }
 
     void CreativeContentPacket::write(BinaryWriter& w) const {

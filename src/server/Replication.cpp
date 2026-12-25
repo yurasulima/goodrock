@@ -35,11 +35,10 @@ namespace gc::server {
         protocol::AddItemActorPacket addItem(std::uint64_t id, const entity::DroppedItem& item,
                                              const protocol::Vec3& position, const entity::Velocity& v) {
             constexpr float TICK = 0.05f;
-            const auto* known = world::findItem(item.id);
             const protocol::ItemStack stack{.id = item.id,
                                             .stackId = static_cast<std::int32_t>(id),
                                             .count = item.count,
-                                            .block = known ? known->block : 0};
+                                            .block = world::items().blockOf(item.id)};
             return {id, stack, position, {v.x * TICK, v.y * TICK, v.z * TICK}};
         }
 
