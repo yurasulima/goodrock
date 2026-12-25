@@ -37,7 +37,7 @@ namespace gc::server {
             const protocol::ItemStack stack{.id = item.id,
                                             .stackId = static_cast<std::int32_t>(id),
                                             .count = item.count,
-                                            .block = known ? known->block.hash : 0};
+                                            .block = known ? known->block : 0};
             return {id, stack, position, {v.x * TICK, v.y * TICK, v.z * TICK}};
         }
     }  // namespace

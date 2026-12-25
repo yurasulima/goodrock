@@ -23,6 +23,8 @@ namespace gc::game {
         static constexpr int SLOTS = 36;    // 0..8 швидкі, 9..35 решта
         static constexpr int CURSOR = 36;   // те, що «в руці» мишки
         static constexpr int CREATED = 37;  // щойно взяте з креативного меню
+        static constexpr int GRID = 38;     // 38..41 сітка крафту
+        static constexpr int GRID_SLOTS = 4;
         static constexpr int MAX_STACK = 64;
 
         const ItemStack& at(int slot) const {
@@ -38,16 +40,18 @@ namespace gc::game {
         bool swap(int a, int b);
         bool remove(int from, int count);
         bool drop(int from, int count);  // викинути на землю
-        void dropAll();                  // разом із тим, що на курсорі
+        void dropAll();                  // разом із курсором і сіткою крафту
         std::vector<ItemStack> takeDropped() {
             return std::exchange(dropped_, {});
         }
 
-        // перекладає предмет із курсора у вільний слот; false, якщо курсор порожній
-        bool returnCursor();
+        // забирає в інвентар те, що лишилося на курсорі й у сітці крафту; false, якщо там порожньо
+        bool returnItems();
 
     private:
-        std::array<ItemStack, SLOTS + 2> stacks_{};
+        bool returnSlot(int slot);
+
+        std::array<ItemStack, GRID + GRID_SLOTS> stacks_{};
         std::int32_t nextStackId_ = 1;
         std::vector<ItemStack> dropped_;  // викинуте за цей тік, забирає Server
     };

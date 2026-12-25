@@ -60,10 +60,10 @@ TEST_CASE("забрати можна лише те, що є") {
 
 TEST_CASE("предмет із курсора повертається у вільний слот") {
     Inventory inventory;
-    CHECK_FALSE(inventory.returnCursor());  // курсор порожній
+    CHECK_FALSE(inventory.returnItems());  // курсор порожній
     inventory.put(0, 1, 5);
     inventory.put(Inventory::CURSOR, 2, 3);
-    REQUIRE(inventory.returnCursor());
+    REQUIRE(inventory.returnItems());
     CHECK(inventory.at(Inventory::CURSOR).empty());
     CHECK(inventory.at(1).id == 2);
     CHECK(inventory.at(1).count == 3);
@@ -76,7 +76,7 @@ TEST_CASE("предмет із курсора доповнює стак, а за
     }
     inventory.put(4, 2, 60);
     inventory.put(Inventory::CURSOR, 2, 10);
-    REQUIRE(inventory.returnCursor());
+    REQUIRE(inventory.returnItems());
     CHECK(inventory.at(Inventory::CURSOR).empty());
     CHECK(inventory.at(4).count == 64);
     const auto dropped = inventory.takeDropped();

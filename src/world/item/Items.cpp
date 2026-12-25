@@ -16,7 +16,7 @@ namespace gc::world {
             return nullptr;
         }
         const auto hash = block.hash == blocks::GRASS.hash ? blocks::DIRT.hash : block.hash;
-        const auto it = std::ranges::find(ITEMS, hash, [](const Item& item) { return item.block.hash; });
+        const auto it = std::ranges::find(ITEMS, hash, &Item::block);
         return it == ITEMS.end() ? nullptr : &*it;
     }
 }  // namespace gc::world

@@ -13,12 +13,13 @@ namespace gc::protocol {
     };
 
     struct StackAction {
-        enum class Type { MOVE, SWAP, REMOVE, DROP, CREATE };
+        enum class Type { MOVE, SWAP, REMOVE, DROP, CREATE, CRAFT, CONSUME };
         Type type;
-        int count = 0;
+        int count = 0;  // для CRAFT: скільки разів
         StackSlot from;
         StackSlot to;
         std::uint64_t creativeId = 0;  // лише для CREATE
+        std::uint64_t recipeId = 0;    // лише для CRAFT
     };
 
     struct StackRequest {
@@ -106,11 +107,31 @@ namespace gc::protocol {
                     request.actions.push_back(action);
                     return true;
                 }
+                case 5: {  // витратити на крафт
+                    StackAction action{.type = Type::CONSUME};
+                    action.count = r.u8();
+                    action.from = readSlot(r);
+                    request.actions.push_back(action);
+                    return true;
+                }
                 case 9:          // копав цим предметом: міцності в нас ще немає
                     r.varint();  // слот
                     r.varint();  // міцність
                     r.i32();     // номер стака
                     return true;
+                case 10:    // скрафтити з того, що в сітці
+                case 11: {  // скрафтити з книги рецептів
+                    StackAction action{.type = Type::CRAFT};
+                    action.recipeId = r.varuint();
+                    action.count = r.u8();
+                    if (kind == 11) {
+                        for (auto count = r.varuint(); count > 0; --count) {
+                            skipIngredient(r);
+                        }
+                    }
+                    request.actions.push_back(action);
+                    return true;
+                }
                 case 12: {  // взяти з креативного меню
                     StackAction action{.type = Type::CREATE};
                     action.creativeId = r.varuint();
@@ -127,6 +148,20 @@ namespace gc::protocol {
                 default:
                     return false;
             }
+        }
+
+        static void skipIngredient(BinaryReader& r) {
+            const auto kind = r.varuint();
+            r.u8();  // той самий номер у старому форматі
+            if (kind != 0) {
+                r.string();  // ім'я, вираз або тег
+            }
+            if (kind == 1) {
+                r.varint();  // metadata
+            } else if (kind == 2) {
+                r.le<std::uint16_t>();  // версія виразу
+            }
+            r.le<std::uint16_t>();  // кількість
         }
 
         static void skipResult(BinaryReader& r) {

@@ -15,11 +15,13 @@
 #include "protocol/Constants.hpp"
 #include "protocol/packets/ChunkRadiusUpdatedPacket.hpp"
 #include "protocol/packets/ContainerPackets.hpp"
+#include "protocol/packets/CraftingDataPacket.hpp"
 #include "protocol/packets/CreativeContentPacket.hpp"
 #include "protocol/packets/DisconnectPacket.hpp"
 #include "protocol/packets/GameModePackets.hpp"
 #include "protocol/packets/HealthPackets.hpp"
 #include "protocol/packets/InventoryContentPacket.hpp"
+#include "protocol/packets/InventorySlotPacket.hpp"
 #include "protocol/packets/ItemRegistryPacket.hpp"
 #include "protocol/packets/ItemStackRequestPacket.hpp"
 #include "protocol/packets/ItemStackResponsePacket.hpp"
@@ -38,6 +40,7 @@
 #include "protocol/packets/VoxelShapesPacket.hpp"
 #include "world/Chunk.hpp"
 #include "world/item/Items.hpp"
+#include "world/item/Recipes.hpp"
 
 namespace gc::server {
 
@@ -50,7 +53,7 @@ namespace gc::server {
         std::vector<protocol::ItemEntry> itemEntries() {
             std::vector<protocol::ItemEntry> entries;
             for (const auto& item : world::ITEMS) {
-                entries.push_back({.name = item.block.name, .id = item.id});
+                entries.push_back({.name = item.name, .id = item.id});
             }
             return entries;
         }
@@ -58,11 +61,32 @@ namespace gc::server {
         std::vector<protocol::CreativeItem> creativeItems() {
             std::vector<protocol::CreativeItem> items;
             for (const auto& item : world::ITEMS) {
-                items.push_back({.id = item.id,
-                                 .block = item.block.hash,
-                                 .category = static_cast<std::uint8_t>(item.category)});
+                items.push_back(
+                        {.id = item.id, .block = item.block, .category = static_cast<std::uint8_t>(item.category)});
             }
             return items;
+        }
+
+        std::vector<protocol::RecipeEntry> recipeEntries() {
+            std::vector<protocol::RecipeEntry> entries;
+            for (const auto& recipe : world::RECIPES) {
+                protocol::RecipeEntry entry{.width = recipe.width,
+                                            .height = recipe.height,
+                                            .output = recipe.output,
+                                            .count = static_cast<std::uint16_t>(recipe.count),
+                                            .block = world::findItem(recipe.output)->block};
+                for (int cell = 0; cell < recipe.width * recipe.height; ++cell) {
+                    const auto* item = world::findItem(recipe.input.at(cell));
+                    entry.input.push_back(item ? item->name : "");
+                }
+                entries.push_back(std::move(entry));
+            }
+            return entries;
+        }
+
+        protocol::ItemStack shown(const game::ItemStack& stack) {
+            const auto* item = world::findItem(stack.id);
+            return {.id = stack.id, .stackId = stack.stackId, .count = stack.count, .block = item ? item->block : 0};
         }
     }  // namespace
 
@@ -196,6 +220,7 @@ namespace gc::server {
         sendPacket(protocol::PlayStatusPacket{protocol::PlayStatusPacket::Status::PLAYER_SPAWN});
         sendPacket(protocol::CreativeContentPacket{creativeItems()});
         sendInventory();
+        sendPacket(protocol::CraftingDataPacket{recipeEntries()});
     }
 
     void Session::sendCenter(int x, int y, int z) {
@@ -211,12 +236,7 @@ namespace gc::server {
     void Session::sendInventory() {
         std::vector<protocol::ItemStack> slots;
         for (int slot = 0; slot < game::Inventory::SLOTS; ++slot) {
-            const auto& stack = inventory_.at(slot);
-            const auto* item = world::findItem(stack.id);
-            slots.push_back({.id = stack.id,
-                             .stackId = stack.stackId,
-                             .count = stack.count,
-                             .block = item ? item->block.hash : 0});
+            slots.push_back(shown(inventory_.at(slot)));
         }
         sendPacket(protocol::InventoryContentPacket{std::move(slots)});
     }
@@ -267,6 +287,14 @@ namespace gc::server {
 
     void Session::sendHealth() {
         sendPacket(protocol::UpdateHealthPacket{health_, game::MAX_HEALTH});
+    }
+
+    void Session::sendGrid() {
+        constexpr std::uint32_t FIRST = 28;  // так ці слоти нумерує клієнт
+        for (std::uint32_t i = 0; i < game::Inventory::GRID_SLOTS; ++i) {
+            const auto& stack = inventory_.at(game::Inventory::GRID + static_cast<int>(i));
+            sendPacket(protocol::InventorySlotPacket{protocol::InventorySlotPacket::UI, FIRST + i, shown(stack)});
+        }
     }
 
     void Session::handlePacket(const RawPacket& raw) {
@@ -486,6 +514,7 @@ namespace gc::server {
         }
         if (rejected) {
             sendInventory();  // клієнт помилився: показуємо, як є насправді
+            sendGrid();
         }
     }
 
@@ -509,8 +538,9 @@ namespace gc::server {
         if (window != NONE) {
             sendPacket(protocol::ContainerClosePacket{window, type});
         }
-        if (inventory_.returnCursor()) {
+        if (inventory_.returnItems()) {
             sendInventory();
+            sendGrid();
         }
     }
 

@@ -70,7 +70,7 @@ namespace gc::server {
                 return false;
             }
             if (const auto it = players_.find(session.get()); it != players_.end()) {
-                session->returnCursor();
+                session->returnItems();
                 dropItems(*session, it->second);  // що було на курсорі й не влізло
             }
             savePlayer(*session);
@@ -498,7 +498,7 @@ namespace gc::server {
             const bool known =
                     click.face >= 0 && click.face < 6 && click.slot >= 0 && click.slot < game::Inventory::HOTBAR;
             const auto* item = known ? world::findItem(session.inventory().at(click.slot).id) : nullptr;
-            if (!item || !inReach(session, click.x, click.y, click.z)) {
+            if (!item || item->block == 0 || !inReach(session, click.x, click.y, click.z)) {
                 continue;
             }
             const auto side = SIDES[click.face];
@@ -511,7 +511,7 @@ namespace gc::server {
                                   && !world::isSolid(blocks.getBlock(x, y, z))                // місце вільне
                                   && !entity::isOccupied(world_.registry(), x, y, z);  // там ніхто не стоїть
 
-            if (!canPlace || !blocks.setBlock(x, y, z, item->block.hash)) {
+            if (!canPlace || !blocks.setBlock(x, y, z, item->block)) {
                 // відмова: повертаємо клієнту справжній блок
                 session.sendPacket(protocol::UpdateBlockPacket{x, y, z, blocks.getBlock(x, y, z)});
             } else {

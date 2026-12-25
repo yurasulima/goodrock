@@ -2,18 +2,27 @@
 
 #include <array>
 #include <cstdint>
+#include <stdexcept>
+#include <string_view>
 
 #include "world/block/Blocks.hpp"
 
 namespace gc::world {
     // вкладка креативного меню, числа з протоколу
-    enum class Category : std::uint8_t { CONSTRUCTION = 1, NATURE = 2 };
+    enum class Category : std::uint8_t { CONSTRUCTION = 1, NATURE = 2, ITEMS = 4 };
 
-    // предмет, з якого ставиться блок; ім'я в них однакове
     struct Item {
-        Block block;
+        // предмет, з якого ставиться блок; ім'я в них однакове
+        constexpr Item(const Block& placed, std::int16_t id, Category category = Category::CONSTRUCTION)
+            : name{placed.name}, id{id}, category{category}, block{placed.hash} {}
+        // звичайний предмет, поставити його не можна
+        constexpr Item(std::string_view name, std::int16_t id, Category category = Category::ITEMS)
+            : name{name}, id{id}, category{category} {}
+
+        std::string_view name;
         std::int16_t id;  // номер предмета в протоколі, з ванільного списку
-        Category category = Category::CONSTRUCTION;
+        Category category;
+        std::int32_t block = 0;  // хеш блока; 0: це не блок
     };
 
     // усі предмети в порядку меню; перші дев'ять гравець отримує на старті
@@ -48,7 +57,19 @@ namespace gc::world {
             Item{blocks::SNOW, 80, Category::NATURE},
             Item{blocks::OBSIDIAN, 49, Category::NATURE},
             Item{blocks::NETHERRACK, 87, Category::NATURE},
+            Item{blocks::CRAFTING_TABLE, 58},
+            Item{"minecraft:stick", 323},
     };
+
+    // номер предмета за ім'ям; помилка в імені не дасть зібрати проєкт
+    consteval std::int16_t itemId(std::string_view name) {
+        for (const auto& item : ITEMS) {
+            if (item.name == name) {
+                return item.id;
+            }
+        }
+        throw std::invalid_argument("такого предмета немає");
+    }
 
     // nullptr, якщо такого предмета немає
     const Item* findItem(std::int16_t id);

@@ -110,16 +110,17 @@ namespace gc::world {
         inline constexpr Block SNOW = simple("minecraft:snow", 0.2f);
         inline constexpr Block OBSIDIAN = simple("minecraft:obsidian", 35.f, false);
         inline constexpr Block NETHERRACK = simple("minecraft:netherrack", 0.4f, false);
+        inline constexpr Block CRAFTING_TABLE = simple("minecraft:crafting_table", 2.5f);
 
         // новий блок треба дописати і сюди
         inline constexpr std::array ALL{
-                AIR,          STONE,         DIRT,        GRASS,         SAND,
-                BEDROCK,      WATER,         COBBLESTONE, OAK_PLANKS,    GLASS,
-                OAK_LOG,      STONE_BRICKS,  BRICKS,      SMOOTH_STONE,  MOSSY_COBBLESTONE,
-                BIRCH_PLANKS, SPRUCE_PLANKS, BOOKSHELF,   WHITE_WOOL,    RED_WOOL,
-                BLUE_WOOL,    GOLD_BLOCK,    IRON_BLOCK,  DIAMOND_BLOCK, GLOWSTONE,
-                SEA_LANTERN,  GRAVEL,        CLAY,        SNOW,          OBSIDIAN,
-                NETHERRACK,
+                AIR,          STONE,          DIRT,        GRASS,         SAND,
+                BEDROCK,      WATER,          COBBLESTONE, OAK_PLANKS,    GLASS,
+                OAK_LOG,      STONE_BRICKS,   BRICKS,      SMOOTH_STONE,  MOSSY_COBBLESTONE,
+                BIRCH_PLANKS, SPRUCE_PLANKS,  BOOKSHELF,   WHITE_WOOL,    RED_WOOL,
+                BLUE_WOOL,    GOLD_BLOCK,     IRON_BLOCK,  DIAMOND_BLOCK, GLOWSTONE,
+                SEA_LANTERN,  GRAVEL,         CLAY,        SNOW,          OBSIDIAN,
+                NETHERRACK,   CRAFTING_TABLE,
         };
     }  // namespace blocks
 

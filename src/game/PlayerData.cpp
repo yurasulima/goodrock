@@ -32,7 +32,7 @@ namespace gc::game {
 
     std::vector<std::uint8_t> packPlayer(const PlayerData& player) {
         auto inventory = player.inventory;  // копія: справжній курсор не чіпаємо
-        inventory.returnCursor();           // щоб предмет «у руці» мишки теж зберігся
+        inventory.returnItems();  // щоб предмети з курсора й сітки крафту теж збереглися
 
         core::BinaryWriter w;
         w.u8(VERSION);

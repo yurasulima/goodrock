@@ -81,20 +81,28 @@ namespace gc::game {
     }
 
     void Inventory::dropAll() {
-        for (int slot = 0; slot <= CURSOR; ++slot) {
+        clear(CREATED);
+        for (int slot = 0; slot < GRID + GRID_SLOTS; ++slot) {
             drop(slot, at(slot).count);
         }
-        clear(CREATED);
     }
 
-    bool Inventory::returnCursor() {
-        const auto stack = at(CURSOR);  // копія: курсор зараз очистимо
+    bool Inventory::returnItems() {
+        bool returned = returnSlot(CURSOR);
+        for (int slot = GRID; slot < GRID + GRID_SLOTS; ++slot) {
+            returned |= returnSlot(slot);
+        }
+        return returned;
+    }
+
+    bool Inventory::returnSlot(int slot) {
+        const auto stack = at(slot);  // копія: слот зараз очистимо
         if (stack.empty()) {
             return false;
         }
         const int left = add(stack.id, stack.count);
-        remove(CURSOR, stack.count - left);
-        drop(CURSOR, left);  // що не влізло, падає на землю
+        remove(slot, stack.count - left);
+        drop(slot, left);  // що не влізло, падає на землю
         return true;
     }
 }  // namespace gc::game

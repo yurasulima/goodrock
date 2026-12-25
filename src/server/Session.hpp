@@ -139,8 +139,8 @@ namespace gc::server {
         const game::Inventory& inventory() const {
             return inventory_;
         }
-        void returnCursor() {
-            inventory_.returnCursor();
+        void returnItems() {
+            inventory_.returnItems();
         }
         void dropInventory() {
             inventory_.dropAll();
@@ -187,6 +187,7 @@ namespace gc::server {
         void sendChunks(std::int32_t radius);
         void sendGameMode();
         void sendHealth();
+        void sendGrid();
 
         void handlePacket(const RawPacket& raw);
         void handleLogin();

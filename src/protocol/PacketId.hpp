@@ -40,6 +40,9 @@ namespace gc::protocol {
         CONTAINER_CLOSE = 47,
 
         INVENTORY_CONTENT = 49,
+        INVENTORY_SLOT = 50,
+
+        CRAFTING_DATA = 52,
 
         LEVEL_CHUNK = 58,
 
