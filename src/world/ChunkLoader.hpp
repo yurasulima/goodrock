@@ -39,6 +39,10 @@ namespace gc::world {
             }
         }
 
+        std::size_t pending() const {
+            return pending_.size();
+        }
+
     private:
         static constexpr std::size_t MAX_PENDING = 64;  // більше чанків одразу не беремо
 

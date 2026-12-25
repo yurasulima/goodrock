@@ -1,5 +1,6 @@
 #pragma once
 
+#include <chrono>
 #include <cstdint>
 #include <memory>
 #include <mutex>
@@ -17,6 +18,7 @@
 #include "PlayerStore.hpp"
 #include "Session.hpp"
 #include "TickStats.hpp"
+#include "core/Process.hpp"
 #include "game/Digging.hpp"
 #include "game/MovementLimit.hpp"
 #include "game/World.hpp"
@@ -86,6 +88,7 @@ namespace gc::server {
         // повідомлення й ефекти
         void relayChat(Session& session, const PlayerLink& link);
         void announce(const std::string& message);
+        void sendStatus(Session& session) const;  // відповідь на /os
         void sendNearby(int x, int z, const protocol::OutboundPacket& packet, const Session* except = nullptr);
 
         std::mutex mutex_;
@@ -94,6 +97,8 @@ namespace gc::server {
         std::uint64_t tickCount_ = 0;
         bool blocksChanged_ = false;
         TickStats tickStats_;
+        core::CpuMeter cpu_;
+        std::chrono::steady_clock::time_point startedAt_ = std::chrono::steady_clock::now();
 
         // Далі порядок важливий: поля створюються згори вниз, а знищуються знизу вгору.
         // source_ потрібен loader_ і world_, world_ потрібен chunkCache_,

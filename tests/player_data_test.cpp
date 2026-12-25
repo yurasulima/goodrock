@@ -51,13 +51,24 @@ TEST_CASE("режим гри зберігається, а старі запис�
     auto data = game::packPlayer(player);
     CHECK(game::unpackPlayer(data).mode == game::GameMode::SURVIVAL);
 
-    data[0] = 1;  // запис першої версії: режиму в кінці немає
-    data.pop_back();
+    data[0] = 1;  // запис першої версії: режиму й здоров'я в кінці немає
+    data.resize(data.size() - 2);
     CHECK(game::unpackPlayer(data).mode == game::GameMode::CREATIVE);
     CHECK(game::unpackPlayer(data).inventory.at(0).id == 1);
 
     data[0] = 99;
     CHECK_THROWS(game::unpackPlayer(data));
+}
+
+TEST_CASE("здоров'я зберігається, а в старому записі воно повне") {
+    auto player = game::newPlayer();
+    player.health = 7;
+    auto data = game::packPlayer(player);
+    CHECK(game::unpackPlayer(data).health == 7);
+
+    data[0] = 2;  // запис другої версії: здоров'я в кінці немає
+    data.pop_back();
+    CHECK(game::unpackPlayer(data).health == game::MAX_HEALTH);
 }
 
 TEST_CASE("хто провалився під світ, з'явиться на спавні") {

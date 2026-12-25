@@ -1,0 +1,69 @@
+#include "Process.hpp"
+
+#include <algorithm>
+#include <thread>
+
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+// psapi.h потребує windows.h перед собою
+#include <psapi.h>
+#else
+#include <sys/resource.h>
+#include <unistd.h>
+
+#include <fstream>
+#endif
+
+namespace gc::core {
+#ifdef _WIN32
+    ProcessUsage processUsage() {
+        ProcessUsage usage;
+        PROCESS_MEMORY_COUNTERS memory{};
+        if (K32GetProcessMemoryInfo(GetCurrentProcess(), &memory, sizeof(memory))) {
+            usage.memory = memory.WorkingSetSize;
+            usage.peakMemory = memory.PeakWorkingSetSize;
+        }
+        FILETIME created, exited, kernel, user;
+        if (GetProcessTimes(GetCurrentProcess(), &created, &exited, &kernel, &user)) {
+            const auto seconds = [](const FILETIME& t) {  // одиниця: 100 наносекунд
+                return static_cast<double>((std::uint64_t{t.dwHighDateTime} << 32) | t.dwLowDateTime) / 1e7;
+            };
+            usage.cpuSeconds = seconds(kernel) + seconds(user);
+        }
+        return usage;
+    }
+#else
+    ProcessUsage processUsage() {
+        ProcessUsage usage;
+        std::uint64_t total = 0;
+        std::uint64_t resident = 0;
+        if (std::ifstream{"/proc/self/statm"} >> total >> resident) {
+            usage.memory = resident * static_cast<std::uint64_t>(sysconf(_SC_PAGESIZE));
+        }
+        rusage times{};
+        if (getrusage(RUSAGE_SELF, &times) == 0) {
+            const auto seconds = [](const timeval& t) {
+                return static_cast<double>(t.tv_sec) + static_cast<double>(t.tv_usec) / 1e6;
+            };
+            usage.peakMemory = static_cast<std::uint64_t>(times.ru_maxrss) * 1024;
+            usage.cpuSeconds = seconds(times.ru_utime) + seconds(times.ru_stime);
+        }
+        return usage;
+    }
+#endif
+
+    void CpuMeter::update() {
+        const auto now = std::chrono::steady_clock::now();
+        const double cpuSeconds = processUsage().cpuSeconds;
+        const double passed = std::chrono::duration<double>(now - time_).count();
+        if (passed > 0) {
+            const auto cores = std::max(1u, std::thread::hardware_concurrency());
+            load_ = (cpuSeconds - cpuSeconds_) / passed / cores * 100;
+        }
+        time_ = now;
+        cpuSeconds_ = cpuSeconds;
+    }
+}  // namespace gc::core

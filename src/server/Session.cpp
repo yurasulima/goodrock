@@ -455,12 +455,16 @@ namespace gc::server {
         }
     }
 
-    // поки одна команда; справжнє дерево команд буде окремо
+    // поки дві команди; справжнє дерево команд буде окремо
     void Session::handleCommand(std::string_view line) {
+        if (line == "/os") {
+            statusRequested_ = true;  // відповість Server: він знає про світ і тіки
+            return;
+        }
         constexpr std::string_view GAMEMODE = "/gamemode ";
         const auto mode = line.starts_with(GAMEMODE) ? game::parseGameMode(line.substr(GAMEMODE.size())) : std::nullopt;
         if (!mode) {
-            sendPacket(protocol::SystemTextPacket{"§cЄ лише /gamemode survival або /gamemode creative"});
+            sendPacket(protocol::SystemTextPacket{"§cЄ лише /gamemode survival, /gamemode creative та /os"});
             return;
         }
         mode_ = *mode;

@@ -6,26 +6,80 @@
 #include <array>
 #include <chrono>
 #include <cstddef>
+#include <deque>
+#include <vector>
 
 namespace gc::server {
+    // на що пішов один тік, у мілісекундах
+    struct TickTimes {
+        std::chrono::steady_clock::time_point start;
+        double lock = 0;         // чекали на замок
+        double sessions = 0;     // пакети гравців, рух, чанки
+        double world = 0;        // моби й предмети
+        double replication = 0;  // хто кого бачить
+        double network = 0;      // стиснення й надсилання
+
+        double total() const {
+            return lock + sessions + world + replication + network;
+        }
+    };
+
     class TickStats {
     public:
-        using Duration = std::chrono::steady_clock::duration;
+        struct Summary {
+            TickTimes average;
+            TickTimes worst;
+            double p99 = 0;
+            double perSecond = 0;  // TPS, має бути 20
+        };
 
-        void add(Duration duration) {
-            samples_[count_++] = duration;
+        void add(const TickTimes& times) {
+            history_.push_back(times);
+            if (history_.size() > WINDOW) {
+                history_.pop_front();
+            }
+
+            samples_[count_++] = times.total();
             if (count_ < samples_.size()) {
                 return;
             }
             std::ranges::sort(samples_);
-            const auto ms = [](Duration d) { return std::chrono::duration<double, std::milli>(d).count(); };
-            spdlog::info("тік: p50={:.3f} p99={:.3f} max={:.3f} мс", ms(samples_[50]), ms(samples_[98]),
-                         ms(samples_[99]));
+            spdlog::info("тік: p50={:.3f} p99={:.3f} max={:.3f} мс", samples_[50], samples_[98], samples_[99]);
             count_ = 0;
         }
 
+        // підсумок за останню хвилину
+        Summary summary() const {
+            Summary result;
+            if (history_.empty()) {
+                return result;
+            }
+            const auto count = static_cast<double>(history_.size());
+            std::vector<double> totals;
+            for (const auto& times : history_) {
+                result.average.lock += times.lock / count;
+                result.average.sessions += times.sessions / count;
+                result.average.world += times.world / count;
+                result.average.replication += times.replication / count;
+                result.average.network += times.network / count;
+                totals.push_back(times.total());
+            }
+            result.worst = *std::ranges::max_element(history_, {}, &TickTimes::total);
+            std::ranges::sort(totals);
+            result.p99 = totals[(totals.size() - 1) * 99 / 100];
+
+            const std::chrono::duration<double> seconds = history_.back().start - history_.front().start;
+            if (seconds.count() > 0) {
+                result.perSecond = (count - 1) / seconds.count();
+            }
+            return result;
+        }
+
     private:
-        std::array<Duration, 100> samples_{};
+        static constexpr std::size_t WINDOW = 20 * 60;  // хвилина
+
+        std::deque<TickTimes> history_;
+        std::array<double, 100> samples_{};
         std::size_t count_ = 0;
     };
 }  // namespace gc::server

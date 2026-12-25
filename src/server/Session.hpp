@@ -110,6 +110,9 @@ namespace gc::server {
         std::vector<std::string> takeChat() {
             return std::exchange(chat_, {});
         }
+        bool takeStatusRequest() {
+            return std::exchange(statusRequested_, false);
+        }
         std::vector<game::ItemStack> takeDropped() {
             return inventory_.takeDropped();
         }
@@ -189,6 +192,7 @@ namespace gc::server {
         std::vector<protocol::BlockClick> clicks_;
         std::vector<protocol::BlockAction> blockActions_;
         std::vector<std::string> chat_;
+        bool statusRequested_ = false;  // гравець написав /os
 
         ChunkCache* cache_ = nullptr;
         std::int32_t sentRadius_ = 0;
