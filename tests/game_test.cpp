@@ -69,6 +69,22 @@ TEST_CASE("предмет із курсора повертається у віл
     CHECK(inventory.at(1).count == 3);
 }
 
+TEST_CASE("предмет із курсора доповнює стак, а зайве падає на землю") {
+    Inventory inventory;
+    for (int slot = 0; slot < Inventory::SLOTS; ++slot) {
+        inventory.put(slot, 1, Inventory::MAX_STACK);
+    }
+    inventory.put(4, 2, 60);
+    inventory.put(Inventory::CURSOR, 2, 10);
+    REQUIRE(inventory.returnCursor());
+    CHECK(inventory.at(Inventory::CURSOR).empty());
+    CHECK(inventory.at(4).count == 64);
+    const auto dropped = inventory.takeDropped();
+    REQUIRE(dropped.size() == 1);
+    CHECK(dropped[0].id == 2);
+    CHECK(dropped[0].count == 6);
+}
+
 TEST_CASE("кожен новий стак має свій номер") {
     Inventory inventory;
     inventory.put(0, 1, 5);

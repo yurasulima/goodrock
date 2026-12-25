@@ -26,25 +26,26 @@
 
 namespace gc::server {
     namespace {
-        constexpr std::size_t MIN_PARALLEL = 4;  // менше не варте передачі в інший потік
+        constexpr std::size_t MIN_PARALLEL = 4; // менше не варте передачі в інший потік
 
         int chunkOf(float coordinate) {
             return static_cast<int>(std::floor(coordinate / 16.f));
         }
 
         // клієнту не довіряємо: лише блоки поруч із гравцем
-        bool inReach(const Session& session, int x, int y, int z) {
-            const auto& p = session.position();
+        bool inReach(const Session &session, int x, int y, int z) {
+            const auto &p = session.position();
             return p && std::abs(x - p->x) <= 8 && std::abs(y - p->y) <= 8 && std::abs(z - p->z) <= 8;
         }
 
         protocol::Vec3 centerOf(int x, int y, int z) {
             return {static_cast<float>(x) + 0.5f, static_cast<float>(y) + 0.5f, static_cast<float>(z) + 0.5f};
         }
-    }  // namespace
+    } // namespace
 
     Server::Server(std::shared_ptr<storage::KeyValueStore> store)
-        : source_{store}, saver_{store}, playerStore_{store} {}
+        : source_{store}, saver_{store}, playerStore_{store} {
+    }
 
     void Server::start() {
         thread_ = std::jthread([this](std::stop_token token) { run(token); });
@@ -64,18 +65,22 @@ namespace gc::server {
         std::lock_guard lock{mutex_};
         const auto t0 = Clock::now();
 
-        const auto removed = std::erase_if(sessions_, [this](const auto& session) {
+        const auto removed = std::erase_if(sessions_, [this](const auto &session) {
             if (!session->isClosed()) {
                 return false;
             }
+            if (const auto it = players_.find(session.get()); it != players_.end()) {
+                session->returnCursor();
+                dropItems(*session, it->second); // що було на курсорі й не влізло
+            }
             savePlayer(*session);
             if (const auto it = players_.find(session.get()); it != players_.end()) {
-                stopDigging(it->second);  // щоб тріщини не лишилися в інших
+                stopDigging(it->second); // щоб тріщини не лишилися в інших
                 const auto id = world_.registry().get<entity::NetworkActor>(it->second.entity).runtimeId;
                 world_.commands().push(game::Despawn{it->second.entity});
                 const auto name = std::move(it->second.name);
                 players_.erase(it);
-                for (auto& [other, link] : players_) {
+                for (auto &[other, link]: players_) {
                     other->sendPacket(protocol::PlayerListRemovePacket{uuidFor(id)});
                 }
                 announce("§e" + name + " виходить із гри");
@@ -88,19 +93,19 @@ namespace gc::server {
 
         loader_.collect(world_.blocks());
         if (blocksChanged_) {
-            chunkCache_.invalidate();  // щоб нові гравці отримали вже зламаний світ
+            chunkCache_.invalidate(); // щоб нові гравці отримали вже зламаний світ
             blocksChanged_ = false;
         }
 
-        for (const auto& session : sessions_) {
+        for (const auto &session: sessions_) {
             session->tick(chunkCache_);
             if (session->waitsForChunks() && loadSpawn(*session)) {
                 session->sendSpawn();
             }
             if (session->isInGame() && !players_.contains(session.get())) {
-                const auto& spawn = session->spawn();
-                auto& link = players_.emplace(session.get(), PlayerLink{world_.addPlayer({spawn.x, spawn.y, spawn.z})})
-                                     .first->second;
+                const auto &spawn = session->spawn();
+                auto &link = players_.emplace(session.get(), PlayerLink{world_.addPlayer({spawn.x, spawn.y, spawn.z})})
+                        .first->second;
                 link.chunkX = chunkOf(spawn.x);
                 link.chunkZ = chunkOf(spawn.z);
                 link.radius = std::min(session->radius(), protocol::CHUNK_RADIUS);
@@ -108,7 +113,7 @@ namespace gc::server {
                 // новенький і решта додають одне одного в список гравців
                 const auto id = world_.registry().get<entity::NetworkActor>(link.entity).runtimeId;
                 link.name = session->identity().name;
-                for (auto& [other, otherLink] : players_) {
+                for (auto &[other, otherLink]: players_) {
                     if (other == session.get()) {
                         continue;
                     }
@@ -130,9 +135,10 @@ namespace gc::server {
             }
         }
         sendBlockChanges();
-        if (tickCount_ % 100 == 0) {  // раз на 5 секунд
+        if (tickCount_ % 100 == 0) {
+            // раз на 5 секунд
             saver_.update(background_, world_.blocks());
-            for (const auto& session : players_ | std::views::keys) {
+            for (const auto &session: players_ | std::views::keys) {
                 savePlayer(*session);
             }
             unloadChunks();
@@ -144,23 +150,25 @@ namespace gc::server {
         const auto t2 = Clock::now();
 
         // реплікація: світ тільки читається, кожна задача пише у свою сесію
-        std::vector<std::pair<Session*, PlayerLink*> > targets;
+        std::vector<std::pair<Session *, PlayerLink *> > targets;
         targets.reserve(players_.size());
-        for (auto& [session, link] : players_) {
+        for (auto &[session, link]: players_) {
             targets.emplace_back(session, &link);
         }
         std::vector<PlayerView> views;
         views.reserve(players_.size());
-        for (auto& [session, link] : players_) {
+        for (auto &[session, link]: players_) {
             const auto id = world_.registry().get<entity::NetworkActor>(link.entity).runtimeId;
-            const auto& pos = world_.registry().get<entity::Position>(link.entity);
-            views.push_back({.id = id,
-                             .name = link.name,
-                             .position = {.x = pos.x, .y = pos.y, .z = pos.z},
-                             .look = session->look()});
+            const auto &pos = world_.registry().get<entity::Position>(link.entity);
+            views.push_back({
+                .id = id,
+                .name = link.name,
+                .position = {.x = pos.x, .y = pos.y, .z = pos.z},
+                .look = session->look()
+            });
         }
 
-        const auto replicateOne = [this, &views](const std::pair<Session*, PlayerLink*>& target) {
+        const auto replicateOne = [this, &views](const std::pair<Session *, PlayerLink *> &target) {
             replicate(world_.registry(), world_.grid(), world_.registry().get<entity::Position>(target.second->entity),
                       *target.first, target.second->known, tickCount_);
 
@@ -168,7 +176,7 @@ namespace gc::server {
             replicatePlayers(views, self, *target.first, target.second->knownPlayers);
         };
         if (targets.size() < MIN_PARALLEL) {
-            for (const auto& target : targets) {
+            for (const auto &target: targets) {
                 replicateOne(target);
             }
         } else {
@@ -178,19 +186,19 @@ namespace gc::server {
         }
         const auto t3 = Clock::now();
 
-        std::vector<Session*> pending;
-        for (const auto& session : sessions_) {
+        std::vector<Session *> pending;
+        for (const auto &session: sessions_) {
             if (session->hasOutgoing()) {
                 pending.push_back(session.get());
             }
         }
         if (pending.size() < MIN_PARALLEL) {
-            for (auto* session : pending) {
+            for (auto *session: pending) {
                 session->flush();
             }
         } else {
             tf::Taskflow flow;
-            flow.for_each(pending.begin(), pending.end(), [](Session* session) { session->flush(); });
+            flow.for_each(pending.begin(), pending.end(), [](Session *session) { session->flush(); });
             executor_.run(flow).wait();
         }
         const auto t4 = Clock::now();
@@ -206,13 +214,13 @@ namespace gc::server {
     }
 
     void Server::addSession(std::shared_ptr<Session> session) {
-        std::lock_guard lock{mutex_};  // tick() бере той самий замок, тож гра зараз стоїть
-        const auto& xuid = session->identity().xuid;
-        for (const auto& old : sessions_) {
+        std::lock_guard lock{mutex_}; // tick() бере той самий замок, тож гра зараз стоїть
+        const auto &xuid = session->identity().xuid;
+        for (const auto &old: sessions_) {
             if (xuid.empty() || old->identity().xuid != xuid) {
                 continue;
             }
-            savePlayer(*old);  // щоб нова сесія почала з того, на чому зупинилася стара
+            savePlayer(*old); // щоб нова сесія почала з того, на чому зупинилася стара
             if (!old->isClosed()) {
                 spdlog::info("{} заходить удруге, стару сесію відключаємо", old->identity().name);
                 old->kick(protocol::DisconnectPacket::OTHER_LOCATION, "З цього акаунта зайшли ще раз");
@@ -233,7 +241,7 @@ namespace gc::server {
         }
     }
 
-    bool Server::loadSpawn(const Session& session) {
+    bool Server::loadSpawn(const Session &session) {
         const int cx = chunkOf(session.spawn().x);
         const int cz = chunkOf(session.spawn().z);
         bool ready = true;
@@ -241,22 +249,22 @@ namespace gc::server {
             for (int z = cz - protocol::CHUNK_RADIUS; z <= cz + protocol::CHUNK_RADIUS; ++z) {
                 if (!world_.blocks().chunk(x, z)) {
                     loader_.request(background_, world_.blocks(), x, z);
-                    ready = false;  // спитаємо наступного тіка
+                    ready = false; // спитаємо наступного тіка
                 }
             }
         }
         return ready;
     }
 
-    void Server::savePlayer(const Session& session) {
+    void Server::savePlayer(const Session &session) {
         if (!session.identity().xuid.empty()) {
             playerStore_.save(session.identity().xuid, session.player());
         }
     }
 
-    void Server::movePlayer(Session& session, PlayerLink& link) {
+    void Server::movePlayer(Session &session, PlayerLink &link) {
         if (!session.position()) {
-            return;  // клієнт ще не надіслав позицію
+            return; // клієнт ще не надіслав позицію
         }
         const auto to = *session.position();
         const auto from = world_.registry().get<entity::Position>(link.entity);
@@ -267,19 +275,19 @@ namespace gc::server {
         }
 
         const protocol::Vec3 back{.x = from.x, .y = from.y, .z = from.z};
-        session.setPosition(back);  // щоб і ламання блоків, і збереження бачили чесну позицію
+        session.setPosition(back); // щоб і ламання блоків, і збереження бачили чесну позицію
         if (tickCount_ < link.nextCorrection) {
-            return;  // уже повертали, чекаємо, поки клієнт отримає пакет
+            return; // уже повертали, чекаємо, поки клієнт отримає пакет
         }
         link.nextCorrection = tickCount_ + 20;
         spdlog::warn("{} рухається неможливо швидко: ({:.1f} {:.1f} {:.1f}) -> ({:.1f} {:.1f} {:.1f}), повертаємо",
                      link.name, from.x, from.y, from.z, to.x, to.y, to.z);
-        const auto& look = session.look();
+        const auto &look = session.look();
         session.sendPacket(protocol::MovePlayerPacket{back, look.pitch, look.yaw, look.headYaw});
     }
 
-    void Server::streamChunks(Session& session, PlayerLink& link, const protocol::Vec3& p) {
-        constexpr float LIMIT = 30'000'000.f;  // клієнту не довіряємо
+    void Server::streamChunks(Session &session, PlayerLink &link, const protocol::Vec3 &p) {
+        constexpr float LIMIT = 30'000'000.f; // клієнту не довіряємо
         const int radius = session.radius();
         if (radius == 0 || std::abs(p.x) > LIMIT || std::abs(p.z) > LIMIT) {
             return;
@@ -302,23 +310,23 @@ namespace gc::server {
         }
         // спершу найближчі
         std::ranges::sort(link.wanted, {},
-                          [&](const auto& pos) { return std::abs(pos.first - cx) + std::abs(pos.second - cz); });
+                          [&](const auto &pos) { return std::abs(pos.first - cx) + std::abs(pos.second - cz); });
         link.chunkX = cx;
         link.chunkZ = cz;
         link.radius = radius;
     }
 
-    void Server::sendReady(Session& session, PlayerLink& link) {
+    void Server::sendReady(Session &session, PlayerLink &link) {
         const int radius = session.radius();
-        int budget = 16;  // чанків на гравця за тік
-        std::erase_if(link.wanted, [&](const auto& pos) {
+        int budget = 16; // чанків на гравця за тік
+        std::erase_if(link.wanted, [&](const auto &pos) {
             const auto [x, z] = pos;
             if (std::abs(x - link.chunkX) > radius || std::abs(z - link.chunkZ) > radius) {
-                return true;  // гравець уже пішов далі
+                return true; // гравець уже пішов далі
             }
             if (!world_.blocks().chunk(x, z)) {
                 loader_.request(background_, world_.blocks(), x, z);
-                return false;  // ще не готовий, спитаємо наступного тіка
+                return false; // ще не готовий, спитаємо наступного тіка
             }
             if (budget == 0) {
                 return false;
@@ -334,12 +342,13 @@ namespace gc::server {
         struct Area {
             int x, z, radius;
         };
-        std::vector<Area> areas{{0, 0, protocol::CHUNK_RADIUS}};  // спавн завжди завантажений
-        for (const auto& session : sessions_) {
+        std::vector<Area> areas{{0, 0, protocol::CHUNK_RADIUS}}; // спавн завжди завантажений
+        for (const auto &session: sessions_) {
             if (const auto it = players_.find(session.get()); it != players_.end()) {
-                const auto& link = it->second;
-                areas.push_back({link.chunkX, link.chunkZ, link.radius + 2});  // запас на межі
-            } else {  // хтось саме заходить сюди
+                const auto &link = it->second;
+                areas.push_back({link.chunkX, link.chunkZ, link.radius + 2}); // запас на межі
+            } else {
+                // хтось саме заходить сюди
                 areas.push_back({chunkOf(session->spawn().x), chunkOf(session->spawn().z), protocol::CHUNK_RADIUS});
             }
         }
@@ -362,8 +371,8 @@ namespace gc::server {
         }
     }
 
-    void Server::breakBlocks(Session& session) {
-        for (const auto [x, y, z] : session.takeBreaks()) {
+    void Server::breakBlocks(Session &session) {
+        for (const auto [x, y, z]: session.takeBreaks()) {
             const auto block = world_.blocks().getBlock(x, y, z);
             if (!inReach(session, x, y, z) || !world_.blocks().setBlock(x, y, z, world::airBlock())) {
                 // відмова: повертаємо клієнту справжній блок
@@ -372,20 +381,20 @@ namespace gc::server {
             }
             // той, хто ламає у творчості, частинки вже намалював сам
             sendNearby(
-                    x, z,
-                    protocol::LevelEventPacket{protocol::LevelEventPacket::BLOCK_DESTROYED, centerOf(x, y, z), block},
-                    &session);
+                x, z,
+                protocol::LevelEventPacket{protocol::LevelEventPacket::BLOCK_DESTROYED, centerOf(x, y, z), block},
+                &session);
         }
     }
 
-    void Server::placeBlocks(Session& session) {
+    void Server::placeBlocks(Session &session) {
         // сусід із кожного боку: низ, верх, північ, південь, захід, схід
         static constexpr BlockPos SIDES[]{{0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}, {-1, 0, 0}, {1, 0, 0}};
 
-        for (const auto& click : session.takeClicks()) {
+        for (const auto &click: session.takeClicks()) {
             const bool known =
                     click.face >= 0 && click.face < 6 && click.slot >= 0 && click.slot < game::Inventory::HOTBAR;
-            const auto* item = known ? world::findItem(session.inventory().at(click.slot).id) : nullptr;
+            const auto *item = known ? world::findItem(session.inventory().at(click.slot).id) : nullptr;
             if (!item || !inReach(session, click.x, click.y, click.z)) {
                 continue;
             }
@@ -394,10 +403,10 @@ namespace gc::server {
             const int y = click.y + side.y;
             const int z = click.z + side.z;
 
-            auto& blocks = world_.blocks();
-            const bool canPlace = world::isSolid(blocks.getBlock(click.x, click.y, click.z))  // є до чого ставити
-                                  && !world::isSolid(blocks.getBlock(x, y, z))                // місце вільне
-                                  && !entity::isOccupied(world_.registry(), x, y, z);  // там ніхто не стоїть
+            auto &blocks = world_.blocks();
+            const bool canPlace = world::isSolid(blocks.getBlock(click.x, click.y, click.z)) // є до чого ставити
+                                  && !world::isSolid(blocks.getBlock(x, y, z)) // місце вільне
+                                  && !entity::isOccupied(world_.registry(), x, y, z); // там ніхто не стоїть
 
             if (!canPlace || !blocks.setBlock(x, y, z, item->block.hash)) {
                 // відмова: повертаємо клієнту справжній блок
@@ -406,16 +415,16 @@ namespace gc::server {
                 session.consume(click.slot);
             }
             if (!session.isCreative()) {
-                session.sendInventory();  // клієнт теж відняв предмет: звіряємось
+                session.sendInventory(); // клієнт теж відняв предмет: звіряємось
             }
         }
     }
 
-    void Server::digBlocks(Session& session, PlayerLink& link) {
+    void Server::digBlocks(Session &session, PlayerLink &link) {
         using protocol::BlockAction;
-        for (const auto& action : session.takeBlockActions()) {
+        for (const auto &action: session.takeBlockActions()) {
             if (session.isCreative()) {
-                continue;  // творчість ламає одразу, через breakBlocks
+                continue; // творчість ламає одразу, через breakBlocks
             }
             const bool same = link.digging && link.digging->x == action.x && link.digging->y == action.y &&
                               link.digging->z == action.z;
@@ -437,68 +446,79 @@ namespace gc::server {
             return;
         }
         sendNearby(d.x, d.z,
-                   protocol::LevelEventPacket{protocol::LevelEventPacket::DIG_PARTICLES + d.face,
-                                              centerOf(d.x, d.y, d.z), d.block});
+                   protocol::LevelEventPacket{
+                       protocol::LevelEventPacket::DIG_PARTICLES + d.face,
+                       centerOf(d.x, d.y, d.z), d.block
+                   });
     }
 
-    void Server::startDigging(const Session& session, PlayerLink& link, const protocol::BlockAction& target) {
+    void Server::startDigging(const Session &session, PlayerLink &link, const protocol::BlockAction &target) {
         stopDigging(link);
         if (!inReach(session, target.x, target.y, target.z) || target.face < 0 || target.face > 5) {
             return;
         }
         const auto hash = world_.blocks().getBlock(target.x, target.y, target.z);
-        const auto* block = world::findBlock(hash);
+        const auto *block = world::findBlock(hash);
         const auto ticks = block ? game::digTicks(*block) : std::nullopt;
         if (!ticks) {
-            return;  // повітря, вода, бедрок
+            return; // повітря, вода, бедрок
         }
-        link.digging = game::Digging{.x = target.x,
-                                     .y = target.y,
-                                     .z = target.z,
-                                     .face = target.face,
-                                     .block = hash,
-                                     .started = tickCount_,
-                                     .ticks = *ticks};
+        link.digging = game::Digging{
+            .x = target.x,
+            .y = target.y,
+            .z = target.z,
+            .face = target.face,
+            .block = hash,
+            .started = tickCount_,
+            .ticks = *ticks
+        };
         sendNearby(target.x, target.z,
                    protocol::LevelEventPacket{
-                           protocol::LevelEventPacket::START_CRACKS,
-                           {static_cast<float>(target.x), static_cast<float>(target.y), static_cast<float>(target.z)},
-                           65535 / std::max(*ticks, 1)});
+                       protocol::LevelEventPacket::START_CRACKS,
+                       {static_cast<float>(target.x), static_cast<float>(target.y), static_cast<float>(target.z)},
+                       65535 / std::max(*ticks, 1)
+                   });
     }
 
-    void Server::stopDigging(PlayerLink& link) {
+    void Server::stopDigging(PlayerLink &link) {
         if (!link.digging) {
             return;
         }
         const auto d = *link.digging;
         link.digging.reset();
         sendNearby(
-                d.x, d.z,
-                protocol::LevelEventPacket{protocol::LevelEventPacket::STOP_CRACKS,
-                                           {static_cast<float>(d.x), static_cast<float>(d.y), static_cast<float>(d.z)},
-                                           0});
+            d.x, d.z,
+            protocol::LevelEventPacket{
+                protocol::LevelEventPacket::STOP_CRACKS,
+                {static_cast<float>(d.x), static_cast<float>(d.y), static_cast<float>(d.z)},
+                0
+            });
     }
 
-    void Server::finishDigging(Session& session, PlayerLink& link, const protocol::BlockAction& target) {
-        constexpr std::uint64_t TOLERANCE = 4;  // пакети приходять нерівно, пробачаємо 0.2 с
+    void Server::finishDigging(Session &session, PlayerLink &link, const protocol::BlockAction &target) {
+        constexpr std::uint64_t TOLERANCE = 4; // пакети приходять нерівно, пробачаємо 0.2 с
         const auto [x, y, z] = BlockPos{target.x, target.y, target.z};
         const auto hash = world_.blocks().getBlock(x, y, z);
-        const auto& d = link.digging;
+        const auto &d = link.digging;
         const bool ready = d && d->x == x && d->y == y && d->z == z && d->block == hash && inReach(session, x, y, z) &&
                            tickCount_ + TOLERANCE >= d->started + static_cast<std::uint64_t>(d->ticks);
         stopDigging(link);
         if (!ready || !world_.blocks().setBlock(x, y, z, world::airBlock())) {
-            session.sendPacket(protocol::UpdateBlockPacket{x, y, z, hash});  // зарано: повертаємо блок
+            session.sendPacket(protocol::UpdateBlockPacket{x, y, z, hash}); // зарано: повертаємо блок
             return;
         }
         sendNearby(x, z,
                    protocol::LevelEventPacket{protocol::LevelEventPacket::BLOCK_DESTROYED, centerOf(x, y, z), hash});
-        if (const auto* item = world::dropOf(*world::findBlock(hash))) {
-            world_.commands().push(game::SpawnItem{.position = {.x = static_cast<float>(x) + 0.5f,
-                                                                .y = static_cast<float>(y) + 0.25f,
-                                                                .z = static_cast<float>(z) + 0.5f},
-                                                   .velocity = {.x = 0.f, .y = 2.f, .z = 0.f},  // трохи підскакує
-                                                   .item = {.id = item->id, .count = 1}});
+        if (const auto *item = world::dropOf(*world::findBlock(hash))) {
+            world_.commands().push(game::SpawnItem{
+                .position = {
+                    .x = static_cast<float>(x) + 0.5f,
+                    .y = static_cast<float>(y) + 0.25f,
+                    .z = static_cast<float>(z) + 0.5f
+                },
+                .velocity = {.x = 0.f, .y = 2.f, .z = 0.f}, // трохи підскакує
+                .item = {.id = item->id, .count = 1}
+            });
         }
     }
 
@@ -507,10 +527,10 @@ namespace gc::server {
         if (changes.empty()) {
             return;
         }
-        blocksChanged_ = true;  // кеш чанків скинемо на початку наступного тіка
-        for (const auto& session : sessions_) {
+        blocksChanged_ = true; // кеш чанків скинемо на початку наступного тіка
+        for (const auto &session: sessions_) {
             if (session->radius() == 0) {
-                continue;  // ще не отримав жодного чанка
+                continue; // ще не отримав жодного чанка
             }
             // квадрат чанків, які має цей клієнт
             int cx = chunkOf(session->spawn().x);
@@ -521,64 +541,68 @@ namespace gc::server {
                 cz = it->second.chunkZ;
                 radius = it->second.radius;
             }
-            for (const auto& [x, y, z, block] : changes) {
+            for (const auto &[x, y, z, block]: changes) {
                 if (std::abs((x >> 4) - cx) > radius || std::abs((z >> 4) - cz) > radius) {
-                    continue;  // далеко, цього чанка в нього немає
+                    continue; // далеко, цього чанка в нього немає
                 }
                 session->sendPacket(protocol::UpdateBlockPacket{x, y, z, block});
             }
         }
     }
 
-    void Server::dropItems(Session& session, const PlayerLink& link) {
-        constexpr float SPEED = 8.f;  // блоків за секунду
+    void Server::dropItems(Session &session, const PlayerLink &link) {
+        constexpr float SPEED = 8.f; // блоків за секунду
         constexpr float RADIANS = std::numbers::pi_v<float> / 180.f;
         const auto feet = world_.registry().get<entity::Position>(link.entity);
         const float pitch = session.look().pitch * RADIANS;
         const float yaw = session.look().yaw * RADIANS;
 
-        for (const auto& stack : session.takeDropped()) {
+        for (const auto &stack: session.takeDropped()) {
             world_.commands().push(game::SpawnItem{
-                    .position = {.x = feet.x, .y = feet.y + 1.4f, .z = feet.z},  // трохи нижче очей
-                    .velocity = {.x = -std::sin(yaw) * std::cos(pitch) * SPEED,
-                                 .y = -std::sin(pitch) * SPEED,
-                                 .z = std::cos(yaw) * std::cos(pitch) * SPEED},
-                    .item = {.id = stack.id, .count = stack.count, .pickupAfter = 2.f},  // щоб не повернулося одразу
+                .position = {.x = feet.x, .y = feet.y + 1.4f, .z = feet.z}, // трохи нижче очей
+                .velocity = {
+                    .x = -std::sin(yaw) * std::cos(pitch) * SPEED,
+                    .y = -std::sin(pitch) * SPEED,
+                    .z = std::cos(yaw) * std::cos(pitch) * SPEED
+                },
+                .item = {.id = stack.id, .count = stack.count, .pickupAfter = 2.f}, // щоб не повернулося одразу
             });
         }
     }
 
-    void Server::pickUpItems(Session& session, PlayerLink& link) {
-        const auto& registry = world_.registry();
+    void Server::pickUpItems(Session &session, PlayerLink &link) {
+        const auto &registry = world_.registry();
         const auto feet = registry.get<entity::Position>(link.entity);
         const auto playerId = registry.get<entity::NetworkActor>(link.entity).runtimeId;
         bool changed = false;
 
         world_.grid().query(feet.x, feet.z, 2.f, [&](entt::entity e) {
-            const auto* found = registry.try_get<entity::DroppedItem>(e);
+            const auto *found = registry.try_get<entity::DroppedItem>(e);
             if (!found || found->count == 0 || found->age < found->pickupAfter) {
                 return;
             }
             const auto p = registry.get<entity::Position>(e);
             if (std::abs(p.x - feet.x) > 1.4f || std::abs(p.z - feet.z) > 1.4f || p.y < feet.y - 0.7f ||
                 p.y > feet.y + 2.3f) {
-                return;  // не дотягнутися
+                return; // не дотягнутися
             }
-            const auto item = *found;  // копія: removeItem обнулить кількість
+            const auto item = *found; // копія: removeItem обнулить кількість
             const int left = session.collect(item.id, item.count);
             if (left == item.count) {
-                return;  // інвентар повний
+                return; // інвентар повний
             }
             changed = true;
             world_.removeItem(e);
             if (left > 0) {
                 world_.commands().push(
-                        game::SpawnItem{.position = p,
-                                        .velocity = {},
-                                        .item = {.id = item.id, .count = static_cast<std::uint8_t>(left)}});
+                    game::SpawnItem{
+                        .position = p,
+                        .velocity = {},
+                        .item = {.id = item.id, .count = static_cast<std::uint8_t>(left)}
+                    });
             }
             const auto itemId = registry.get<entity::NetworkActor>(e).runtimeId;
-            for (auto& [other, otherLink] : players_) {
+            for (auto &[other, otherLink]: players_) {
                 if (otherLink.known.contains(itemId)) {
                     // сам для себе гравець завжди має номер 1
                     other->sendPacket(protocol::TakeItemActorPacket{itemId, other == &session ? 1 : playerId});
@@ -590,28 +614,28 @@ namespace gc::server {
         }
     }
 
-    void Server::relayChat(Session& session, const PlayerLink& link) {
-        for (const auto& message : session.takeChat()) {
+    void Server::relayChat(Session &session, const PlayerLink &link) {
+        for (const auto &message: session.takeChat()) {
             spdlog::info("чат <{}> {}", link.name, message);
-            for (const auto& other : players_ | std::views::keys) {
+            for (const auto &other: players_ | std::views::keys) {
                 other->sendPacket(protocol::TextPacket{link.name, message});
             }
         }
     }
 
-    void Server::announce(const std::string& message) {
-        for (const auto& session : players_ | std::views::keys) {
+    void Server::announce(const std::string &message) {
+        for (const auto &session: players_ | std::views::keys) {
             session->sendPacket(protocol::SystemTextPacket{message});
         }
     }
 
-    void Server::sendNearby(int x, int z, const protocol::OutboundPacket& packet, const Session* except) {
-        constexpr int CHUNKS = 4;  // далі ефектів однаково не видно
-        for (const auto& [session, link] : players_) {
+    void Server::sendNearby(int x, int z, const protocol::OutboundPacket &packet, const Session *except) {
+        constexpr int CHUNKS = 4; // далі ефектів однаково не видно
+        for (const auto &[session, link]: players_) {
             if (session != except && std::abs((x >> 4) - link.chunkX) <= CHUNKS &&
                 std::abs((z >> 4) - link.chunkZ) <= CHUNKS) {
                 session->sendPacket(packet);
             }
         }
     }
-}  // namespace gc::server
+} // namespace gc::server

@@ -346,7 +346,7 @@ TEST_CASE("у творчості копання з PlayerAuthInput не врах
 
 TEST_CASE("предмет із курсора повертається, коли інвентар закрили") {
     auto data = game::newPlayer();
-    data.inventory.put(game::Inventory::CURSOR, 2, 5);
+    data.inventory.put(game::Inventory::CURSOR, data.inventory.at(2).id, 5);  // такий самий предмет уже є в слоті 2
     Fixture f;
     f.player.session->setPlayer(data);
     BinaryWriter close;
@@ -356,5 +356,33 @@ TEST_CASE("предмет із курсора повертається, коли
     f.player.send(PacketId::CONTAINER_CLOSE, close);
     CHECK(has(f.tick(), PacketId::INVENTORY_CONTENT));
     CHECK(f.player.session->inventory().at(game::Inventory::CURSOR).empty());
-    CHECK(f.player.session->inventory().at(9).count == 5);  // перший вільний слот
+    CHECK(f.player.session->inventory().at(2).count == 6);
+}
+
+TEST_CASE("предмет із курсора не зникає, коли інвентар повний") {
+    auto data = game::newPlayer();
+    data.mode = game::GameMode::SURVIVAL;
+    for (int slot = 0; slot < game::Inventory::SLOTS; ++slot) {
+        data.inventory.put(slot, 1, 64);
+    }
+    data.inventory.put(game::Inventory::CURSOR, 2, 10);
+    Fixture f;
+    Client watcher{"Свідок", "2"};
+    watcher.join(*f.server);
+    watcher.take();
+    f.player.session->setPlayer(data);
+
+    SECTION("гравець закрив інвентар") {
+        BinaryWriter close;
+        close.u8(0);
+        close.u8(0xff);
+        close.boolean(false);
+        f.player.send(PacketId::CONTAINER_CLOSE, close);
+    }
+    SECTION("гравець вийшов із гри") {
+        f.player.session->close();
+    }
+    f.tick(2);
+    CHECK(f.player.session->inventory().at(game::Inventory::CURSOR).empty());
+    CHECK(countOf(watcher.take(), PacketId::ADD_ITEM_ACTOR) == 1);  // лежить на землі
 }

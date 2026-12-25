@@ -118,6 +118,10 @@ namespace gc::server {
         const game::Inventory& inventory() const {
             return inventory_;
         }
+        void returnCursor() {
+            inventory_.returnCursor();
+        }
+
         // кладе в інвентар, повертає, скільки не влізло
         int collect(std::int16_t id, int count) {
             return inventory_.add(id, count);

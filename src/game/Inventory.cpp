@@ -81,15 +81,13 @@ namespace gc::game {
     }
 
     bool Inventory::returnCursor() {
-        if (at(CURSOR).empty()) {
+        const auto stack = at(CURSOR);  // копія: курсор зараз очистимо
+        if (stack.empty()) {
             return false;
         }
-        for (int slot = 0; slot < SLOTS; ++slot) {
-            if (at(slot).empty()) {
-                return move(CURSOR, slot, at(CURSOR).count);
-            }
-        }
-        clear(CURSOR);  // місця немає, а в креативі предмета не шкода
+        const int left = add(stack.id, stack.count);
+        remove(CURSOR, stack.count - left);
+        drop(CURSOR, left);  // що не влізло, падає на землю
         return true;
     }
 }  // namespace gc::game
