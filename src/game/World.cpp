@@ -4,7 +4,11 @@
 #include "entity/Movement.hpp"
 #include "entity/Wander.hpp"
 #include <cmath>
+#include <algorithm>
+#include <map>
+#include <tuple>
 
+#include "Inventory.hpp"
 #include "world/TerrainGenerator.hpp"
 #include "world/block/Blocks.hpp"
 
@@ -58,6 +62,39 @@ namespace gc::game {
         }
     }
 
+
+    void World::removeItem(entt::entity e) {
+        registry_.get<entity::DroppedItem>(e).count = 0;  // цього ж тіка його вже ніхто не візьме
+        commands_.push(Despawn{e});
+    }
+
+    // однакові предмети в межах одного блока стають одним стаком
+    void World::mergeItems() {
+        using Key = std::tuple<int, int, int, std::int16_t>;
+        std::map<Key, entt::entity> first;
+        for (auto [e, p, item] : registry_.view<const entity::Position, entity::DroppedItem>().each()) {
+            if (item.count == 0 || item.count >= Inventory::MAX_STACK) {
+                continue;
+            }
+            const Key key{static_cast<int>(std::floor(p.x)), static_cast<int>(std::floor(p.y)),
+                          static_cast<int>(std::floor(p.z)), item.id};
+            const auto [it, isFirst] = first.try_emplace(key, e);
+            if (isFirst) {
+                continue;
+            }
+            auto& target = registry_.get<entity::DroppedItem>(it->second);
+            if (target.count + item.count > Inventory::MAX_STACK) {
+                it->second = e;  // той уже майже повний, далі збираємо в цей
+                continue;
+            }
+            target.count = static_cast<std::uint8_t>(target.count + item.count);
+            target.age = std::min(target.age, item.age);
+            target.pickupAfter = std::max(target.pickupAfter, item.pickupAfter);
+            target.grown = true;
+            removeItem(e);
+        }
+    }
+
     void World::tick(float dt) {
 
         applyCommands();
@@ -69,6 +106,9 @@ namespace gc::game {
             if (item.age > ITEM_LIFETIME) {
                 commands_.push(Despawn{e});  // зникне на початку наступного тіка
             }
+        }
+        if (++ticks_ % 10 == 0) {
+            mergeItems();
         }
         grid_.rebuild(registry_);
     }

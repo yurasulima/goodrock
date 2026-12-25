@@ -71,4 +71,8 @@ target("bench_ecs")
     add_files("bench/Ecs.cpp")
     add_deps("goodcore")
 
-
+target("bench_items")
+    set_kind("binary")
+    set_default(false)
+    add_files("bench/Items.cpp")
+    add_deps("goodcore")

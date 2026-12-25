@@ -16,9 +16,12 @@ namespace gc::entity {
     };
     // предмет, що лежить на землі
     struct DroppedItem {
+
         std::int16_t id;
         std::uint8_t count;
-        float age = 0.f;    // секунд від появи
-        bool moved = true;  // чи зрушив за останній тік
+        float age = 0.f;           // секунд від появи
+        float pickupAfter = 0.5f;  // з якого віку можна підібрати
+        bool moved = true;         // чи зрушив за останній тік
+        bool grown = false;        // чи злився з іншим за останній тік
     };
 }

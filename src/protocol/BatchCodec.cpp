@@ -58,11 +58,10 @@ namespace gc::protocol {
 
 
     void PacketBatch::add(std::uint32_t id, std::span<const std::uint8_t> body) {
-        BinaryWriter packet;
-        packet.varuint(id);
-        packet.bytes(body);
-        packets_.varuint(packet.data().size());
-        packets_.bytes(packet.data());
+        const std::size_t idSize = id < 0x80 ? 1 : 2;  // id пакета менший за 1024
+        packets_.varuint(idSize + body.size());
+        packets_.varuint(id);
+        packets_.bytes(body);
     }
 
     std::vector<std::vector<std::byte>> PacketBatch::take() {

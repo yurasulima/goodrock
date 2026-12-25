@@ -10,7 +10,7 @@
 #include "protocol/packets/AddPlayerPacket.hpp"
 #include "protocol/packets/MoveActorAbsolutePacket.hpp"
 #include "protocol/packets/RemoveActorPacket.hpp"
-
+#include "protocol/packets/ItemActorPackets.hpp"
 namespace gc::server {
     namespace {
         // 0..360 градусів пакуються в один байт
@@ -67,44 +67,56 @@ namespace gc::server {
     }
 
     void replicate(const entt::registry &registry, const entity::SpatialGrid &grid, entity::Position center,
-                   Session &session, std::unordered_set<std::uint64_t> &known) {
-        // з'являється ближче 32, зникає далі 36: щоб моб на межі не блимав
-        constexpr float ENTER = 32.f;
-        constexpr float LEAVE = 36.f;
+               Session &session, std::unordered_map<std::uint64_t, std::uint64_t> &known, std::uint64_t tick) {
+    // з'являється ближче 32, зникає далі 36: щоб моб на межі не блимав
+    constexpr float ENTER = 32.f;
+    constexpr float LEAVE = 36.f;
 
-        std::unordered_set<std::uint64_t> seen;
-        grid.query(center.x, center.z, LEAVE, [&](entt::entity e) {
-            const auto &position = registry.get<entity::Position>(e);
-            const auto id = registry.get<entity::NetworkActor>(e).runtimeId;
-            const float dx = position.x - center.x;
-            const float dz = position.z - center.z;
-            const bool isKnown = known.contains(id);
-            const float limit = isKnown ? LEAVE : ENTER;
-            if (dx * dx + dz * dz > limit * limit) {
-                return;
-            }
-            seen.insert(id);
-            const protocol::Vec3 at{position.x, position.y, position.z};
-            if (const auto *item = registry.try_get<entity::DroppedItem>(e)) {
-                if (!isKnown) {
-                    session.sendPacket(addItem(id, *item, at, registry.get<entity::Velocity>(e)));
-                } else if (item->moved) {
-                    const protocol::Vec3 middle{at.x, at.y + 0.125f, at.z}; // клієнт чекає середину предмета
-                    session.sendPacket(protocol::MoveActorAbsolutePacket{id, middle, 0});
-                }
-            } else if (!isKnown) {
-                session.sendPacket(protocol::AddActorPacket{id, "minecraft:zombie", at});
-            } else {
-                // тут як було
-                const auto yaw = yawByte(registry.get<entity::Velocity>(e));
-                session.sendPacket(protocol::MoveActorAbsolutePacket{id, at, yaw});
-            }
-        });
-        for (const auto id: known) {
-            if (!seen.contains(id)) {
-                session.sendPacket(protocol::RemoveActorPacket{id});
-            }
+    grid.query(center.x, center.z, LEAVE, [&](entt::entity e) {
+        const auto *item = registry.try_get<entity::DroppedItem>(e);
+        if (item && item->count == 0) {
+            return;  // щойно підібрали або злили з іншим
         }
-        known = std::move(seen);
-    }
+        const auto &position = registry.get<entity::Position>(e);
+        const auto id = registry.get<entity::NetworkActor>(e).runtimeId;
+        const float dx = position.x - center.x;
+        const float dz = position.z - center.z;
+        const auto it = known.find(id);
+        const bool isKnown = it != known.end();
+        const float limit = isKnown ? LEAVE : ENTER;
+        if (dx * dx + dz * dz > limit * limit) {
+            return;
+        }
+        if (isKnown) {
+            it->second = tick;
+        } else {
+            known.emplace(id, tick);
+        }
+        const protocol::Vec3 at{position.x, position.y, position.z};
+        if (item) {
+            if (!isKnown) {
+                session.sendPacket(addItem(id, *item, at, registry.get<entity::Velocity>(e)));
+            } else if (item->moved) {
+                const protocol::Vec3 middle{at.x, at.y + 0.125f, at.z};  // клієнт чекає середину предмета
+                session.sendPacket(protocol::MoveActorAbsolutePacket{id, middle, 0});
+            }
+            if (isKnown && item->grown) {
+                session.sendPacket(protocol::ItemCountPacket{id, item->count});
+            }
+        } else if (!isKnown) {
+            session.sendPacket(protocol::AddActorPacket{id, "minecraft:zombie", at});
+        } else {
+            const auto yaw = yawByte(registry.get<entity::Velocity>(e));
+            session.sendPacket(protocol::MoveActorAbsolutePacket{id, at, yaw});
+        }
+    });
+    // кого цього тіка не було поруч, того прибираємо
+    std::erase_if(known, [&](const auto &entry) {
+        if (entry.second == tick) {
+            return false;
+        }
+        session.sendPacket(protocol::RemoveActorPacket{entry.first});
+        return true;
+    });
+}
 }

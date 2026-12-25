@@ -61,6 +61,7 @@ namespace gc::entity {
     void moveItems(entt::registry& registry, const world::BlockStorage& blocks, float dt) {
         ZoneScoped;
         for (auto [entity, p, v, item] : registry.view<Position, Velocity, DroppedItem>().each()) {
+            item.grown = false;
             item.moved = false;
             if (!loaded(blocks, p.x, p.z)) {
                 continue;

@@ -24,7 +24,7 @@ namespace gc::game {
         static constexpr int MAX_STACK = 64;
 
         const ItemStack& at(int slot) const { return stacks_.at(slot); }
-
+        int add(std::int16_t id, int count);  // скільки не влізло
         void put(int slot, std::int16_t id, int count);
         bool move(int from, int to, int count);
         bool swap(int a, int b);

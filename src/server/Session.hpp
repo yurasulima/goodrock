@@ -84,9 +84,14 @@ namespace gc::server {
         void sendChunk(int cx, int cz);
         const game::Inventory& inventory() const { return inventory_; }
         std::vector<game::ItemStack> takeDropped() { return inventory_.takeDropped(); }
+        // кладе в інвентар, повертає, скільки не влізло
+        int collect(std::int16_t id, int count) { return inventory_.add(id, count); }
+        void sendInventory();
+
+
+
     private:
         Identity identity_;
-        void sendInventory();
         void handleInteract(protocol::BinaryReader &reader);
         void handleContainerClose(protocol::BinaryReader &reader);
         void handleStackRequests(protocol::BinaryReader &reader);

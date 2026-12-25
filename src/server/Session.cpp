@@ -353,7 +353,8 @@ namespace gc::server {
 
     void Session::sendPacket(const protocol::OutboundPacket &packet) {
         ZoneScoped;
-        protocol::BinaryWriter writer;
+        thread_local protocol::BinaryWriter writer;  // один на потік, щоб не виділяти пам'ять на кожен пакет
+        writer.clear();
         packet.write(writer);
 
         outgoing_.add(std::to_underlying(packet.id()), writer.data());

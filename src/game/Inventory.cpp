@@ -1,8 +1,29 @@
 #include "Inventory.hpp"
 
 #include <utility>
-
+#include <algorithm>
 namespace gc::game {
+    int Inventory::add(std::int16_t id, int count) {
+        // спершу доповнюємо початі стаки
+        for (int slot = 0; slot < SLOTS && count > 0; ++slot) {
+            auto& stack = stacks_.at(slot);
+            if (stack.id == id && !stack.empty()) {
+                const int part = std::min(count, MAX_STACK - stack.count);
+                stack.count = static_cast<std::uint8_t>(stack.count + part);
+                count -= part;
+            }
+        }
+        // решту кладемо в порожні слоти
+        for (int slot = 0; slot < SLOTS && count > 0; ++slot) {
+            if (at(slot).empty()) {
+                const int part = std::min(count, MAX_STACK);
+                put(slot, id, part);
+                count -= part;
+            }
+        }
+        return count;
+    }
+
     void Inventory::put(int slot, std::int16_t id, int count) {
         stacks_.at(slot) = {.id = id, .count = static_cast<std::uint8_t>(count), .stackId = nextStackId_++};
     }

@@ -17,11 +17,14 @@ namespace gc::game {
         void tick(float dt);  // wander, потім move
         const entt::registry& registry() const { return registry_; }
         CommandBuffer& commands() { return commands_; }
+        void removeItem(entt::entity e);
         void setPosition(entt::entity e, entity::Position position) {
             registry_.replace<entity::Position>(e, position);
         }
         const entity::SpatialGrid& grid() const { return grid_; }
     private:
+        void mergeItems();
+        int ticks_ = 0;
         world::BlockStorage blocks_;
         void applyCommands();
         CommandBuffer commands_;

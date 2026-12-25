@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <unordered_set>
 #include "Session.hpp"
-
+#include <unordered_map>
 namespace gc::server {
     // known: id мобів, яких цей гравець уже бачить
 
@@ -23,10 +23,9 @@ namespace gc::server {
         }
         return uuid;
     }
-
+    void replicate(const entt::registry& registry, const entity::SpatialGrid& grid, entity::Position center,
+                   Session& session, std::unordered_map<std::uint64_t, std::uint64_t>& known, std::uint64_t tick);
     void replicatePlayers(const std::vector<PlayerView>& players, std::uint64_t self,
                           Session& session, std::unordered_set<std::uint64_t>& known);
 
-    void replicate(const entt::registry& registry, const entity::SpatialGrid& grid, entity::Position center,
-                   Session& session, std::unordered_set<std::uint64_t>& known);
 }

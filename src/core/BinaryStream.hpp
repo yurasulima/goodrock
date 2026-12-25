@@ -83,9 +83,13 @@ namespace gc::core {
         const std::vector<std::uint8_t>& data() const {
             return data_;
         }
+        void clear() {
+            data_.clear();
+        }
 
     private:
         std::vector<std::uint8_t> data_;
+        // порожній, але пам'ять лишається для наступного разу
     };
 
     // Throws std::out_of_range on truncated or malformed input.

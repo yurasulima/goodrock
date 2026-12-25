@@ -23,7 +23,7 @@ namespace gc::server {
 
     struct PlayerLink {
         entt::entity entity;
-        std::unordered_set<std::uint64_t> known;
+        std::unordered_map<std::uint64_t, std::uint64_t> known;  // id сутності -> тік, коли бачили востаннє
         std::vector<std::pair<int, int>> wanted; // ще не надіслані чанки
         int chunkX = 0;  // чанк, навколо якого клієнт має чанки
         int chunkZ = 0;
@@ -46,6 +46,7 @@ namespace gc::server {
         void tick();
 
     private:
+        void pickUpItems(Session& session, PlayerLink& link);
         void movePlayer(Session& session, PlayerLink& link);
         void run(std::stop_token token);
         std::unordered_map<Session*, PlayerLink> players_;

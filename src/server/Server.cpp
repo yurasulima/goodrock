@@ -17,6 +17,7 @@
 #include "entity/Bounds.hpp"
 #include "entity/Components.hpp"
 #include "protocol/packets/DisconnectPacket.hpp"
+#include "protocol/packets/ItemActorPackets.hpp"
 #include "protocol/packets/PlayerListPacket.hpp"
 #include "protocol/packets/TextPacket.hpp"
 #include "protocol/packets/UpdateBlockPacket.hpp"
@@ -212,7 +213,7 @@ namespace gc::server {
                 .velocity = {.x = -std::sin(yaw) * std::cos(pitch) * SPEED,
                              .y = -std::sin(pitch) * SPEED,
                              .z = std::cos(yaw) * std::cos(pitch) * SPEED},
-                .item = {.id = stack.id, .count = stack.count},
+                .item = {.id = stack.id, .count = stack.count, .pickupAfter = 2.f},  // щоб не повернулося одразу
             });
         }
     }
@@ -289,7 +290,46 @@ namespace gc::server {
             spdlog::info("вивантажено чанків: {}, лишилось: {}", removed, world_.blocks().size());
         }
     }
+    void Server::pickUpItems(Session &session, PlayerLink &link) {
+        const auto &registry = world_.registry();
+        const auto feet = registry.get<entity::Position>(link.entity);
+        const auto playerId = registry.get<entity::NetworkActor>(link.entity).runtimeId;
+        bool changed = false;
 
+        world_.grid().query(feet.x, feet.z, 2.f, [&](entt::entity e) {
+            const auto *found = registry.try_get<entity::DroppedItem>(e);
+            if (!found || found->count == 0 || found->age < found->pickupAfter) {
+                return;
+            }
+            const auto p = registry.get<entity::Position>(e);
+            if (std::abs(p.x - feet.x) > 1.4f || std::abs(p.z - feet.z) > 1.4f
+                || p.y < feet.y - 0.7f || p.y > feet.y + 2.3f) {
+                return;  // не дотягнутися
+            }
+            const auto item = *found;  // копія: removeItem обнулить кількість
+            const int left = session.collect(item.id, item.count);
+            if (left == item.count) {
+                return;  // інвентар повний
+            }
+            changed = true;
+            world_.removeItem(e);
+            if (left > 0) {
+                world_.commands().push(game::SpawnItem{
+                    .position = p, .velocity = {},
+                    .item = {.id = item.id, .count = static_cast<std::uint8_t>(left)}});
+            }
+            const auto itemId = registry.get<entity::NetworkActor>(e).runtimeId;
+            for (auto &[other, otherLink]: players_) {
+                if (otherLink.known.contains(itemId)) {
+                    // сам для себе гравець завжди має номер 1
+                    other->sendPacket(protocol::TakeItemActorPacket{itemId, other == &session ? 1 : playerId});
+                }
+            }
+        });
+        if (changed) {
+            session.sendInventory();
+        }
+    }
     void Server::tick() {
         ZoneScoped;
         using Clock = std::chrono::steady_clock;
@@ -358,6 +398,7 @@ namespace gc::server {
                 breakBlocks(*session);
                 placeBlocks(*session);
                 dropItems(*session, it->second);
+                pickUpItems(*session, it->second);
                 relayChat(*session, it->second);
             }
         }
@@ -392,7 +433,7 @@ namespace gc::server {
         const auto replicateOne = [this, &views](const std::pair<Session *, PlayerLink *> &target) {
             replicate(world_.registry(), world_.grid(),
                       world_.registry().get<entity::Position>(target.second->entity),
-                      *target.first, target.second->known);
+                      *target.first, target.second->known, tickCount_);
 
             const auto self = world_.registry().get<entity::NetworkActor>(target.second->entity).runtimeId;
             replicatePlayers(views, self, *target.first, target.second->knownPlayers);
