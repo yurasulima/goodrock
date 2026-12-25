@@ -11,6 +11,8 @@
 #include <string>
 #include "Replication.hpp"
 #include <algorithm>
+
+#include "entity/Bounds.hpp"
 #include "entity/Components.hpp"
 #include "protocol/packets/DisconnectPacket.hpp"
 #include "protocol/packets/PlayerListPacket.hpp"
@@ -163,7 +165,8 @@ namespace gc::server {
 
             auto &blocks = world_.blocks();
             const bool canPlace = world::isSolid(blocks.getBlock(click.x, click.y, click.z))  // є до чого ставити
-                                  && !world::isSolid(blocks.getBlock(x, y, z));               // місце вільне
+                         && !world::isSolid(blocks.getBlock(x, y, z))                // місце вільне
+                         && !entity::isOccupied(world_.registry(), x, y, z);         // там ніхто не стоїть
 
             if (!canPlace || !blocks.setBlock(x, y, z, item->block.hash)) {
                 // відмова: повертаємо клієнту справжній блок
@@ -181,7 +184,19 @@ namespace gc::server {
             if (session->radius() == 0) {
                 continue; // ще не отримав жодного чанка
             }
+            // квадрат чанків, які має цей клієнт
+            int cx = chunkOf(session->spawn().x);
+            int cz = chunkOf(session->spawn().z);
+            int radius = protocol::CHUNK_RADIUS;
+            if (const auto it = players_.find(session.get()); it != players_.end()) {
+                cx = it->second.chunkX;
+                cz = it->second.chunkZ;
+                radius = it->second.radius;
+            }
             for (const auto &[x, y, z, block]: changes) {
+                if (std::abs((x >> 4) - cx) > radius || std::abs((z >> 4) - cz) > radius) {
+                    continue; // далеко, цього чанка в нього немає
+                }
                 session->sendPacket(protocol::UpdateBlockPacket{x, y, z, block});
             }
         }
