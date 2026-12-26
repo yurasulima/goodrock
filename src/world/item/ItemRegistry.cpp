@@ -13,6 +13,18 @@ namespace gc::world {
         items_.push_back({.type = types_.create(), .name = name, .id = id, .category = category});
     }
 
+    void ItemRegistry::tag(std::string_view tag, std::initializer_list<std::string_view> names) {
+        for (const auto name : names) {
+            tags_[tag].push_back(require(name).id);
+        }
+    }
+
+    const std::vector<std::int16_t>& ItemRegistry::tagged(std::string_view tag) const {
+        static const std::vector<std::int16_t> NONE;
+        const auto it = tags_.find(tag);
+        return it == tags_.end() ? NONE : it->second;
+    }
+
     const Item* ItemRegistry::find(std::int16_t id) const {
         const auto it = byId_.find(id);
         return it == byId_.end() ? nullptr : &items_[it->second];

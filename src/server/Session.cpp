@@ -72,7 +72,7 @@ namespace gc::server {
 
         std::vector<protocol::RecipeEntry> recipeEntries() {
             std::vector<protocol::RecipeEntry> entries;
-            for (const auto &recipe: world::RECIPES) {
+            for (const auto &recipe: world::recipes().all()) {
                 protocol::RecipeEntry entry{
                     .width = recipe.width,
                     .height = recipe.height,
@@ -80,9 +80,8 @@ namespace gc::server {
                     .count = static_cast<std::uint16_t>(recipe.count),
                     .block = world::items().blockOf(recipe.output)
                 };
-                for (int cell = 0; cell < recipe.width * recipe.height; ++cell) {
-                    const auto *item = world::items().find(recipe.input.at(cell));
-                    entry.input.push_back(item ? item->name : "");
+                for (const auto &ingredient: recipe.input) {
+                    entry.input.push_back({.name = ingredient.name, .isTag = ingredient.isTag});
                 }
                 entries.push_back(std::move(entry));
             }
@@ -551,10 +550,19 @@ namespace gc::server {
         }
         inventoryOpen_ = true;
         const auto p = position_.value_or(protocol::Vec3{});
-        sendPacket(protocol::OpenInventoryPacket{
+        sendPacket(protocol::ContainerOpenPacket{
+            0, protocol::ContainerOpenPacket::INVENTORY,
             static_cast<int>(std::floor(p.x)), static_cast<int>(std::floor(p.y)),
             static_cast<int>(std::floor(p.z))
         });
+    }
+    void Session::openWindow(world::WindowType type, int x, int y, int z) {
+        constexpr std::uint8_t WINDOW = 1; // 0 це інвентар; двох вікон одразу не буває
+        if (inventoryOpen_) {
+            return;
+        }
+        inventoryOpen_ = true;
+        sendPacket(protocol::ContainerOpenPacket{WINDOW, std::to_underlying(type), x, y, z});
     }
 
     void Session::handleContainerClose(protocol::BinaryReader &reader) {

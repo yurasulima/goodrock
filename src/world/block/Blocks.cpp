@@ -63,7 +63,6 @@ namespace gc::world {
         registry.add("minecraft:water", {LIQUID_DEPTH}, Collision{false}, Replaceable{});
         registry.add("minecraft:bedrock", {INFINIBURN_BIT});
 
-
         registry.add("minecraft:grass_block", Mineable{0.6f, ToolKind::SHOVEL}, Loot{"minecraft:dirt"});
         registry.add("minecraft:grass_path", Mineable{0.65f, ToolKind::SHOVEL}, Loot{"minecraft:dirt"}); // новий
         registry.add("minecraft:dirt", Mineable{0.5f, ToolKind::SHOVEL});
@@ -86,7 +85,8 @@ namespace gc::world {
         registry.add("minecraft:birch_planks", Mineable{2.f, ToolKind::AXE});
         registry.add("minecraft:spruce_planks", Mineable{2.f, ToolKind::AXE});
         registry.add("minecraft:bookshelf", Mineable{1.5f, ToolKind::AXE}, Loot{"minecraft:book"});
-        registry.add("minecraft:crafting_table", Mineable{2.5f, ToolKind::AXE});
+
+        registry.add("minecraft:crafting_table", Mineable{2.5f, ToolKind::AXE}, OpensWindow{WindowType::WORKBENCH});
 
         // двері
         registry.add("minecraft:wooden_door", DOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Door{});

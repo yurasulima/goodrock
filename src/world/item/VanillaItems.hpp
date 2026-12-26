@@ -154,6 +154,12 @@ namespace gc::world {
 
             {"minecraft:iron_axe", 300, Category::EQUIPMENT},
 {"minecraft:iron_shovel", 298, Category::EQUIPMENT},
+            {"minecraft:wooden_pickaxe", 312, Category::EQUIPMENT},
+            {"minecraft:wooden_axe", 313, Category::EQUIPMENT},
+            {"minecraft:wooden_shovel", 311, Category::EQUIPMENT},
+            {"minecraft:stone_pickaxe", 316, Category::EQUIPMENT},
+            {"minecraft:stone_axe", 317, Category::EQUIPMENT},
+            {"minecraft:stone_shovel", 315, Category::EQUIPMENT},
 {"minecraft:grass_path", 198, Category::NATURE},
     };
 }  // namespace gc::world

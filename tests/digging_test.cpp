@@ -1,6 +1,7 @@
 #include "game/Digging.hpp"
 
 #include <catch2/catch_test_macros.hpp>
+#include <string>
 #include <string_view>
 
 #include "core/BinaryStream.hpp"
@@ -98,6 +99,39 @@ TEST_CASE("залізна лопата: земля й сніг") {
     CHECK(ticks("minecraft:oak_log") == 60);
     CHECK(world::canHarvest(*types.get<world::Mineable>(*types.find("minecraft:snow")), shovel));
     CHECK(world::dropOf(types, *types.find("minecraft:grass_path"), shovel)->name == "minecraft:dirt");
+}
+
+TEST_CASE("дерев'яні й кам'яні інструменти") {
+    const auto types = world::vanillaBlocks();
+    const auto& items = world::items();
+    const auto tool = [&](std::string_view name) { return items.toolOf(items.find(name)->id); };
+    const auto ticks = [&](std::string_view block, std::string_view with) {
+        return game::digTicks(*types.get<world::Mineable>(*types.find(block)), tool(with));
+    };
+    const auto drops = [&](std::string_view block, std::string_view with) {
+        return world::dropOf(types, *types.find(block), tool(with)) != nullptr;
+    };
+    CHECK(ticks("minecraft:stone", "minecraft:wooden_pickaxe") == 23);
+    CHECK(ticks("minecraft:stone", "minecraft:stone_pickaxe") == 12);
+    CHECK(ticks("minecraft:oak_log", "minecraft:wooden_axe") == 30);
+    CHECK(ticks("minecraft:oak_log", "minecraft:stone_axe") == 15);
+    CHECK(ticks("minecraft:dirt", "minecraft:wooden_shovel") == 8);
+    CHECK(ticks("minecraft:dirt", "minecraft:stone_shovel") == 4);
+
+    CHECK(drops("minecraft:stone", "minecraft:wooden_pickaxe"));
+    CHECK_FALSE(drops("minecraft:iron_block", "minecraft:wooden_pickaxe"));  // залізо бере вже кам'яне
+    CHECK(drops("minecraft:iron_block", "minecraft:stone_pickaxe"));
+    CHECK_FALSE(drops("minecraft:diamond_block", "minecraft:stone_pickaxe"));  // а алмаз лише залізне
+
+    for (const auto* name : {"pickaxe", "axe", "shovel"}) {
+        const auto* wooden = items.find("minecraft:wooden_" + std::string{name});
+        const auto* stone = items.find("minecraft:stone_" + std::string{name});
+        REQUIRE((wooden && stone));
+        CHECK(items.durabilityOf(wooden->id) == 59);
+        CHECK(items.durabilityOf(stone->id) == 131);
+        CHECK(items.maxStack(wooden->id) == 1);
+        CHECK(items.maxStack(stone->id) == 1);
+    }
 }
 
 TEST_CASE("слабке кайло не бере міцний блок") {

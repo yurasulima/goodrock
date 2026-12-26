@@ -8,10 +8,15 @@
 #include "Packet.hpp"
 
 namespace gc::protocol {
+    struct RecipeIngredient {
+        std::string_view name;  // порожнє: клітинка пуста
+        bool isTag = false;     // це назва групи, а не предмета
+    };
+
     struct RecipeEntry {
-        int width = 1;
-        int height = 1;
-        std::vector<std::string_view> input;  // імена рядок за рядком, порожнє: клітинка пуста
+        int width = 0;  // 0: рецепт без форми
+        int height = 0;
+        std::vector<RecipeIngredient> input;  // рядок за рядком
         std::int16_t output = 0;
         std::uint16_t count = 1;
         std::int32_t block = 0;  // хеш блока, якщо виходить блок
@@ -27,6 +32,7 @@ namespace gc::protocol {
         void write(BinaryWriter& w) const override;
 
     private:
+        void writeRecipes(BinaryWriter& w, bool shaped) const;
         std::vector<RecipeEntry> recipes_;
     };
 }  // namespace gc::protocol

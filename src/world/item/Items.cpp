@@ -18,6 +18,17 @@ namespace gc::world {
         registry.set("minecraft:bow", MaxStack{1});
         registry.set("minecraft:elytra", MaxStack{1});
         registry.set("minecraft:iron_shovel", MaxStack{1}, Tool{ToolKind::SHOVEL, ToolTier::IRON, 6.f}, Durability{250});
+
+        registry.set("minecraft:wooden_pickaxe", MaxStack{1}, Tool{ToolKind::PICKAXE, ToolTier::WOOD, 2.f}, Durability{59});
+        registry.set("minecraft:wooden_axe", MaxStack{1}, Tool{ToolKind::AXE, ToolTier::WOOD, 2.f}, Durability{59});
+        registry.set("minecraft:wooden_shovel", MaxStack{1}, Tool{ToolKind::SHOVEL, ToolTier::WOOD, 2.f}, Durability{59});
+        registry.set("minecraft:stone_pickaxe", MaxStack{1}, Tool{ToolKind::PICKAXE, ToolTier::STONE, 4.f}, Durability{131});
+        registry.set("minecraft:stone_axe", MaxStack{1}, Tool{ToolKind::AXE, ToolTier::STONE, 4.f}, Durability{131});
+        registry.set("minecraft:stone_shovel", MaxStack{1}, Tool{ToolKind::SHOVEL, ToolTier::STONE, 4.f}, Durability{131});
+
+
+        registry.tag("minecraft:planks", {"minecraft:oak_planks", "minecraft:birch_planks", "minecraft:spruce_planks"});
+        registry.tag("minecraft:stone_tool_materials", {"minecraft:cobblestone"});
         return registry;
     }
 

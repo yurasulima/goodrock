@@ -90,7 +90,7 @@ namespace gc::server {
         // блоки
         void breakBlocks(Session& session);
         void useBlocks(Session& session);  // кліки: відкрити блок або поставити новий
-        bool openBlock(const Session& session, const protocol::BlockClick& click);
+        bool openBlock(Session& session, const protocol::BlockClick& click);
         void placeBlock(Session& session, const protocol::BlockClick& click);
         bool stripBlock(Session& session, const protocol::BlockClick& click);
         bool makePath(Session& session, const protocol::BlockClick& click);  // лопатою по землі

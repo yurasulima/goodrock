@@ -1,47 +1,71 @@
 #pragma once
 
-#include <array>
 #include <cstdint>
-
-#include "Items.hpp"
+#include <initializer_list>
+#include <string_view>
+#include <vector>
 
 namespace gc::world {
-    struct Recipe {
-        std::int16_t output;  // номер предмета, який вийде
-        int count;            // скільки їх вийде
-        int width;
-        int height;
-        std::array<std::int16_t, 9> input;  // рядок за рядком, 0: порожня клітинка
+    // група предметів, які підходять однаково: "minecraft:planks"
+    struct Tag {
+        std::string_view name;
     };
 
-    // Номер рецепта для клієнта: його місце в списку, з одиниці.
-    // Дошки різного дерева поки не змішуються, тому для кожних свій рецепт.
-    inline constexpr std::array RECIPES = [] {
-        constexpr auto LOG = itemId("minecraft:oak_log");
-        constexpr auto OAK = itemId("minecraft:oak_planks");
-        constexpr auto BIRCH = itemId("minecraft:birch_planks");
-        constexpr auto SPRUCE = itemId("minecraft:spruce_planks");
-        constexpr auto STICK = itemId("minecraft:stick");
-        constexpr auto TABLE = itemId("minecraft:crafting_table");
-        constexpr auto STONE = itemId("minecraft:stone");
-        constexpr auto STONE_BRICKS = itemId("minecraft:stone_bricks");
+    // складник: предмет, група або порожня клітинка
+    struct Ingredient {
+        std::string_view name;  // порожнє: клітинка пуста
+        bool isTag = false;
 
-        return std::array{
-                Recipe{.output = OAK, .count = 4, .width = 1, .height = 1, .input = {LOG}},
+        Ingredient() = default;
+        Ingredient(const char* item) : name{item} {}
+        Ingredient(Tag tag) : name{tag.name}, isTag{true} {}
 
-                Recipe{.output = STICK, .count = 4, .width = 1, .height = 2, .input = {OAK, OAK}},
-                Recipe{.output = STICK, .count = 4, .width = 1, .height = 2, .input = {BIRCH, BIRCH}},
-                Recipe{.output = STICK, .count = 4, .width = 1, .height = 2, .input = {SPRUCE, SPRUCE}},
+        bool empty() const {
+            return name.empty();
+        }
+        bool accepts(std::int16_t item) const;  // чи підходить цей предмет
+    };
 
-                Recipe{.output = TABLE, .count = 1, .width = 2, .height = 2, .input = {OAK, OAK, OAK, OAK}},
-                Recipe{.output = TABLE, .count = 1, .width = 2, .height = 2, .input = {BIRCH, BIRCH, BIRCH, BIRCH}},
-                Recipe{.output = TABLE, .count = 1, .width = 2, .height = 2, .input = {SPRUCE, SPRUCE, SPRUCE, SPRUCE}},
+    struct Result {
+        std::string_view item;
+        int count = 1;
+    };
 
-                Recipe{.output = STONE_BRICKS,
-                       .count = 4,
-                       .width = 2,
-                       .height = 2,
-                       .input = {STONE, STONE, STONE, STONE}},
-        };
-    }();
+    // що означає буква на малюнку рецепта
+    struct Key {
+        char symbol;
+        Ingredient ingredient;
+    };
+
+    struct Recipe {
+        std::int16_t output;  // номер предмета, який вийде
+        int count;
+        int width = 0;  // 0: без форми
+        int height = 0;
+        std::vector<Ingredient> input;  // з формою: рядок за рядком
+    };
+
+    // Помилка в рецепті (немає предмета, групи чи букви) дає std::logic_error
+    class RecipeBook {
+    public:
+        void shapeless(Result result, std::initializer_list<Ingredient> input);
+
+        // пробіл на малюнку: порожня клітинка
+        void shaped(Result result, std::initializer_list<std::string_view> rows, std::initializer_list<Key> keys);
+
+        // номер рецепта: його місце в книзі, з одиниці; nullptr, якщо такого немає
+        const Recipe* find(std::uint64_t number) const;
+
+        const std::vector<Recipe>& all() const {
+            return recipes_;
+        }
+
+    private:
+        void add(Result result, Recipe recipe);
+
+        std::vector<Recipe> recipes_;
+    };
+
+    // одна на всю програму, як і items()
+    const RecipeBook& recipes();
 }  // namespace gc::world

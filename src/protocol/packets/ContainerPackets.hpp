@@ -6,20 +6,25 @@
 
 namespace gc::protocol {
     // дозволяє клієнту показати його власний інвентар
-    class OpenInventoryPacket final : public OutboundPacket {
+    // дозволяє клієнту показати вікно: власний інвентар, верстак тощо
+    class ContainerOpenPacket final : public OutboundPacket {
     public:
-        OpenInventoryPacket(int x, int y, int z) : x_{x}, y_{y}, z_{z} {}
+        static constexpr std::uint8_t INVENTORY = 0xff;  // тип вікна
+
+        ContainerOpenPacket(std::uint8_t window, std::uint8_t type, int x, int y, int z)
+            : window_{window}, type_{type}, x_{x}, y_{y}, z_{z} {}
         PacketId id() const override {
             return PacketId::CONTAINER_OPEN;
         }
         void write(BinaryWriter& w) const override {
-            w.u8(0);     // вікно: інвентар гравця
-            w.u8(0xff);  // тип: інвентар
+            w.u8(window_);
+            w.u8(type_);
             w.blockPos(x_, y_, z_);
             w.varint(-1);  // не належить жодній сутності
         }
 
     private:
+        std::uint8_t window_, type_;
         int x_, y_, z_;
     };
 

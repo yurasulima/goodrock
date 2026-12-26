@@ -2,7 +2,7 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <map>
+#include <vector>
 #include <optional>
 
 #include "world/item/Items.hpp"
@@ -42,29 +42,34 @@ namespace gc::server {
         class Craft {
         public:
             bool start(std::uint64_t recipeId, int times) {
-                if (item_ != 0 || recipeId == 0 || recipeId > world::RECIPES.size() || times < 1) {
+                const auto* recipe = world::recipes().find(recipeId);
+                if (item_ != 0 || !recipe || times < 1) {
                     return false;
                 }
-                const auto& recipe = world::RECIPES[recipeId - 1];
-                for (const auto id : recipe.input) {
-                    if (id != 0) {
-                        needed_[id] += times;
+                for (const auto& ingredient : recipe->input) {
+                    if (!ingredient.empty()) {
+                        needed_.push_back({ingredient, times});
                     }
                 }
-                item_ = recipe.output;
-                left_ = recipe.count * times;
+                item_ = recipe->output;
+                left_ = recipe->count * times;
                 return true;
             }
 
             bool consume(Inventory& inventory, int slot, int count) {
-                const auto it = needed_.find(inventory.at(slot).id);
-                if (it == needed_.end() || count > it->second || !inventory.remove(slot, count)) {
+                const auto item = inventory.at(slot).id;
+                int rest = count;  // один стак може піти на кілька клітинок рецепта
+                for (auto& need : needed_) {
+                    if (need.ingredient.accepts(item)) {
+                        const int used = std::min(rest, need.count);
+                        need.count -= used;
+                        rest -= used;
+                    }
+                }
+                if (rest > 0 || !inventory.remove(slot, count)) {
                     return false;
                 }
-                it->second -= count;
-                if (it->second == 0) {
-                    needed_.erase(it);
-                }
+                std::erase_if(needed_, [](const Need& need) { return need.count == 0; });
                 refill(inventory);
                 return true;
             }
@@ -83,6 +88,10 @@ namespace gc::server {
             }
 
         private:
+            struct Need {
+                world::Ingredient ingredient;
+                int count;
+            };
             // результат може бути більшим за стак, тому викладаємо його частинами
             void refill(Inventory& inventory) const {
                 if (!needed_.empty()) {
@@ -96,7 +105,7 @@ namespace gc::server {
 
             std::int16_t item_ = 0;
             int left_ = 0;                        // скільки результату ще не забрали
-            std::map<std::int16_t, int> needed_;  // чого й скільки ще треба витратити
+            std::vector<Need> needed_;  // чого й скільки ще треба витратити
         };
 
         bool applyAction(Inventory& inventory, Craft& craft, const protocol::StackAction& action) {

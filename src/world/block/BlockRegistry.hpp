@@ -56,7 +56,17 @@ namespace gc::world {
         int index;   // місце серед станів свого виду
         bool solid;  // копія з Collision: фізика питає це щотіка
     };
+    // вікно, яке бачить гравець, числа з протоколу
+    enum class WindowType : std::uint8_t {
 
+        WORKBENCH = 1
+
+    };
+
+    // компонент: клік по блоку показує вікно
+    struct OpensWindow {
+        WindowType type;
+    };
     // Заповнюється до старту сервера, далі тільки читається
     class BlockRegistry {
     public:

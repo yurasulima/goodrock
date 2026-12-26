@@ -23,9 +23,9 @@ namespace gc::game {
         static constexpr int SLOTS = 36;    // 0..8 швидкі, 9..35 решта
         static constexpr int CURSOR = 36;   // те, що «в руці» мишки
         static constexpr int CREATED = 37;  // щойно взяте з креативного меню
-        static constexpr int GRID = 38;     // 38..41 сітка крафту
-        static constexpr int GRID_SLOTS = 4;
 
+        static constexpr int GRID = 38;  // сітка крафту: 4 клітинки інвентаря, за ними 9 верстака
+        static constexpr int GRID_SLOTS = 13;
         const ItemStack& at(int slot) const {
             return stacks_.at(slot);
         }

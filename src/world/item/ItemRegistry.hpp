@@ -6,7 +6,7 @@
 #include <string_view>
 #include <unordered_map>
 #include <vector>
-
+#include <initializer_list>
 namespace gc::world {
     // вкладка креативного меню, числа з протоколу
     enum class Category : std::uint8_t { CONSTRUCTION = 1, NATURE = 2, EQUIPMENT = 3, ITEMS = 4 };
@@ -43,7 +43,11 @@ namespace gc::world {
             const auto type = require(name).type;
             (types_.emplace_or_replace<Components>(type, components), ...);
         }
+        // група предметів для рецептів; повторний виклик дописує до тієї самої групи
+        void tag(std::string_view tag, std::initializer_list<std::string_view> names);
 
+        // номери предметів із групи; порожньо, якщо такої групи немає
+        const std::vector<std::int16_t>& tagged(std::string_view tag) const;
         // nullptr, якщо такого предмета немає
         const Item* find(std::int16_t id) const;
         const Item* find(std::string_view name) const;
@@ -71,6 +75,7 @@ namespace gc::world {
         std::vector<Item> items_;
         std::unordered_map<std::int16_t, std::size_t> byId_;  // місце в items_
         std::unordered_map<std::string_view, std::size_t> byName_;
+        std::unordered_map<std::string_view, std::vector<std::int16_t>> tags_;
     };
 
     // усі предмети, які знає ядро

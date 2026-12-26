@@ -166,6 +166,7 @@ namespace gc::server {
         void sendCenter(int x, int y, int z);
         void sendChunk(int cx, int cz);
         void sendInventory();
+        void openWindow(world::WindowType type, int x, int y, int z);  // вікно блока, що стоїть тут
         // що гравець тримає в руці
         const game::ItemStack& held() const {
             return inventory_.at(heldSlot_);

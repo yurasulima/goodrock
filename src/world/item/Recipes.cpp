@@ -1,0 +1,180 @@
+#include "Recipes.hpp"
+
+#include <algorithm>
+#include <stdexcept>
+#include <string>
+#include <utility>
+
+#include "Items.hpp"
+
+namespace gc::world {
+    namespace {
+        constexpr Tag PLANKS{"minecraft:planks"};
+        constexpr Tag STONES{"minecraft:stone_tool_materials"};
+
+        [[noreturn]] void fail(Result result, std::string_view why) {
+            throw std::logic_error("рецепт " + std::string{result.item} + ": " + std::string{why});
+        }
+
+        RecipeBook vanillaRecipes() {
+            RecipeBook book;
+
+            book.shapeless({"minecraft:oak_planks", 4}, {"minecraft:oak_log"});
+            book.shapeless({"minecraft:birch_planks", 4}, {"minecraft:birch_log"});
+            book.shapeless({"minecraft:spruce_planks", 4}, {"minecraft:spruce_log"});
+
+            book.shaped({"minecraft:stick", 4},
+                        {
+                            "P",
+                            "P"
+                        },
+                        {{'P', PLANKS}});
+
+            book.shaped({"minecraft:crafting_table"},
+                        {
+                            "PP",
+                            "PP"
+                        },
+                        {{'P', PLANKS}});
+
+            book.shaped({"minecraft:stone_bricks", 4},
+                        {
+                            "SS",
+                            "SS"
+                        },
+                        {{'S', "minecraft:stone"}});
+
+            book.shaped({"minecraft:wooden_door", 3},
+                        {
+                            "PP",
+                            "PP",
+                            "PP"
+                        },
+                        {{'P', "minecraft:oak_planks"}});
+
+            book.shaped({"minecraft:trapdoor", 2},
+                        {
+                            "PPP",
+                            "PPP"
+                        },
+                        {{'P', "minecraft:oak_planks"}});
+
+            book.shaped({"minecraft:wooden_pickaxe"},
+                        {
+                            "PPP",
+                            " | ",
+                            " | "
+                        },
+                        {{'P', PLANKS}, {'|', "minecraft:stick"}});
+
+            book.shaped({"minecraft:wooden_axe"},
+                        {
+                            "PP",
+                            "P|",
+                            " |"
+                        },
+                        {{'P', PLANKS}, {'|', "minecraft:stick"}});
+
+            book.shaped({"minecraft:wooden_shovel"},
+                        {
+                            "P",
+                            "|",
+                            "|"
+                        },
+                        {{'P', PLANKS}, {'|', "minecraft:stick"}});
+
+            book.shaped({"minecraft:stone_pickaxe"},
+                        {
+                            "SSS",
+                            " | ",
+                            " | "
+                        },
+                        {{'S', STONES}, {'|', "minecraft:stick"}});
+
+            book.shaped({"minecraft:stone_axe"},
+                        {
+                            "SS",
+                            "S|",
+                            " |"
+                        },
+                        {{'S', STONES}, {'|', "minecraft:stick"}});
+
+            book.shaped({"minecraft:stone_shovel"},
+                        {
+                            "S",
+                            "|",
+                            "|"
+                        },
+                        {{'S', STONES}, {'|', "minecraft:stick"}});
+
+            return book;
+        }
+    } // namespace
+
+    bool Ingredient::accepts(std::int16_t item) const {
+        if (isTag) {
+            return std::ranges::contains(items().tagged(name), item);
+        }
+        const auto *wanted = items().find(name);
+        return wanted && wanted->id == item;
+    }
+
+    void RecipeBook::shapeless(Result result, std::initializer_list<Ingredient> input) {
+        add(result, {.input = input});
+    }
+
+    void RecipeBook::shaped(Result result, std::initializer_list<std::string_view> rows,
+                            std::initializer_list<Key> keys) {
+        if (rows.size() == 0) {
+            fail(result, "порожній малюнок");
+        }
+        const auto width = rows.begin()->size();
+        std::vector<Ingredient> input;
+        for (const auto row: rows) {
+            if (row.size() != width) {
+                fail(result, "рядки різної довжини");
+            }
+            for (const char symbol: row) {
+                if (symbol == ' ') {
+                    input.emplace_back();
+                    continue;
+                }
+                const auto key = std::ranges::find(keys, symbol, &Key::symbol);
+                if (key == keys.end()) {
+                    fail(result, std::string{"невідома буква "} + symbol);
+                }
+                input.push_back(key->ingredient);
+            }
+        }
+        add(result, {
+                .width = static_cast<int>(width), .height = static_cast<int>(rows.size()), .input = std::move(input)
+            });
+    }
+
+    const Recipe *RecipeBook::find(std::uint64_t number) const {
+        return number == 0 || number > recipes_.size() ? nullptr : &recipes_[number - 1];
+    }
+
+    void RecipeBook::add(Result result, Recipe recipe) {
+        const auto *output = items().find(result.item);
+        if (!output) {
+            fail(result, "такого предмета немає");
+        }
+        for (const auto &ingredient: recipe.input) {
+            const bool known = ingredient.isTag
+                                   ? !items().tagged(ingredient.name).empty()
+                                   : ingredient.empty() || items().find(ingredient.name);
+            if (!known) {
+                fail(result, "немає складника " + std::string{ingredient.name});
+            }
+        }
+        recipe.output = output->id;
+        recipe.count = result.count;
+        recipes_.push_back(std::move(recipe));
+    }
+
+    const RecipeBook &recipes() {
+        static const auto book = vanillaRecipes();
+        return book;
+    }
+} // namespace gc::world

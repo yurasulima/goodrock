@@ -1,12 +1,16 @@
 #include <catch2/catch_test_macros.hpp>
+#include <algorithm>
 #include <cstdint>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
 #include "Client.hpp"
 #include "game/PlayerData.hpp"
+#include "protocol/packets/CraftingDataPacket.hpp"
 #include "protocol/packets/ItemStackRequestPacket.hpp"
 #include "server/StackRequests.hpp"
+#include "world/item/Items.hpp"
 #include "world/item/Recipes.hpp"
 
 using namespace gc;
@@ -26,8 +30,9 @@ namespace {
 
     // номер першого рецепта, за яким виходить цей предмет
     std::uint64_t recipeFor(std::int16_t output) {
-        const auto it = std::ranges::find(world::RECIPES, output, &world::Recipe::output);
-        return static_cast<std::uint64_t>(it - world::RECIPES.begin()) + 1;
+        const auto& all = world::recipes().all();
+        const auto it = std::ranges::find(all, output, &world::Recipe::output);
+        return static_cast<std::uint64_t>(it - all.begin()) + 1;
     }
 
     StackAction craft(std::int16_t output, int times) {
@@ -74,6 +79,66 @@ TEST_CASE("верстак збирається з чотирьох клітин�
                               consume(GRID, 31, 1), take(0, 1)}));
     CHECK(inventory.at(0).id == TABLE);
     CHECK(inventory.at(Inventory::GRID + 3).count == 1);
+}
+
+TEST_CASE("різні дошки змішуються в одному рецепті") {
+    constexpr auto BIRCH = world::itemId("minecraft:birch_planks");
+    Inventory inventory;
+    inventory.put(0, PLANKS, 3);
+    inventory.put(1, BIRCH, 5);
+    CHECK_FALSE(apply(inventory, {craft(TABLE, 1), consume(ALL, 0, 3), consume(ALL, 1, 2), take(5, 1)}));  // забагато
+    REQUIRE(apply(inventory, {craft(TABLE, 2), consume(ALL, 0, 3), consume(ALL, 1, 5), take(5, 2)}));
+    CHECK(inventory.at(0).empty());
+    CHECK(inventory.at(1).empty());
+    CHECK(inventory.at(5).count == 2);
+}
+
+TEST_CASE("книга рецептів читає малюнок") {
+    world::RecipeBook book;
+    book.shaped({"minecraft:iron_axe"}, {"II", "I|", " |"}, {{'I', "minecraft:iron_block"}, {'|', "minecraft:stick"}});
+    const auto* recipe = book.find(1);
+    REQUIRE(recipe);
+    CHECK(recipe->width == 2);
+    CHECK(recipe->height == 3);
+    CHECK(recipe->count == 1);
+    REQUIRE(recipe->input.size() == 6);
+    CHECK(recipe->input[3].accepts(STICK));
+    CHECK_FALSE(recipe->input[3].accepts(PLANKS));
+    CHECK(recipe->input[4].empty());
+    CHECK_FALSE(book.find(0));
+    CHECK_FALSE(book.find(2));
+
+    const world::Ingredient planks{world::Tag{"minecraft:planks"}};
+    CHECK(planks.accepts(PLANKS));
+    CHECK_FALSE(planks.accepts(LOG));
+}
+
+TEST_CASE("помилка в рецепті не проходить мовчки") {
+    world::RecipeBook book;
+    CHECK_THROWS_AS(book.shapeless({"minecraft:nothing"}, {"minecraft:stick"}), std::logic_error);
+    CHECK_THROWS_AS(book.shapeless({"minecraft:stick"}, {"minecraft:nothing"}), std::logic_error);
+    CHECK_THROWS_AS(book.shapeless({"minecraft:stick"}, {world::Tag{"minecraft:nothing"}}), std::logic_error);
+    CHECK_THROWS_AS(book.shaped({"minecraft:stick"}, {"P"}, {{'S', "minecraft:stone"}}), std::logic_error);
+    CHECK_THROWS_AS(book.shaped({"minecraft:stick"}, {"SS", "S"}, {{'S', "minecraft:stone"}}), std::logic_error);
+    CHECK(book.all().empty());
+}
+
+TEST_CASE("рецепти з формою й без неї йдуть окремими списками") {
+    BinaryWriter w;
+    protocol::CraftingDataPacket{{{.input = {{.name = "a"}}, .output = STICK},
+                                  {.width = 1, .height = 1, .input = {{.name = "t", .isTag = true}}, .output = STICK}}}
+            .write(w);
+    BinaryReader r{w.data()};
+    CHECK(r.varuint() == 1);  // з формою
+    CHECK(r.string() == "goodcore:2");
+    CHECK(r.varint() == 1);
+    CHECK(r.varint() == 1);
+    CHECK(r.varuint() == 1);
+    CHECK(r.varuint() == 1);
+    CHECK(r.string() == "item_tag");
+    CHECK(r.string() == "t");
+    CHECK(r.varint() == 32767);
+    CHECK(r.varint() == 1);
 }
 
 TEST_CASE("результат, більший за стак, забирають частинами") {
@@ -191,4 +256,94 @@ TEST_CASE("при вході приходять рецепти, а паличк�
     client.click(10, 15, 8, 1, 0);
     server.tick();
     CHECK(shownBlocks(client.take()).empty());
+}
+
+TEST_CASE("клік по верстаку показує вікно, і двері збираються в сітці 3×3") {
+    server::Server server;
+    Client client;
+    client.join(server);
+    auto player = client.session->player();
+    player.inventory.put(0, TABLE, 1);
+    player.inventory.put(1, PLANKS, 6);
+    client.session->setPlayer(player);
+    client.move({8.5f, 16.f, 8.5f});
+    server.tick();
+    client.click(10, 15, 8, 1, 0);  // ставимо
+    server.tick();
+    client.take();
+
+    client.click(10, 16, 8, 1, 1);
+    client.click(10, 16, 8, 1, 1);  // клієнт повторює клік, а вікно одне
+    server.tick();
+    const auto packets = client.take();
+    CHECK(shownBlocks(packets).empty());  // дошки не поставилися
+    std::vector<std::vector<std::uint8_t>> opened;
+    for (const auto& packet : packets) {
+        if (packet.id == PacketId::CONTAINER_OPEN) {
+            opened.push_back({packet.body.begin(), packet.body.end()});
+        }
+    }
+    REQUIRE(opened.size() == 1);
+    CHECK(opened[0].at(0) == 1);  // вікно
+    CHECK(opened[0].at(1) == 1);  // верстак
+
+    BinaryWriter w;
+    w.u8(1);
+    w.u8(1);
+    w.boolean(false);
+    client.send(PacketId::CONTAINER_CLOSE, w);
+    server.tick();
+    CHECK(has(client.take(), PacketId::CONTAINER_CLOSE));
+    client.click(10, 16, 8, 1, 1);
+    server.tick();
+    CHECK(has(client.take(), PacketId::CONTAINER_OPEN));  // відкривається знову
+}
+
+TEST_CASE("двері з сітки верстака, а забуте в ній повертається") {
+    constexpr auto DOOR = world::itemId("minecraft:wooden_door");
+    Inventory inventory;
+    for (int cell = 0; cell < 9; ++cell) {
+        inventory.put(Inventory::GRID + 4 + cell, PLANKS, 1);
+    }
+    REQUIRE(apply(inventory, {craft(DOOR, 1), consume(GRID, 32, 1), consume(GRID, 33, 1), consume(GRID, 35, 1),
+                              consume(GRID, 36, 1), consume(GRID, 38, 1), consume(GRID, 39, 1), take(0, 3)}));
+    CHECK(inventory.at(0).id == DOOR);
+    CHECK(inventory.at(0).count == 3);
+    CHECK(inventory.returnItems());
+    CHECK(inventory.at(1).id == PLANKS);
+    CHECK(inventory.at(1).count == 3);
+    CHECK_FALSE(apply(inventory, {{.type = Type::MOVE,
+                                   .count = 1,
+                                   .from = {.container = ALL, .slot = 1, .stackId = -1},
+                                   .to = {.container = GRID, .slot = 41, .stackId = -1}}}));
+}
+
+TEST_CASE("дерев'яне кайло збирається з різних дощок, кам'яне з кругляка") {
+    constexpr auto BIRCH = world::itemId("minecraft:birch_planks");
+    constexpr auto COBBLESTONE = world::itemId("minecraft:cobblestone");
+    constexpr auto WOODEN = world::itemId("minecraft:wooden_pickaxe");
+    constexpr auto STONE = world::itemId("minecraft:stone_pickaxe");
+    const auto fill = [](std::int16_t left, std::int16_t rest) {
+        Inventory inventory;
+        inventory.put(Inventory::GRID + 4, left, 1);
+        inventory.put(Inventory::GRID + 5, rest, 1);
+        inventory.put(Inventory::GRID + 6, rest, 1);
+        inventory.put(Inventory::GRID + 8, STICK, 1);
+        inventory.put(Inventory::GRID + 11, STICK, 1);
+        return inventory;
+    };
+    const auto make = [](Inventory& inventory, std::int16_t output) {
+        return apply(inventory, {craft(output, 1), consume(GRID, 32, 1), consume(GRID, 33, 1), consume(GRID, 34, 1),
+                                 consume(GRID, 36, 1), consume(GRID, 39, 1), take(0, 1)});
+    };
+    auto wood = fill(BIRCH, PLANKS);
+    REQUIRE(make(wood, WOODEN));
+    CHECK(wood.at(0).id == WOODEN);
+    CHECK(wood.at(0).damage == 0);
+    CHECK_FALSE(wood.returnItems());  // сітка порожня
+
+    auto stone = fill(COBBLESTONE, COBBLESTONE);
+    CHECK_FALSE(make(stone, WOODEN));  // кругляк не дошки
+    REQUIRE(make(stone, STONE));
+    CHECK(stone.at(0).id == STONE);
 }

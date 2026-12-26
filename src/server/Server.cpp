@@ -540,16 +540,25 @@ namespace gc::server {
         }
     }
 
-    bool Server::openBlock(const Session& session, const protocol::BlockClick& click) {
+    bool Server::openBlock(Session& session, const protocol::BlockClick& click) {
         auto& blocks = world_.blocks();
         const auto* block = blocks.types().find(blocks.getBlock(click.x, click.y, click.z));
-        if (!block || !blocks.types().has<world::Opens>(*block)) {
+        if (!block) {
+            return false;
+        }
+        const auto* window = blocks.types().get<world::OpensWindow>(*block);
+        if (!window && !blocks.types().has<world::Opens>(*block)) {
             return false;
         }
         // навпочіпки з предметом у руці: гравець хоче поставити щось поруч, а не відкрити
         if (session.isSneaking() && !session.inventory().at(click.slot).empty()) {
             return false;
         }
+        if (window) {
+            session.openWindow(window->type, click.x, click.y, click.z);
+            return true;
+        }
+        // далі, від const auto& types, без змін
         const auto& types = blocks.types();
         const bool open = !types.isOn(*block, "open_bit");
         const auto changed = types.with(*block, {{"open_bit", open}});
