@@ -130,6 +130,50 @@ namespace gc::world {
                         },
                         {{'B', "minecraft:brick"}});
 
+
+
+
+            book.shaped({"minecraft:iron_pickaxe"},
+            {
+                "III",
+                " | ",
+                " | "
+            },
+            {{'I', "minecraft:iron_ingot"}, {'|', "minecraft:stick"}});
+
+            book.shaped({"minecraft:iron_axe"},
+                        {
+                            "II",
+                            "I|",
+                            " |"
+                        },
+                        {{'I', "minecraft:iron_ingot"}, {'|', "minecraft:stick"}});
+
+            book.shaped({"minecraft:iron_shovel"},
+                        {
+                            "I",
+                            "|",
+                            "|"
+                        },
+                        {{'I', "minecraft:iron_ingot"}, {'|', "minecraft:stick"}});
+
+            book.shaped({"minecraft:iron_sword"},
+                        {
+                            "I",
+                            "I",
+                            "|"
+                        },
+                        {{'I', "minecraft:iron_ingot"}, {'|', "minecraft:stick"}});
+
+            book.shaped({"minecraft:iron_block"},
+                        {
+                            "III",
+                            "III",
+                            "III"
+                        },
+                        {{'I', "minecraft:iron_ingot"}});
+
+            book.shapeless({"minecraft:iron_ingot", 9}, {"minecraft:iron_block"});
             // піч
             book.smelt({"minecraft:stone"}, "minecraft:cobblestone");
             book.smelt({"minecraft:smooth_stone"}, "minecraft:stone");

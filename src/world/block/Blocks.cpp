@@ -80,7 +80,8 @@ namespace gc::world {
         for (const auto name: LOGS) {
             registry.add(name, {PILLAR_AXIS}, Mineable{2.f, ToolKind::AXE}, Pillar{});
         }
-
+        registry.add("minecraft:coal_ore", Mineable{3.f, ToolKind::PICKAXE, ToolTier::WOOD}, Loot{"minecraft:coal"});
+        registry.add("minecraft:iron_ore", Mineable{3.f, ToolKind::PICKAXE, ToolTier::STONE}, Loot{"minecraft:raw_iron"});
         registry.add("minecraft:oak_planks", Mineable{2.f, ToolKind::AXE});
         registry.add("minecraft:birch_planks", Mineable{2.f, ToolKind::AXE});
         registry.add("minecraft:spruce_planks", Mineable{2.f, ToolKind::AXE});

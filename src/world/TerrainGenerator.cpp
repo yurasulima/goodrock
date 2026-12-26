@@ -5,7 +5,7 @@
 #include <cstdint>
 
 #include "block/Blocks.hpp"
-
+#include "OreGenerator.hpp"
 namespace gc::world {
     namespace {
         constexpr std::uint32_t SEED = 111;
@@ -80,6 +80,7 @@ namespace gc::world {
                 }
             }
         }
+        placeOres(chunk, cx, cz, SEED); 
         return chunk;
     }
 }  // namespace gc::world

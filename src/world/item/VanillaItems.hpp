@@ -154,7 +154,8 @@ namespace gc::world {
             {"minecraft:clay_ball", 387, Category::ITEMS},
             {"minecraft:brick", 386, Category::ITEMS},
             {"minecraft:netherbrick", 533, Category::ITEMS},
-
+{"minecraft:coal_ore", 16, Category::NATURE},
+{"minecraft:iron_ore", 15, Category::NATURE},
 
             {"minecraft:iron_sword", 309, Category::EQUIPMENT},
             {"minecraft:iron_pickaxe", 299, Category::EQUIPMENT},

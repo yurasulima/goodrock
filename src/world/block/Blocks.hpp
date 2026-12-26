@@ -77,7 +77,8 @@ namespace gc::world {
         inline constexpr BlockId BEDROCK = blockId("minecraft:bedrock", {{.key = "infiniburn_bit", .value = false}});
         inline constexpr BlockId WATER = blockId("minecraft:water", {{.key = "liquid_depth", .value = 0}});
         inline constexpr BlockId OAK_LOG = blockId("minecraft:oak_log", {{.key = "pillar_axis", .value = "y"}});
-
+        inline constexpr BlockId COAL_ORE = blockId("minecraft:coal_ore");
+        inline constexpr BlockId IRON_ORE = blockId("minecraft:iron_ore");
         inline constexpr BlockId STONE = blockId("minecraft:stone");
         inline constexpr BlockId DIRT = blockId("minecraft:dirt");
         inline constexpr BlockId GRASS = blockId("minecraft:grass_block");
