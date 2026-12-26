@@ -30,7 +30,7 @@ namespace {
     constexpr auto COAL = world::itemId("minecraft:coal");
     constexpr auto STICK = world::itemId("minecraft:stick");
     constexpr core::BlockPos AT{10, 16, 8};
-    constexpr int FUEL = 24, INPUT = 25, OUTPUT = 26, IN_INVENTORY = 12;
+    constexpr int FUEL_SLOT = 24, INPUT_SLOT = 25, OUTPUT_SLOT = 26, IN_INVENTORY = 12;
 
     Furnace& furnaceAt(BlockStorage& blocks, core::BlockPos at = AT) {
         auto* entity = blocks.editEntity(at.x, at.y, at.z);
@@ -230,14 +230,14 @@ TEST_CASE("піч на сервері: поставити, розпалити, �
     CHECK(opened);
 
     // у слот результату класти не можна
-    request(client, 1, 1, {IN_INVENTORY, 1}, {OUTPUT, 2});
+    request(client, 1, 1, {IN_INVENTORY, 1}, {OUTPUT_SLOT, 2});
     server.tick();
     CHECK_FALSE(accepted(client.take()));
 
-    request(client, 1, 3, {IN_INVENTORY, 1}, {INPUT, 0});
+    request(client, 1, 3, {IN_INVENTORY, 1}, {INPUT_SLOT, 0});
     server.tick();
     CHECK(accepted(client.take()));
-    request(client, 1, 1, {IN_INVENTORY, 2}, {FUEL, 1});
+    request(client, 1, 1, {IN_INVENTORY, 2}, {FUEL_SLOT, 1});
     server.tick();
     server.tick();
     const auto lit = client.take();
@@ -256,7 +256,7 @@ TEST_CASE("піч на сервері: поставити, розпалити, �
     client.click(AT.x, AT.y, AT.z, 1, 5);
     server.tick();
     client.take();
-    request(client, 1, 1, {OUTPUT, 2}, {IN_INVENTORY, 8});
+    request(client, 1, 1, {OUTPUT_SLOT, 2}, {IN_INVENTORY, 8});
     server.tick();
     CHECK(accepted(client.take()));
     CHECK(client.session->inventory().at(8).id == GLASS);
