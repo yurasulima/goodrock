@@ -36,6 +36,12 @@ namespace gc::server {
     namespace {
         constexpr std::size_t MIN_PARALLEL = 4;  // менше не варте передачі в інший потік
 
+        // Клієнт тримає чанки в колі навколо гравця, а не у квадраті. Чанк із кута квадрата він викидає
+        // і вдруге сам не попросить, тому сервер мусить рахувати так само
+        bool inCircle(int dx, int dz, int radius) {
+            return dx * dx + dz * dz <= radius * radius;
+        }
+
         int chunkOf(float coordinate) {
             return static_cast<int>(std::floor(coordinate / 16.f));
         }
@@ -345,15 +351,20 @@ namespace gc::server {
                            static_cast<int>(std::floor(p.z)));
         for (int x = cx - radius; x <= cx + radius; ++x) {
             for (int z = cz - radius; z <= cz + radius; ++z) {
-                // лише ті, яких не було у квадраті навколо старого центру
-                if (std::abs(x - link.chunkX) > link.radius || std::abs(z - link.chunkZ) > link.radius) {
+                // лише ті, яких не було в колі навколо старого центру
+                if (inCircle(x - cx, z - cz, radius) &&
+                    !inCircle(x - link.chunkX, z - link.chunkZ, link.radius)) {
                     link.wanted.emplace_back(x, z);
                 }
             }
         }
         // спершу найближчі
         std::ranges::sort(link.wanted, {},
-                          [&](const auto& pos) { return std::abs(pos.first - cx) + std::abs(pos.second - cz); });
+                          [&](const auto& pos) {
+                              const int dx = pos.first - cx;
+                              const int dz = pos.second - cz;
+                              return dx * dx + dz * dz;
+                          });
         link.chunkX = cx;
         link.chunkZ = cz;
         link.radius = radius;
@@ -364,7 +375,7 @@ namespace gc::server {
         int budget = 16;  // чанків на гравця за тік
         std::erase_if(link.wanted, [&](const auto& pos) {
             const auto [x, z] = pos;
-            if (std::abs(x - link.chunkX) > radius || std::abs(z - link.chunkZ) > radius) {
+            if (!inCircle(x - link.chunkX, z - link.chunkZ, radius)) {
                 return true;  // гравець уже пішов далі
             }
             if (!world_.blocks().chunk(x, z)) {
@@ -858,7 +869,7 @@ namespace gc::server {
             if (session->radius() == 0) {
                 continue;  // ще не отримав жодного чанка
             }
-            // квадрат чанків, які має цей клієнт
+            // коло чанків, які має цей клієнт
             int cx = chunkOf(session->spawn().x);
             int cz = chunkOf(session->spawn().z);
             int radius = protocol::CHUNK_RADIUS;
@@ -868,7 +879,7 @@ namespace gc::server {
                 radius = it->second.radius;
             }
             for (const auto& [x, y, z, block] : changes) {
-                if (std::abs((x >> 4) - cx) > radius || std::abs((z >> 4) - cz) > radius) {
+                if (!inCircle((x >> 4) - cx, (z >> 4) - cz, radius)) {
                     continue;  // далеко, цього чанка в нього немає
                 }
                 session->sendPacket(protocol::UpdateBlockPacket{x, y, z, block});

@@ -389,7 +389,9 @@ TEST_CASE("гравець пішов у сусідній чанк і отрим�
         }
         std::this_thread::sleep_for(std::chrono::milliseconds{1});
     }
-    CHECK(columns == std::vector<std::int64_t>(9, 5));  // лише новий стовпчик x = 5
+    // клієнт має коло, тож у кожному ряду з'являється по одному чанку з нового боку
+    std::ranges::sort(columns);
+    CHECK(columns == std::vector<std::int64_t>{1, 1, 3, 3, 4, 4, 4, 4, 5});
 }
 
 TEST_CASE("викинутий клавішею предмет бачить сусід") {

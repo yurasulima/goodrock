@@ -53,6 +53,12 @@ namespace gc::server {
             protocol::GameRule{.name = "showCoordinates", .value = true}, // координати вгорі зліва
         };
 
+        // Радіус у блоках, у якому клієнт тримає чанки. Два зайві чанки запасу, бо він міряє
+        // від самого гравця, а сервер від чанка: інакше на межі клієнт викидав би те, що ми вважаємо надісланим
+        std::uint32_t visibleBlocks(std::int32_t radius) {
+            return static_cast<std::uint32_t>((radius + 2) * world::Chunk::SIZE);
+        }
+
         std::vector<protocol::ItemEntry> itemEntries() {
             std::vector<protocol::ItemEntry> entries;
             for (const auto &item: world::items().all()) {
@@ -241,7 +247,7 @@ namespace gc::server {
 
     void Session::sendCenter(int x, int y, int z) {
         sendPacket(protocol::NetworkChunkPublisherUpdatePacket{
-            x, y, z, static_cast<std::uint32_t>(sentRadius_ * world::Chunk::SIZE)
+            x, y, z, visibleBlocks(sentRadius_)
         });
     }
 
@@ -282,7 +288,7 @@ namespace gc::server {
         const int x = static_cast<int>(std::floor(spawn_.x));
         const int z = static_cast<int>(std::floor(spawn_.z));
         sendPacket(protocol::NetworkChunkPublisherUpdatePacket{
-            x, static_cast<int>(std::floor(spawn_.y)), z, static_cast<std::uint32_t>(radius * world::Chunk::SIZE)
+            x, static_cast<int>(std::floor(spawn_.y)), z, visibleBlocks(radius)
         });
 
         const int cx = x >> 4; // ділення на 16 з округленням униз
