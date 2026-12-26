@@ -5,16 +5,10 @@
 #include <utility>
 #include <vector>
 
+#include "world/item/ItemStack.hpp"
+
 namespace gc::game {
-    struct ItemStack {
-        std::int16_t id = 0;  // номер предмета, 0: порожньо
-        std::uint8_t count = 0;
-        std::int32_t stackId = 0;  // унікальний номер стака, за ним клієнт звіряється
-        std::uint16_t damage = 0;  // скільки разів ним уже скористалися
-        bool empty() const {
-            return count == 0;
-        }
-    };
+    using world::ItemStack;
 
     // Інвентар гравця. Методи повертають false і нічого не міняють, якщо дія неможлива.
     class Inventory {
@@ -26,12 +20,19 @@ namespace gc::game {
 
         static constexpr int GRID = 38;  // сітка крафту: 4 клітинки інвентаря, за ними 9 верстака
         static constexpr int GRID_SLOTS = 13;
+
+        static constexpr int CHEST = GRID + GRID_SLOTS;  // відкрита скриня, лише поки виконується запит
+        static constexpr int CHEST_SLOTS = 54;  // у великої; у звичайної 27
+
         const ItemStack& at(int slot) const {
             return stacks_.at(slot);
         }
 
         int add(std::int16_t id, int count, std::uint16_t damage = 0);
         void put(int slot, std::int16_t id, int count, std::uint16_t damage = 0);
+        void set(int slot, const ItemStack& stack) {  // разом із номером стака
+            stacks_.at(slot) = stack;
+        }
         void wear(int slot);  // зношує на одиницю, останній раз ламає
         void clear(int slot) {
             stacks_.at(slot) = {};
@@ -51,8 +52,7 @@ namespace gc::game {
     private:
         bool returnSlot(int slot);
 
-        std::array<ItemStack, GRID + GRID_SLOTS> stacks_{};
-        std::int32_t nextStackId_ = 1;
+        std::array<ItemStack, CHEST + CHEST_SLOTS> stacks_{};
         std::vector<ItemStack> dropped_;  // викинуте за цей тік, забирає Server
     };
 }  // namespace gc::game

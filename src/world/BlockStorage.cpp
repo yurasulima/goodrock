@@ -32,12 +32,39 @@ namespace gc::world {
         if (it == chunks_.end()) {
             return false;
         }
-        it->second.setBlock(x & 15, y, z & 15, block);
+        auto& chunk = it->second;
+        const auto before = chunk.getBlock(x & 15, y, z & 15);
+        chunk.setBlock(x & 15, y, z & 15, block);
+        updateEntity(chunk, Chunk::cellAt(x & 15, y, z & 15), before, block);
         changes_.push_back({.x = x, .y = y, .z = z, .block = block});
         modified_.insert(it->first);
         return true;
     }
+    const BlockEntity* BlockStorage::entity(int x, int y, int z) const {
+        const auto* found = Chunk::insideHeight(y) ? chunk(x >> 4, z >> 4) : nullptr;
+        return found ? found->entity(x & 15, y, z & 15) : nullptr;
+    }
 
+    BlockEntity* BlockStorage::editEntity(int x, int y, int z) {
+        const auto it = Chunk::insideHeight(y) ? chunks_.find(key(x >> 4, z >> 4)) : chunks_.end();
+        auto* found = it == chunks_.end() ? nullptr : it->second.entity(x & 15, y, z & 15);
+        if (found) {
+            modified_.insert(it->first);
+        }
+        return found;
+    }
+
+    void BlockStorage::updateEntity(Chunk& chunk, std::uint32_t cell, std::int32_t before, std::int32_t after) const {
+        const auto* old = types_.find(before);
+        const auto* now = types_.find(after);
+        if (old && now && old->type == now->type) {
+            return;  // той самий блок в іншому стані: дані лишаються
+        }
+        chunk.removeEntity(cell);
+        if (const auto* holds = now ? types_.get<Holds>(*now) : nullptr) {
+            chunk.setEntity(cell, Container{std::vector<ItemStack>(static_cast<std::size_t>(holds->slots))});
+        }
+    }
     std::vector<ChunkCopy> BlockStorage::beginSave() {
         saving_ = std::exchange(modified_, {});
         std::vector<ChunkCopy> copies;

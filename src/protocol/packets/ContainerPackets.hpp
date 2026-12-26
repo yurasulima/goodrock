@@ -30,17 +30,20 @@ namespace gc::protocol {
 
     class ContainerClosePacket final : public OutboundPacket {
     public:
-        ContainerClosePacket(std::uint8_t window, std::uint8_t type) : window_{window}, type_{type} {}
+        // byServer: вікно закриває сервер, а не гравець
+        ContainerClosePacket(std::uint8_t window, std::uint8_t type, bool byServer = false)
+            : window_{window}, type_{type}, byServer_{byServer} {}
         PacketId id() const override {
             return PacketId::CONTAINER_CLOSE;
         }
         void write(BinaryWriter& w) const override {
             w.u8(window_);
             w.u8(type_);
-            w.boolean(false);  // закрив клієнт, а не сервер
+            w.boolean(byServer_);
         }
 
     private:
         std::uint8_t window_, type_;
+        bool byServer_;
     };
 }  // namespace gc::protocol

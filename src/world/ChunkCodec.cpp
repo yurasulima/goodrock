@@ -1,13 +1,56 @@
 #include "ChunkCodec.hpp"
 
 #include <stdexcept>
-#include <utility>
+
 
 #include "core/BinaryStream.hpp"
-
+#include <utility>
+#include <algorithm>
+#include <variant>
+#include "item/Items.hpp"
 namespace gc::world {
     namespace {
-        constexpr std::uint8_t VERSION = 1;  // збільшити, якщо зміниться формат
+        constexpr std::uint8_t VERSION = 3;  // збільшити, якщо зміниться формат
+        // лише зайняті слоти: порожня скриня займає кілька байтів
+        void packEntity(core::BinaryWriter& w, const Container& container) {
+            w.varuint(container.slots.size());
+            w.varuint(std::ranges::count_if(container.slots, [](const ItemStack& stack) { return !stack.empty(); }));
+            for (std::size_t slot = 0; slot < container.slots.size(); ++slot) {
+                const auto& stack = container.slots[slot];
+                if (!stack.empty()) {
+                    w.varuint(slot);
+                    w.varint(stack.id);
+                    w.u8(stack.count);
+                    w.varuint(stack.damage);
+                }
+            }
+            w.varint(container.pairX);  // з'явилося у версії 3
+            w.varint(container.pairZ);
+        }
+
+        Container unpackContainer(core::BinaryReader& r, int version) {
+            constexpr std::size_t MAX_SLOTS = 256;
+            const auto size = r.varuint();
+            if (size > MAX_SLOTS) {
+                throw std::runtime_error("завелика скриня");
+            }
+            Container container{std::vector<ItemStack>(size)};
+            for (auto left = r.varuint(); left > 0; --left) {
+                auto& stack = container.slots.at(r.varuint());
+                stack.id = static_cast<std::int16_t>(r.varint());
+                stack.count = r.u8();
+                stack.damage = static_cast<std::uint16_t>(r.varuint());
+                stack.stackId = nextStackId();
+                if (!items().find(stack.id)) {
+                    stack = {};  // предмет прибрали з гри
+                }
+            }
+            if (version >= 3) {
+                container.pairX = static_cast<std::int8_t>(r.varint());
+                container.pairZ = static_cast<std::int8_t>(r.varint());
+            }
+            return container;
+        }
     }
 
     std::string chunkKey(int cx, int cz) {
@@ -27,12 +70,19 @@ namespace gc::world {
                 w.le(word);
             }
         }
+        w.varuint(chunk.entities().size());  // з'явилося у версії 2
+        for (const auto& [cell, entity] : chunk.entities()) {
+            w.varuint(cell);
+            w.u8(static_cast<std::uint8_t>(entity.index()));
+            std::visit([&w](const auto& data) { packEntity(w, data); }, entity);
+        } 
         return w.data();
     }
 
     Chunk unpackChunk(std::span<const std::uint8_t> data) {
         core::BinaryReader r{data};
-        if (r.u8() != VERSION) {
+        const int version = r.u8();
+        if (version < 1 || version > VERSION) {
             throw std::runtime_error("невідома версія чанка");
         }
         std::vector<PalettedStorage> subChunks;
@@ -52,6 +102,15 @@ namespace gc::world {
             }
             subChunks.emplace_back(bits, std::move(palette), std::move(words));
         }
-        return Chunk{std::move(subChunks)};
+        Chunk chunk{std::move(subChunks)};
+        // у версії 1 скринь ще не було, тому там читати нічого
+        for (auto left = version >= 2 ? r.varuint() : 0; left > 0; --left) {
+            const auto cell = static_cast<std::uint32_t>(r.varuint());
+            if (r.u8() != 0) {  // поки є лише Container
+                throw std::runtime_error("невідома блок-сутність");
+            }
+            chunk.setEntity(cell, unpackContainer(r, version));
+        }
+        return chunk;
     }
 }  // namespace gc::world

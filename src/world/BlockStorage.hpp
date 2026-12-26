@@ -1,4 +1,4 @@
-#pragma once
+    #pragma once
 
 #include <cstdint>
 #include <unordered_map>
@@ -37,7 +37,11 @@ namespace gc::world {
         std::vector<BlockChange> takeChanges() {
             return std::exchange(changes_, {});
         }
-
+        // Дані блока: вміст скрині тощо; nullptr, якщо їх немає.
+        // З'являються й зникають самі, разом із блоком
+        const BlockEntity* entity(int x, int y, int z) const;
+        // те саме, але для зміни: чанк потрапить у наступне збереження
+        BlockEntity* editEntity(int x, int y, int z);
         // види блоків цього світу
         const BlockRegistry& types() const {
             return types_;
@@ -71,6 +75,7 @@ namespace gc::world {
         void endSave(bool ok);
 
     private:
+        void updateEntity(Chunk& chunk, std::uint32_t cell, std::int32_t before, std::int32_t after) const;
         static std::uint64_t key(int cx, int cz) {
             return (static_cast<std::uint64_t>(static_cast<std::uint32_t>(cx)) << 32) | static_cast<std::uint32_t>(cz);
         }

@@ -7,9 +7,11 @@
 #include <cmath>
 #include <exception>
 #include <iterator>
+#include <ranges>
 #include <stdexcept>
 #include <tracy/Tracy.hpp>
 #include <utility>
+#include <variant>
 
 #include "StackRequests.hpp"
 #include "protocol/Constants.hpp"
@@ -205,6 +207,7 @@ namespace gc::server {
         setPosition(feet);
         staleMoves_ = 40; // дві секунди руху
         inventoryOpen_ = false; // екран смерті закрив його сам
+        chest_.reset();
         sendHealth();
         sendPacket(protocol::SetPlayerFlagsPacket{});
         sendPacket(protocol::UpdateMovementPacket{});
@@ -531,14 +534,21 @@ namespace gc::server {
 
     void Session::handleStackRequests(std::span<const protocol::StackRequest> requests) {
         bool rejected = false;
+        const auto slots = chestSlots();
         for (const auto &request: requests) {
-            const auto response = applyRequest(inventory_, request, isCreative());
+            const auto response = applyRequest(inventory_, request, isCreative(), slots);
             rejected |= !response.ok;
+            if (const auto it = response.changed.find(CHEST_CONTAINER); response.ok && it != response.changed.end()) {
+                for (const auto slot: it->second | std::views::keys) {
+                    chestChanges_.push_back({*chest_, slot});
+                }
+            }
             sendPacket(protocol::ItemStackResponsePacket{response});
         }
         if (rejected) {
             sendInventory(); // клієнт помилився: показуємо, як є насправді
             sendGrid();
+            sendChest();
         }
     }
 
@@ -557,25 +567,84 @@ namespace gc::server {
         });
     }
     void Session::openWindow(world::WindowType type, int x, int y, int z) {
-        constexpr std::uint8_t WINDOW = 1; // 0 це інвентар; двох вікон одразу не буває
         if (inventoryOpen_) {
             return;
         }
         inventoryOpen_ = true;
-        sendPacket(protocol::ContainerOpenPacket{WINDOW, std::to_underlying(type), x, y, z});
+        window_ = static_cast<std::uint8_t>(window_ % 99 + 1); // від 1 до 99, бо 0 це інвентар
+        sendPacket(protocol::ContainerOpenPacket{window_, std::to_underlying(type), x, y, z});
+    }
+
+    void Session::openChest(world::BlockStorage &blocks, const game::Chest &chest) {
+        if (inventoryOpen_) {
+            return;
+        }
+        openWindow(world::WindowType::CHEST, chest.left.x, chest.left.y, chest.left.z);
+        blocks_ = &blocks;
+        chest_ = chest;
+        sendChest();
+    }
+
+    void Session::closeChest() {
+        sendPacket(protocol::ContainerClosePacket{window_, std::to_underlying(world::WindowType::CHEST), true});
+        forgetWindow();
+    }
+
+    std::vector<world::ItemStack *> Session::chestSlots() {
+        std::vector<world::ItemStack *> slots;
+        // false, якщо цю половину вже зламали
+        const auto add = [&](BlockPos at) {
+            auto *entity = blocks_->editEntity(at.x, at.y, at.z);
+            auto *container = entity ? std::get_if<world::Container>(entity) : nullptr;
+            if (!container) {
+                return false;
+            }
+            for (auto &stack: container->slots) {
+                slots.push_back(&stack);
+            }
+            return true;
+        };
+        if (!chest_ || !add(chest_->left) || (chest_->right && !add(*chest_->right))) {
+            return {};
+        }
+        return slots;
+    }
+
+    void Session::sendChest() {
+        std::vector<protocol::ItemStack> slots;
+        for (const auto *stack: chestSlots()) {
+            slots.push_back(shown(*stack));
+        }
+        if (!slots.empty()) {
+            sendPacket(protocol::InventoryContentPacket{std::move(slots), window_});
+        }
+    }
+
+    void Session::sendChestSlot(int slot) {
+        const auto slots = chestSlots();
+        if (static_cast<std::size_t>(slot) < slots.size()) {
+            sendPacket(protocol::InventorySlotPacket{window_, static_cast<std::uint32_t>(slot), shown(*slots[slot])});
+        }
+    }
+
+    void Session::forgetWindow() {
+        inventoryOpen_ = false;
+        chest_.reset();
+        if (inventory_.returnItems()) {
+            sendInventory();
+            sendGrid();
+        }
     }
 
     void Session::handleContainerClose(protocol::BinaryReader &reader) {
         constexpr std::uint8_t NONE = 0xff; // відкрилося одночасно з чатом
         const auto window = reader.u8();
         const auto type = reader.u8();
-        inventoryOpen_ = false;
         if (window != NONE) {
             sendPacket(protocol::ContainerClosePacket{window, type});
         }
-        if (inventory_.returnItems()) {
-            sendInventory();
-            sendGrid();
+        if (window == 0 || window == window_ || window == NONE) { // інакше це запізніла відповідь про старе вікно
+            forgetWindow();
         }
     }
 

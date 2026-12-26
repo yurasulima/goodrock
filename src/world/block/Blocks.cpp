@@ -85,7 +85,8 @@ namespace gc::world {
         registry.add("minecraft:birch_planks", Mineable{2.f, ToolKind::AXE});
         registry.add("minecraft:spruce_planks", Mineable{2.f, ToolKind::AXE});
         registry.add("minecraft:bookshelf", Mineable{1.5f, ToolKind::AXE}, Loot{"minecraft:book"});
-
+        registry.add("minecraft:chest", {CARDINAL_DIRECTION}, Mineable{2.5f, ToolKind::AXE}, Holds{27}, FacesPlayer{},
+                     OpensWindow{WindowType::CHEST}, Pairs{});
         registry.add("minecraft:crafting_table", Mineable{2.5f, ToolKind::AXE}, OpensWindow{WindowType::WORKBENCH});
 
         // двері

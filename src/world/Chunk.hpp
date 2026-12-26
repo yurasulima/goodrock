@@ -3,7 +3,8 @@
 #include <cstdint>
 #include <utility>
 #include <vector>
-
+#include <algorithm>
+#include "BlockEntity.hpp"
 #include "PalettedStorage.hpp"
 
 namespace gc::world {
@@ -36,8 +37,48 @@ namespace gc::world {
         const std::vector<PalettedStorage>& subChunks() const {
             return subChunks_;
         }
+        // номер блока в чанку: висота, x, z
+        static std::uint32_t cellAt(int x, int y, int z) {
+            return static_cast<std::uint32_t>((y - MIN_Y) << 8 | x << 4 | z);
+        }
 
+        struct Cell {
+            int x, y, z;
+        };
+        static Cell positionOf(std::uint32_t cell) {
+            const int number = static_cast<int>(cell);
+            return {.x = number >> 4 & 15, .y = (number >> 8) + MIN_Y, .z = number & 15};
+        }
+
+        // nullptr, якщо в цьому блоці нічого не зберігається.
+        // Вказівник живе до наступного setEntity чи removeEntity
+        const BlockEntity* entity(int x, int y, int z) const {
+            const auto cell = cellAt(x, y, z);
+            const auto it = std::ranges::lower_bound(entities_, cell, {}, &PlacedBlockEntity::cell);
+            return it != entities_.end() && it->cell == cell ? &it->entity : nullptr;
+        }
+        BlockEntity* entity(int x, int y, int z) {
+            return const_cast<BlockEntity*>(std::as_const(*this).entity(x, y, z));
+        }
+
+        void setEntity(std::uint32_t cell, BlockEntity entity) {
+            const auto it = std::ranges::lower_bound(entities_, cell, {}, &PlacedBlockEntity::cell);
+            if (it != entities_.end() && it->cell == cell) {
+                it->entity = std::move(entity);
+            } else {
+                entities_.insert(it, {cell, std::move(entity)});
+            }
+        }
+
+        void removeEntity(std::uint32_t cell) {
+            std::erase_if(entities_, [cell](const PlacedBlockEntity& placed) { return placed.cell == cell; });
+        }
+
+        const std::vector<PlacedBlockEntity>& entities() const {
+            return entities_;
+        }
     private:
         std::vector<PalettedStorage> subChunks_;  // знизу вгору
+        std::vector<PlacedBlockEntity> entities_;  // за зростанням cell
     };
 }  // namespace gc::world

@@ -14,6 +14,7 @@
 
 #include "ChunkCache.hpp"
 #include "Identity.hpp"
+#include "game/Chests.hpp"
 #include "game/Inventory.hpp"
 #include "game/PlayerData.hpp"
 #include "protocol/BatchCodec.hpp"
@@ -28,8 +29,12 @@ namespace gc::server {
         std::vector<std::uint8_t> body;
     };
 
-    struct BlockPos {
-        int x, y, z;
+    using core::BlockPos;
+
+    // слот скрині, який щойно змінив гравець
+    struct ChestChange {
+        game::Chest chest;
+        std::uint8_t slot;
     };
 
     // куди дивиться гравець, у градусах
@@ -129,6 +134,9 @@ namespace gc::server {
         bool takeRespawnRequest() {
             return std::exchange(respawnRequested_, false);
         }
+        std::vector<ChestChange> takeChestChanges() {
+            return std::exchange(chestChanges_, {});
+        }
         std::vector<game::ItemStack> takeDropped() {
             return inventory_.takeDropped();
         }
@@ -167,6 +175,13 @@ namespace gc::server {
         void sendChunk(int cx, int cz);
         void sendInventory();
         void openWindow(world::WindowType type, int x, int y, int z);  // вікно блока, що стоїть тут
+        void openChest(world::BlockStorage& blocks, const game::Chest& chest);
+        void closeChest();             // закриває сервер: скриню зламали або гравець далеко
+        void sendChestSlot(int slot);  // хтось інший змінив слот відкритої скрині
+        // яку скриню гравець зараз бачить
+        std::optional<game::Chest> chest() const {
+            return isDead() ? std::nullopt : chest_;
+        }
         // що гравець тримає в руці
         const game::ItemStack& held() const {
             return inventory_.at(heldSlot_);
@@ -202,6 +217,9 @@ namespace gc::server {
         void sendGameMode();
         void sendHealth();
         void sendGrid();
+        void sendChest();
+        std::vector<world::ItemStack*> chestSlots();  // порожньо, якщо скриню не відкрито
+        void forgetWindow();                       // вікно закрите: речі з курсора й сітки повертаються
 
         void handlePacket(const RawPacket& raw);
         void handleLogin();
@@ -233,9 +251,13 @@ namespace gc::server {
         int health_ = game::MAX_HEALTH;
         game::Inventory inventory_;
         bool inventoryOpen_ = false;
+        std::uint8_t window_ = 0;             // номер останнього вікна
+        std::optional<game::Chest> chest_;    // відкрита скриня
+        world::BlockStorage* blocks_ = nullptr;  // світ, де вона стоїть
 
         std::vector<protocol::Vec3> moves_;  // усі позиції за тік: пакети приходять пачками
         std::vector<BlockPos> breaks_;
+        std::vector<ChestChange> chestChanges_;
         std::vector<protocol::BlockClick> clicks_;
         std::vector<protocol::BlockAction> blockActions_;
         std::vector<std::string> chat_;

@@ -145,7 +145,7 @@ namespace gc::world {
             {"minecraft:stripped_warped_hyphae", -301, Category::NATURE},
             {"minecraft:bamboo_block", -527, Category::NATURE},
             {"minecraft:stripped_bamboo_block", -528, Category::NATURE},
-
+{"minecraft:chest", 54, Category::ITEMS},
             {"minecraft:iron_sword", 309, Category::EQUIPMENT},
             {"minecraft:iron_pickaxe", 299, Category::EQUIPMENT},
             {"minecraft:bow", 302, Category::EQUIPMENT},

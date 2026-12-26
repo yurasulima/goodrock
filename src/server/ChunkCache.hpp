@@ -48,7 +48,7 @@ namespace gc::server {
         // байти одного чанка; незавантажений вважаємо плоским
         std::vector<std::uint8_t> payload(int cx, int cz) const {
             const auto* chunk = blocks_.chunk(cx, cz);
-            return chunk ? encodeChunk(*chunk) : flatChunkPayload();
+            return chunk ? encodeChunk(*chunk, cx, cz) : flatChunkPayload();
         }
 
     private:

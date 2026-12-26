@@ -1124,7 +1124,6 @@
   "minecraft:lectern": {"id": -194, "category": "items", "maxStack": 64, "placesBlock": {"name": "minecraft:lectern", "states": {"minecraft:cardinal_direction": "south", "powered_bit": false}}},
   "minecraft:cauldron": {"id": 436, "category": "items", "maxStack": 64, "placesBlock": {"name": "minecraft:cauldron", "states": {"cauldron_liquid": "water", "fill_level": 0}}, "dataDriven": true, "version": 2},
   "minecraft:composter": {"id": -213, "category": "items", "maxStack": 64, "placesBlock": {"name": "minecraft:composter", "states": {"composter_fill_level": 0}}},
-  "minecraft:chest": {"id": 54, "category": "items", "group": "chest", "maxStack": 64, "placesBlock": {"name": "minecraft:chest", "states": {"minecraft:cardinal_direction": "north"}}},
   "minecraft:trapped_chest": {"id": 146, "category": "items", "group": "chest", "maxStack": 64, "placesBlock": {"name": "minecraft:trapped_chest", "states": {"minecraft:cardinal_direction": "north"}}},
   "minecraft:ender_chest": {"id": 130, "category": "items", "group": "chest", "maxStack": 64, "placesBlock": {"name": "minecraft:ender_chest", "states": {"minecraft:cardinal_direction": "north"}}},
   "minecraft:copper_chest": {"id": -1031, "category": "items", "group": "chest", "maxStack": 64, "placesBlock": {"name": "minecraft:copper_chest", "states": {"minecraft:cardinal_direction": "north"}}},

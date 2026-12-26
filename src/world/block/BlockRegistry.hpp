@@ -39,7 +39,16 @@ namespace gc::world {
     // компонент: клік відкриває й закриває блок; потребує властивості open_bit.
     // Крізь відкритий можна пройти
     struct Opens {};
+    // компонент: у блоці лежать предмети
+    struct Holds {
+        int slots;
+    };
 
+    // компонент: блок повертається лицем до гравця; потребує minecraft:cardinal_direction
+    struct FacesPlayer {};
+
+    // компонент: два такі блоки поруч стають одним великим
+    struct Pairs {};
     // компонент: ставиться як люк; потребує властивостей direction і upside_down_bit
     struct Trapdoor {};
 
@@ -58,7 +67,7 @@ namespace gc::world {
     };
     // вікно, яке бачить гравець, числа з протоколу
     enum class WindowType : std::uint8_t {
-
+        CHEST = 0,
         WORKBENCH = 1
 
     };

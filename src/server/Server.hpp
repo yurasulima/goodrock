@@ -47,6 +47,7 @@ namespace gc::server {
         game::MovementLimit limit;
         std::uint64_t nextCorrection = 0;  // тік, з якого знову можна повертати гравця
         std::optional<game::Digging> digging;
+        std::optional<game::Chest> chest;  // скриня, кришку якої він тримає відкритою
 
         game::FallTracker fall;
         std::uint64_t hurtAt = 0;
@@ -91,6 +92,9 @@ namespace gc::server {
         void breakBlocks(Session& session);
         void useBlocks(Session& session);  // кліки: відкрити блок або поставити новий
         bool openBlock(Session& session, const protocol::BlockClick& click);
+        void shareChest(Session& session);                    // показує зміни в скрині решті глядачів
+        void watchChest(Session& session, PlayerLink& link);  // стежить, хто відкрив і хто закрив
+        void moveLid(const game::Chest& chest, bool open);
         void placeBlock(Session& session, const protocol::BlockClick& click);
         bool stripBlock(Session& session, const protocol::BlockClick& click);
         bool makePath(Session& session, const protocol::BlockClick& click);  // лопатою по землі
@@ -102,6 +106,7 @@ namespace gc::server {
         // Прибирає блок разом із другою половиною дверей і дверима, що на ньому стояли.
         // except: кому не слати частинки; false, якщо тут немає світу
         bool removeBlock(int x, int y, int z, const Session* except = nullptr);
+        void spawnItem(int x, int y, int z, const world::ItemStack& stack);  // предмет вискакує з блока
         void dropLoot(int x, int y, int z, std::int32_t block, const world::Tool* tool = nullptr);
         void sendBlockChanges();
 

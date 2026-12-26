@@ -15,6 +15,9 @@ namespace gc::server {
         // слот у пакеті -> слот у нашому інвентарі
         std::optional<int> localSlot(const protocol::StackSlot& slot) {
             switch (slot.container) {
+                case CHEST_CONTAINER:
+                    return slot.slot < Inventory::CHEST_SLOTS ? std::optional<int>{Inventory::CHEST + slot.slot}
+                    : std::nullopt;
                 case 12:  // швидкі слоти й інвентар разом
                 case 28:  // швидкі слоти
                 case 29:  // інвентар
@@ -23,12 +26,15 @@ namespace gc::server {
                     return slot.slot >= 28 && slot.slot < 28 + Inventory::GRID_SLOTS
                                    ? std::optional<int>{Inventory::GRID + slot.slot - 28}
                                    : std::nullopt;
+
+
+
                 case 59:
                     return Inventory::CURSOR;
                 case 60:
                     return Inventory::CREATED;
                 default:
-                    return std::nullopt;  // броня й скрині: ще немає
+                    return std::nullopt;  // броня: ще немає
             }
         }
 
@@ -144,13 +150,23 @@ namespace gc::server {
         }
     }  // namespace
 
-    protocol::StackResponse applyRequest(Inventory& inventory, const protocol::StackRequest& request, bool creative) {
+    protocol::StackResponse applyRequest(Inventory& inventory, const protocol::StackRequest& request, bool creative,
+                                         std::span<world::ItemStack* const> chest) {
         protocol::StackResponse response{.id = request.id};
-        if (!request.supported) {
+        // слот скрині, якої гравець не відкривав
+        const auto missing = [&chest](const protocol::StackSlot& slot) {
+            return slot.container == CHEST_CONTAINER && slot.slot >= chest.size();
+        };
+        if (!request.supported || std::ranges::any_of(request.actions, [&missing](const protocol::StackAction& action) {
+                return missing(action.from) || missing(action.to);
+            })) {
             return response;
-        }
+            }
 
         Inventory next = inventory;  // пробуємо на копії
+        for (std::size_t i = 0; i < chest.size(); ++i) {
+            next.set(Inventory::CHEST + static_cast<int>(i), *chest[i]);
+        }
         Craft craft;
         for (const auto& action : request.actions) {
             using Type = protocol::StackAction::Type;
@@ -184,6 +200,11 @@ namespace gc::server {
             }
         }
         next.clear(Inventory::CREATED);
+        for (std::size_t i = 0; i < chest.size(); ++i) {
+            const int slot = Inventory::CHEST + static_cast<int>(i);
+            *chest[i] = next.at(slot);
+            next.clear(slot);  // в інвентарі гравця скриня не лишається
+        }
         inventory = next;
         response.ok = true;
         return response;

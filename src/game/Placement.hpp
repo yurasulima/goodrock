@@ -45,6 +45,14 @@ namespace gc::game {
             const bool top = how.face == 0 || (how.face != 1 && how.upperHalf);
             return types.with(*state, {{"direction", direction}, {"upside_down_bit", top}});
         }
+
+        if (types.has<world::FacesPlayer>(*state)) {
+            // гравець дивиться на південь: блок лицем на північ
+            static constexpr std::array<std::string_view, 4> FACING{"north", "east", "south", "west"};
+            const auto facing = FACING.at(static_cast<std::size_t>(quarterOf(how.yaw)));
+            return types.with(*state, {{"minecraft:cardinal_direction", facing}});
+        }
+
         return block;  // цьому блоку байдуже, як його ставлять
     }
 }  // namespace gc::game

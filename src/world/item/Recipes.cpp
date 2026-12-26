@@ -106,7 +106,13 @@ namespace gc::world {
                             "|"
                         },
                         {{'S', STONES}, {'|', "minecraft:stick"}});
-
+            book.shaped({"minecraft:chest"},
+                        {
+                            "PPP",
+                            "P P",
+                            "PPP"
+                        },
+                        {{'P', PLANKS}});
             return book;
         }
     } // namespace

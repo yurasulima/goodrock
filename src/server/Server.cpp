@@ -12,11 +12,15 @@
 #include <tracy/Tracy.hpp>
 #include <utility>
 #include <string>
+#include "ChunkEncoder.hpp"
 #include "Replication.hpp"
 #include "entity/Bounds.hpp"
 #include "entity/Components.hpp"
+#include "game/Chests.hpp"
 #include "game/Doors.hpp"
 #include "game/Placement.hpp"
+#include "protocol/packets/BlockActorDataPacket.hpp"
+#include "protocol/packets/BlockEventPacket.hpp"
 #include "protocol/packets/DisconnectPacket.hpp"
 #include "protocol/packets/ItemActorPackets.hpp"
 #include "protocol/packets/LevelEventPacket.hpp"
@@ -82,7 +86,11 @@ namespace gc::server {
                 const auto id = world_.registry().get<entity::NetworkActor>(it->second.entity).runtimeId;
                 world_.commands().push(game::Despawn{it->second.entity});
                 const auto name = std::move(it->second.name);
+                const auto chest = it->second.chest;
                 players_.erase(it);
+                if (chest) {
+                    moveLid(*chest, false);
+                }
                 for (auto& [other, link] : players_) {
                     other->sendPacket(protocol::PlayerListRemovePacket{uuidFor(id)});
                 }
@@ -102,6 +110,7 @@ namespace gc::server {
 
         for (const auto& session : sessions_) {
             session->tick(chunkCache_);
+            shareChest(*session);
             if (session->waitsForChunks() && loadSpawn(*session)) {
                 session->sendSpawn();
             }
@@ -140,6 +149,7 @@ namespace gc::server {
                     pickUpItems(*session, link);
                     updateHealth(*session, link);  // останнім: смерть забирає інвентар
                 }
+                watchChest(*session, link);
                 sendReady(*session, link);
                 relayChat(*session, link);
                 if (session->takeStatusRequest()) {
@@ -491,6 +501,13 @@ namespace gc::server {
         auto& blocks = world_.blocks();
         const auto removed = blocks.getBlock(x, y, z);
         const auto other = game::otherHalf(blocks, x, y, z);
+        const auto* entity = blocks.entity(x, y, z);
+        if (const auto* container = entity ? std::get_if<world::Container>(entity) : nullptr) {
+            for (const auto& stack : container->slots) {
+                spawnItem(x, y, z, stack);
+            }
+            game::splitChest(blocks, {x, y, z});
+        }
         if (!blocks.setBlock(x, y, z, world::airBlock())) {
             return false;
         }
@@ -515,15 +532,20 @@ namespace gc::server {
         const auto& types = world_.blocks().types();
         const auto* state = types.find(block);
         const auto* item = state ? world::dropOf(types, *state, tool) : nullptr;
-        // далі без змін
-        if (!item) {
+        if (item) {
+            spawnItem(x, y, z, {.id = item->id, .count = 1});
+        }
+    }
+
+    void Server::spawnItem(int x, int y, int z, const world::ItemStack& stack) {
+        if (stack.empty()) {
             return;
         }
         world_.commands().push(game::SpawnItem{.position = {.x = static_cast<float>(x) + 0.5f,
                                                             .y = static_cast<float>(y) + 0.25f,
                                                             .z = static_cast<float>(z) + 0.5f},
                                                .velocity = {.x = 0.f, .y = 2.f, .z = 0.f},  // трохи підскакує
-                                               .item = {.id = item->id, .count = 1}});
+                                               .item = {.id = stack.id, .count = stack.count, .damage = stack.damage}});
     }
 
     void Server::useBlocks(Session& session) {
@@ -555,7 +577,11 @@ namespace gc::server {
             return false;
         }
         if (window) {
-            session.openWindow(window->type, click.x, click.y, click.z);
+            if (const auto chest = game::chestAt(blocks, {click.x, click.y, click.z})) {
+                session.openChest(blocks, *chest);
+            } else {
+                session.openWindow(window->type, click.x, click.y, click.z);
+            }
             return true;
         }
         // далі, від const auto& types, без змін
@@ -573,6 +599,60 @@ namespace gc::server {
                                                           : (open ? Sound::TRAPDOOR_OPEN : Sound::TRAPDOOR_CLOSE);
         sendNearby(click.x, click.z, Sound{sound, centerOf(click.x, click.y, click.z), changed});
         return true;
+    }
+
+    void Server::shareChest(Session& session) {
+        for (const auto& [chest, slot] : session.takeChestChanges()) {
+            for (const auto& other : players_ | std::views::keys) {
+                if (other != &session && other->chest() == chest) {
+                    other->sendChestSlot(slot);
+                }
+            }
+        }
+    }
+
+    void Server::watchChest(Session& session, PlayerLink& link) {
+        // скриню зламали, вона зрослася з новою половиною або гравець відійшов
+        if (const auto chest = session.chest(); chest && (game::chestAt(world_.blocks(), chest->left) != chest ||
+                                                          !inReach(session, chest->left.x, chest->left.y, chest->left.z))) {
+            session.closeChest();
+        }
+        const auto now = session.chest();
+        if (now == link.chest) {
+            return;
+        }
+        const auto before = std::exchange(link.chest, now);
+        if (before) {
+            moveLid(*before, false);
+        }
+        if (now) {
+            moveLid(*now, true);
+        }
+    }
+
+    void Server::moveLid(const game::Chest& chest, bool open) {
+        const auto viewers =
+                std::ranges::count_if(players_, [&chest](const auto& player) { return player.second.chest == chest; });
+        if (viewers != (open ? 1 : 0)) {
+            return;  // відкриває перший, закриває останній
+        }
+        using Sound = protocol::LevelSoundPacket;
+        const auto move = [&](const BlockPos& at, bool withSound) {
+            if (!world_.blocks().entity(at.x, at.y, at.z)) {
+                return false;  // цю половину зламали
+            }
+            sendNearby(at.x, at.z, protocol::BlockEventPacket{at.x, at.y, at.z, open});
+            if (withSound) {
+                sendNearby(at.x, at.z,
+                           Sound{open ? Sound::CHEST_OPEN : Sound::CHEST_CLOSE, centerOf(at.x, at.y, at.z),
+                                 world_.blocks().getBlock(at.x, at.y, at.z)});
+            }
+            return true;
+        };
+        const bool sounded = move(chest.left, true);
+        if (chest.right) {
+            move(*chest.right, !sounded);  // кришок дві, а звук один
+        }
     }
 
     void Server::placeBlock(Session& session, const protocol::BlockClick& click) {
@@ -601,6 +681,9 @@ namespace gc::server {
                    !entity::isOccupied(world_.registry(), x, y, z)) {  // там ніхто не стоїть
             const game::Placement how{.face = click.face, .upperHalf = click.upperHalf, .yaw = session.look().yaw};
             placed = blocks.setBlock(x, y, z, game::placedState(types, item, how));
+            if (placed && !session.isSneaking()) {  // навпочіпки скрині лишаються окремими
+                game::joinChest(blocks, {x, y, z});
+            }
         }
 
         if (placed) {
@@ -774,6 +857,9 @@ namespace gc::server {
                     continue;  // далеко, цього чанка в нього немає
                 }
                 session->sendPacket(protocol::UpdateBlockPacket{x, y, z, block});
+                if (const auto* entity = world_.blocks().entity(x, y, z)) {
+                    session->sendPacket(protocol::BlockActorDataPacket{"Chest", x, y, z, pairFor(*entity, x, z)});
+                }
             }
         }
     }

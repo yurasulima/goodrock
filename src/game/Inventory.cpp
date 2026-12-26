@@ -40,7 +40,7 @@ namespace gc::game {
     }
     void Inventory::put(int slot, std::int16_t id, int count, std::uint16_t damage) {
         stacks_.at(slot) = {
-            .id = id, .count = static_cast<std::uint8_t>(count), .stackId = nextStackId_++, .damage = damage};
+            .id = id, .count = static_cast<std::uint8_t>(count), .stackId = world::nextStackId(), .damage = damage};
     }
 
     bool Inventory::move(int from, int to, int count) {
@@ -54,7 +54,7 @@ namespace gc::game {
             target = source;
             target.count = static_cast<std::uint8_t>(count);
             if (!whole) {
-                target.stackId = nextStackId_++;  // стак розділився, другій частині новий номер
+                target.stackId = world::nextStackId();  // стак розділився, другій частині новий номер
             }
         } else if (target.id == source.id && target.count + count <= world::items().maxStack(target.id)) {
             target.count = static_cast<std::uint8_t>(target.count + count);

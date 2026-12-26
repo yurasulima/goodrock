@@ -1,5 +1,7 @@
 #include "ChunkEncoder.hpp"
 
+#include <variant>
+
 #include "core/BinaryStream.hpp"
 #include "world/FlatGenerator.hpp"
 
@@ -19,16 +21,24 @@ namespace gc::server {
         }
     }  // namespace
 
-    std::vector<std::uint8_t> encodeChunk(const world::Chunk& chunk) {
+    std::optional<protocol::ChestPair> pairFor(const world::BlockEntity& entity, int x, int z) {
+        const auto* container = std::get_if<world::Container>(&entity);
+        if (!container || !container->isPaired()) {
+            return std::nullopt;
+        }
+        return protocol::ChestPair{.x = x + container->pairX, .z = z + container->pairZ};
+    }
+
+    std::vector<std::uint8_t> encodeChunk(const world::Chunk& chunk,int cx, int cz) {
         core::BinaryWriter writer;
 
-        int y = world::Chunk::MIN_Y / world::Chunk::SIZE;  // найнижчий куб: -4
+        int cubeY = world::Chunk::MIN_Y / world::Chunk::SIZE;  // найнижчий куб: -4
         for (const auto& storage : chunk.subChunks()) {
             writer.u8(9);  // версія
             writer.u8(1);  // один шар: блоки
-            writer.u8(static_cast<std::uint8_t>(y));
+            writer.u8(static_cast<std::uint8_t>(cubeY));
             writeStorage(writer, storage);
-            ++y;
+            ++cubeY;
         }
 
         writer.u8(1);      // біом: одне значення
@@ -37,6 +47,12 @@ namespace gc::server {
             writer.u8(0xff);  // як попередній
         }
         writer.u8(0);  // border blocks
+        for (const auto& [cell, entity] : chunk.entities()) {
+            const auto local = world::Chunk::positionOf(cell);
+            const int x = cx * 16 + local.x;
+            const int z = cz * 16 + local.z;
+            protocol::writeBlockEntity(writer, "Chest", x, local.y, z, pairFor(entity, x, z));
+        }
         return writer.data();
     }
 
@@ -45,3 +61,4 @@ namespace gc::server {
         return payload;
     }
 }  // namespace gc::server
+

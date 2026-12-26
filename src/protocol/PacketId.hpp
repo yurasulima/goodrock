@@ -25,7 +25,9 @@ namespace gc::protocol {
         UPDATE_BLOCK = 21,
 
         LEVEL_EVENT = 25,
+        BLOCK_EVENT = 26,
         ACTOR_EVENT = 27,
+
         UPDATE_ATTRIBUTES = 29,
         INVENTORY_TRANSACTION = 30,
         MOB_EQUIPMENT = 31,
@@ -44,6 +46,8 @@ namespace gc::protocol {
         INVENTORY_SLOT = 50,
 
         CRAFTING_DATA = 52,
+
+        BLOCK_ACTOR_DATA = 56,
 
         LEVEL_CHUNK = 58,
 
