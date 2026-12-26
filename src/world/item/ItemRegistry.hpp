@@ -20,7 +20,10 @@ namespace gc::world {
     struct MaxStack {
         int count;
     };
-
+    // компонент: паливо для печі
+    struct Burns {
+        int ticks;  // 200 тіків це один переплавлений предмет
+    };
     // вид предмета; усе інше про нього кажуть компоненти
     struct Item {
         entt::entity type;
@@ -68,6 +71,7 @@ namespace gc::world {
         std::int32_t blockOf(std::int16_t id) const;  // 0, якщо це не блок
         const Tool* toolOf(std::int16_t id) const;  // nullptr, якщо це не інструмент
         int durabilityOf(std::int16_t id) const;
+        int burnTime(std::int16_t id) const;  // у тіках; 0, якщо не горить
     private:
         const Item& require(std::string_view name) const;
 

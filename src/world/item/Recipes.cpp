@@ -11,7 +11,7 @@ namespace gc::world {
     namespace {
         constexpr Tag PLANKS{"minecraft:planks"};
         constexpr Tag STONES{"minecraft:stone_tool_materials"};
-
+        constexpr Tag LOGS{"minecraft:logs_that_burn"};
         [[noreturn]] void fail(Result result, std::string_view why) {
             throw std::logic_error("рецепт " + std::string{result.item} + ": " + std::string{why});
         }
@@ -113,6 +113,31 @@ namespace gc::world {
                             "PPP"
                         },
                         {{'P', PLANKS}});
+
+
+            book.shaped({"minecraft:furnace"},
+            {
+                "SSS",
+                "S S",
+                "SSS"
+            },
+            {{'S', STONES}});
+
+            book.shaped({"minecraft:brick_block"},
+                        {
+                            "BB",
+                            "BB"
+                        },
+                        {{'B', "minecraft:brick"}});
+
+            // піч
+            book.smelt({"minecraft:stone"}, "minecraft:cobblestone");
+            book.smelt({"minecraft:smooth_stone"}, "minecraft:stone");
+            book.smelt({"minecraft:glass"}, "minecraft:sand");
+            book.smelt({"minecraft:brick"}, "minecraft:clay_ball");
+            book.smelt({"minecraft:netherbrick"}, "minecraft:netherrack");
+            book.smelt({"minecraft:iron_ingot"}, "minecraft:raw_iron");
+            book.smelt({"minecraft:charcoal"}, LOGS);
             return book;
         }
     } // namespace
@@ -156,7 +181,26 @@ namespace gc::world {
                 .width = static_cast<int>(width), .height = static_cast<int>(rows.size()), .input = std::move(input)
             });
     }
+    void RecipeBook::smelt(Result result, Ingredient input) {
+        add(result, {.input = {input}, .station = Station::FURNACE});
+        const auto remember = [&](std::int16_t item) {
+            if (!smelting_.emplace(item, recipes_.size() - 1).second) {
+                fail(result, "цей предмет уже плавиться в щось інше");
+            }
+        };
+        if (!input.isTag) {
+            remember(items().find(input.name)->id);
+            return;
+        }
+        for (const auto item : items().tagged(input.name)) {
+            remember(item);
+        }
+    }
 
+    const Recipe* RecipeBook::smelting(std::int16_t item) const {
+        const auto it = smelting_.find(item);
+        return it == smelting_.end() ? nullptr : &recipes_[it->second];
+    }
     const Recipe *RecipeBook::find(std::uint64_t number) const {
         return number == 0 || number > recipes_.size() ? nullptr : &recipes_[number - 1];
     }

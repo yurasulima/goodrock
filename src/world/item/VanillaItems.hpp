@@ -146,6 +146,16 @@ namespace gc::world {
             {"minecraft:bamboo_block", -527, Category::NATURE},
             {"minecraft:stripped_bamboo_block", -528, Category::NATURE},
 {"minecraft:chest", 54, Category::ITEMS},
+            {"minecraft:furnace", 61, Category::ITEMS},
+            {"minecraft:coal", 304, Category::ITEMS},
+            {"minecraft:charcoal", 305, Category::ITEMS},
+            {"minecraft:raw_iron", 516, Category::ITEMS},
+            {"minecraft:iron_ingot", 307, Category::ITEMS},
+            {"minecraft:clay_ball", 387, Category::ITEMS},
+            {"minecraft:brick", 386, Category::ITEMS},
+            {"minecraft:netherbrick", 533, Category::ITEMS},
+
+
             {"minecraft:iron_sword", 309, Category::EQUIPMENT},
             {"minecraft:iron_pickaxe", 299, Category::EQUIPMENT},
             {"minecraft:bow", 302, Category::EQUIPMENT},

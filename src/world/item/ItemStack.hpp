@@ -13,6 +13,8 @@ namespace gc::world {
         bool empty() const {
             return count == 0;
         }
+        bool operator==(const ItemStack&) const = default;  // новий рядок
+
     };
 
     // Новий номер стака, лічильник один на всі інвентарі й скрині

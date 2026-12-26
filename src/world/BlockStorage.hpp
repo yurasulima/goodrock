@@ -37,6 +37,11 @@ namespace gc::world {
         std::vector<BlockChange> takeChanges() {
             return std::exchange(changes_, {});
         }
+
+        // чанки, що з'явилися з минулого виклику
+        std::vector<std::pair<int, int>> takeLoaded() {
+            return std::exchange(loaded_, {});
+        }
         // Дані блока: вміст скрині тощо; nullptr, якщо їх немає.
         // З'являються й зникають самі, разом із блоком
         const BlockEntity* entity(int x, int y, int z) const;
@@ -57,7 +62,9 @@ namespace gc::world {
         }
         // тільки з послідовної фази
         void insert(int cx, int cz, const Chunk& chunk) {
-            chunks_.try_emplace(key(cx, cz), chunk);
+            if (chunks_.try_emplace(key(cx, cz), chunk).second) {
+                loaded_.emplace_back(cx, cz);
+            }
         }
         // прибирає збережені чанки, для яких needed(cx, cz) каже false; повертає, скільки прибрав
         template <class Fn>
@@ -79,7 +86,7 @@ namespace gc::world {
         static std::uint64_t key(int cx, int cz) {
             return (static_cast<std::uint64_t>(static_cast<std::uint32_t>(cx)) << 32) | static_cast<std::uint32_t>(cz);
         }
-
+        std::vector<std::pair<int, int>> loaded_;
         BlockRegistry types_ = vanillaBlocks();
         std::unordered_map<std::uint64_t, Chunk> chunks_;
         std::vector<BlockChange> changes_;

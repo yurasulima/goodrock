@@ -21,6 +21,10 @@ namespace gc::server {
         }
     }  // namespace
 
+    std::string_view nameOf(const world::BlockEntity& entity) {
+        return std::holds_alternative<world::Furnace>(entity) ? "Furnace" : "Chest";
+    }
+
     std::optional<protocol::ChestPair> pairFor(const world::BlockEntity& entity, int x, int z) {
         const auto* container = std::get_if<world::Container>(&entity);
         if (!container || !container->isPaired()) {
@@ -51,7 +55,7 @@ namespace gc::server {
             const auto local = world::Chunk::positionOf(cell);
             const int x = cx * 16 + local.x;
             const int z = cz * 16 + local.z;
-            protocol::writeBlockEntity(writer, "Chest", x, local.y, z, pairFor(entity, x, z));
+            protocol::writeBlockEntity(writer, nameOf(entity), x, local.y, z, pairFor(entity, x, z));
         }
         return writer.data();
     }

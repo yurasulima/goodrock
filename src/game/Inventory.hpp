@@ -21,8 +21,8 @@ namespace gc::game {
         static constexpr int GRID = 38;  // сітка крафту: 4 клітинки інвентаря, за ними 9 верстака
         static constexpr int GRID_SLOTS = 13;
 
-        static constexpr int CHEST = GRID + GRID_SLOTS;  // відкрита скриня, лише поки виконується запит
-        static constexpr int CHEST_SLOTS = 54;  // у великої; у звичайної 27
+        static constexpr int STORAGE = GRID + GRID_SLOTS;  // відкрита скриня чи піч, лише поки виконується запит
+        static constexpr int STORAGE_SLOTS = 54;  // стільки у великої скрині
 
         const ItemStack& at(int slot) const {
             return stacks_.at(slot);
@@ -52,7 +52,7 @@ namespace gc::game {
     private:
         bool returnSlot(int slot);
 
-        std::array<ItemStack, CHEST + CHEST_SLOTS> stacks_{};
+        std::array<ItemStack, STORAGE + STORAGE_SLOTS> stacks_{};
         std::vector<ItemStack> dropped_;  // викинуте за цей тік, забирає Server
     };
 }  // namespace gc::game

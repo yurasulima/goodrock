@@ -44,6 +44,7 @@ namespace gc::protocol {
 
         INVENTORY_CONTENT = 49,
         INVENTORY_SLOT = 50,
+        CONTAINER_SET_DATA = 51,
 
         CRAFTING_DATA = 52,
 

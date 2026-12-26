@@ -14,10 +14,11 @@ namespace gc::server {
 
         // слот у пакеті -> слот у нашому інвентарі
         std::optional<int> localSlot(const protocol::StackSlot& slot) {
+            if (isStorage(slot.container)) {
+                return slot.slot < Inventory::STORAGE_SLOTS ? std::optional<int>{Inventory::STORAGE + slot.slot}
+                                                            : std::nullopt;
+            }
             switch (slot.container) {
-                case CHEST_CONTAINER:
-                    return slot.slot < Inventory::CHEST_SLOTS ? std::optional<int>{Inventory::CHEST + slot.slot}
-                    : std::nullopt;
                 case 12:  // швидкі слоти й інвентар разом
                 case 28:  // швидкі слоти
                 case 29:  // інвентар
@@ -49,7 +50,7 @@ namespace gc::server {
         public:
             bool start(std::uint64_t recipeId, int times) {
                 const auto* recipe = world::recipes().find(recipeId);
-                if (item_ != 0 || !recipe || times < 1) {
+                if (item_ != 0 || !recipe || recipe->station != world::Station::CRAFTING_TABLE || times < 1) {
                     return false;
                 }
                 for (const auto& ingredient : recipe->input) {
@@ -133,6 +134,9 @@ namespace gc::server {
             if (!from || !sameStack(inventory, *from, action.from)) {
                 return false;
             }
+            if (action.to.container == FURNACE_OUTPUT || (action.type == Type::SWAP && action.from.container == FURNACE_OUTPUT)) {
+                return false;  // готове з печі лише забирають
+            }
             if (action.type == Type::CONSUME) {
                 return craft.consume(inventory, *from, action.count);
             }
@@ -151,11 +155,11 @@ namespace gc::server {
     }  // namespace
 
     protocol::StackResponse applyRequest(Inventory& inventory, const protocol::StackRequest& request, bool creative,
-                                         std::span<world::ItemStack* const> chest) {
+                                         std::span<world::ItemStack* const> storage) {
         protocol::StackResponse response{.id = request.id};
-        // слот скрині, якої гравець не відкривав
-        const auto missing = [&chest](const protocol::StackSlot& slot) {
-            return slot.container == CHEST_CONTAINER && slot.slot >= chest.size();
+        // слот блока, якого гравець не відкривав
+        const auto missing = [&storage](const protocol::StackSlot& slot) {
+            return isStorage(slot.container) && slot.slot >= storage.size();
         };
         if (!request.supported || std::ranges::any_of(request.actions, [&missing](const protocol::StackAction& action) {
                 return missing(action.from) || missing(action.to);
@@ -164,8 +168,8 @@ namespace gc::server {
             }
 
         Inventory next = inventory;  // пробуємо на копії
-        for (std::size_t i = 0; i < chest.size(); ++i) {
-            next.set(Inventory::CHEST + static_cast<int>(i), *chest[i]);
+        for (std::size_t i = 0; i < storage.size(); ++i) {
+            next.set(Inventory::STORAGE + static_cast<int>(i), *storage[i]);
         }
         Craft craft;
         for (const auto& action : request.actions) {
@@ -200,10 +204,10 @@ namespace gc::server {
             }
         }
         next.clear(Inventory::CREATED);
-        for (std::size_t i = 0; i < chest.size(); ++i) {
-            const int slot = Inventory::CHEST + static_cast<int>(i);
-            *chest[i] = next.at(slot);
-            next.clear(slot);  // в інвентарі гравця скриня не лишається
+        for (std::size_t i = 0; i < storage.size(); ++i) {
+            const int slot = Inventory::STORAGE + static_cast<int>(i);
+            *storage[i] = next.at(slot);
+            next.clear(slot);  // в інвентарі гравця чужі речі не лишаються
         }
         inventory = next;
         response.ok = true;

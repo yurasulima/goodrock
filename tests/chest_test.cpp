@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "Client.hpp"
+#include "Windows.hpp"
 #include "game/Chests.hpp"
 #include "storage/MemoryStore.hpp"
 #include "world/ChunkCodec.hpp"
@@ -24,60 +25,6 @@ namespace {
     constexpr auto AXE = world::itemId("minecraft:iron_axe");
     constexpr int X = 10, Y = 16, Z = 8;
     constexpr int IN_CHEST = 7, IN_INVENTORY = 12, ON_CURSOR = 59;
-
-    struct Slot {
-        int container, slot;
-        std::int32_t stackId = -1;
-    };
-
-    void writeSlot(BinaryWriter& w, const Slot& slot) {
-        w.u8(static_cast<std::uint8_t>(slot.container));
-        w.boolean(false);
-        w.u8(static_cast<std::uint8_t>(slot.slot));
-        w.i32(slot.stackId);
-    }
-
-    // kind 1: перекласти count штук, 2: поміняти місцями, 3: викинути
-    void request(Client& client, int kind, int count, const Slot& from, const Slot& to = {0, 0}) {
-        BinaryWriter w;
-        w.varuint(1);
-        w.varint(-1);  // номер запиту
-        w.varuint(1);
-        w.varuint(static_cast<std::uint64_t>(kind));
-        w.u8(static_cast<std::uint8_t>(kind));
-        if (kind != 2) {
-            w.u8(static_cast<std::uint8_t>(count));
-        }
-        writeSlot(w, from);
-        if (kind == 3) {
-            w.boolean(false);
-        } else {
-            writeSlot(w, to);
-        }
-        w.varuint(0);
-        w.i32(0);
-        client.send(PacketId::ITEM_STACK_REQUEST, w);
-    }
-
-    void closeWindow(Client& client, int window) {
-        BinaryWriter w;
-        w.u8(static_cast<std::uint8_t>(window));
-        w.u8(0);
-        w.boolean(false);
-        client.send(PacketId::CONTAINER_CLOSE, w);
-    }
-
-    bool accepted(const std::vector<Received>& packets) {
-        for (const auto& packet : packets) {
-            if (packet.id == PacketId::ITEM_STACK_RESPONSE) {
-                auto r = packet.reader();
-                r.varuint();
-                return r.u8() == 0;
-            }
-        }
-        FAIL("відповіді немає");
-        return false;
-    }
 
     // події кришки: 1 відкрилась, 0 закрилась
     std::vector<int> lids(const std::vector<Received>& packets) {
@@ -130,7 +77,7 @@ TEST_CASE("клік відкриває скриню і показує її вм�
     Client client;
     enter(server, client);
     open(server, client);
-    CHECK(client.session->chest() == game::Chest{.left = {X, Y, Z}, .right = {}});
+    CHECK(client.session->storage() == game::Storage{.left = {X, Y, Z}, .right = {}});
 
     const auto packets = client.take();
     CHECK(lids(packets) == std::vector{1});
@@ -151,7 +98,7 @@ TEST_CASE("клік відкриває скриню і показує її вм�
     closeWindow(client, 1);
     server.tick();
     CHECK(lids(client.take()) == std::vector{0});
-    CHECK_FALSE(client.session->chest());
+    CHECK_FALSE(client.session->storage());
 }
 
 TEST_CASE("предмети ходять між скринею та інвентарем") {
@@ -286,7 +233,7 @@ TEST_CASE("зламана скриня закриває вікно всім") {
         }
     }
     CHECK(closed);
-    CHECK_FALSE(first.session->chest());
+    CHECK_FALSE(first.session->storage());
     CHECK(first.session->inventory().at(0).count == 2);  // з курсора повернулося
 
     request(first, 1, 7, {IN_CHEST, 3}, {IN_INVENTORY, 5});  // подвоїти речі не можна
@@ -304,10 +251,10 @@ TEST_CASE("запізніле закриття не чіпає нового ві
     open(server, client);
     closeWindow(client, 1);  // відповідь про перше вікно
     server.tick();
-    CHECK(client.session->chest());
+    CHECK(client.session->storage());
     closeWindow(client, 2);
     server.tick();
-    CHECK_FALSE(client.session->chest());
+    CHECK_FALSE(client.session->storage());
 }
 
 TEST_CASE("далеко від скрині вікно закривається") {
@@ -317,11 +264,11 @@ TEST_CASE("далеко від скрині вікно закривається"
     open(server, client);
     client.session->setPosition({40.f, 16.f, 8.5f});
     server.tick();
-    CHECK_FALSE(client.session->chest());
+    CHECK_FALSE(client.session->storage());
 }
 
 namespace {
-    using game::chestAt;
+    using game::storageAt;
     using world::BlockStorage;
 
     std::int32_t chestFacing(std::string_view direction) {
@@ -329,7 +276,7 @@ namespace {
     }
 
     bool isLarge(const BlockStorage& blocks, core::BlockPos at) {
-        const auto chest = chestAt(blocks, at);
+        const auto chest = storageAt(blocks, at);
         return chest && chest->right;
     }
 
@@ -384,9 +331,9 @@ TEST_CASE("дві скрині поруч стають однією велико
         put(blocks, leftFirst ? c.left : c.right, hash);
         CHECK_FALSE(isLarge(blocks, c.left));
         put(blocks, leftFirst ? c.right : c.left, hash);
-        const game::Chest large{.left = c.left, .right = c.right};
-        CHECK(chestAt(blocks, c.left) == large);
-        CHECK(chestAt(blocks, c.right) == large);
+        const game::Storage large{.left = c.left, .right = c.right};
+        CHECK(storageAt(blocks, c.left) == large);
+        CHECK(storageAt(blocks, c.right) == large);
     };
     for (const bool leftFirst : {true, false}) {
         check({"north", {6, 20, 5}, {5, 20, 5}}, leftFirst);
@@ -415,12 +362,12 @@ TEST_CASE("не всякі скрині зростаються") {
     CHECK_FALSE(isLarge(blocks, {7, 20, 8}));
     put(blocks, {8, 20, 8}, south);  // а четверта їй пара
     CHECK(isLarge(blocks, {7, 20, 8}));
-    CHECK(chestAt(blocks, {6, 20, 8}) == game::Chest{.left = {5, 20, 8}, .right = core::BlockPos{6, 20, 8}});
+    CHECK(storageAt(blocks, {6, 20, 8}) == game::Storage{.left = {5, 20, 8}, .right = core::BlockPos{6, 20, 8}});
 
     game::splitChest(blocks, {5, 20, 8});
     CHECK_FALSE(isLarge(blocks, {5, 20, 8}));
     CHECK_FALSE(isLarge(blocks, {6, 20, 8}));
-    CHECK_FALSE(chestAt(blocks, {0, 25, 0}));
+    CHECK_FALSE(storageAt(blocks, {0, 25, 0}));
 }
 
 TEST_CASE("пара великої скрині записується на диск") {
@@ -452,12 +399,12 @@ TEST_CASE("велика скриня на сервері: 54 слоти, пот�
 
     // сусідня відкрита комусь: вікно на 27 слотів застаріло, тож закривається
     open(server, watcher);
-    CHECK(watcher.session->chest());
+    CHECK(watcher.session->storage());
     client.move({8.5f, 16.f, 8.5f}, {}, 0.f, 180.f);  // дивиться на північ, скриня лицем на південь
     client.click(X + 1, Y - 1, Z, 1, 0);
     server.tick();
     server.tick();
-    CHECK_FALSE(watcher.session->chest());
+    CHECK_FALSE(watcher.session->storage());
     const auto placed = client.take();
     CHECK(shownPair(placed, {X, Y, Z}) == std::pair{X + 1, Z});
     CHECK(shownPair(placed, {X + 1, Y, Z}) == std::pair{X, Z});
@@ -482,7 +429,7 @@ TEST_CASE("велика скриня на сервері: 54 слоти, пот�
     watcher.click(X, Y, Z, 1, 5);
     server.tick();
     watcher.take();
-    CHECK(watcher.session->chest() == client.session->chest());
+    CHECK(watcher.session->storage() == client.session->storage());
     request(client, 1, 4, {IN_CHEST, 3}, {IN_CHEST, 53});  // з лівої в праву
     server.tick();
     CHECK(accepted(client.take()));
@@ -495,14 +442,14 @@ TEST_CASE("велика скриня на сервері: 54 слоти, пот�
     client.breakBlock(X + 1, Y, Z);
     server.tick();
     server.tick();
-    CHECK_FALSE(watcher.session->chest());
+    CHECK_FALSE(watcher.session->storage());
     const auto broken = client.take();
     CHECK(countOf(broken, PacketId::ADD_ITEM_ACTOR) == 1);
     CHECK_FALSE(shownPair(broken, {X, Y, Z}));
 
     watcher.click(X, Y, Z, 1, 5);
     server.tick();
-    CHECK(watcher.session->chest() == game::Chest{.left = {X, Y, Z}, .right = {}});
+    CHECK(watcher.session->storage() == game::Storage{.left = {X, Y, Z}, .right = {}});
     request(watcher, 1, 5, {IN_CHEST, 3}, {IN_INVENTORY, 7});
     server.tick();
     CHECK(accepted(watcher.take()));

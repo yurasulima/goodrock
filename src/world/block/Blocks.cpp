@@ -89,6 +89,17 @@ namespace gc::world {
                      OpensWindow{WindowType::CHEST}, Pairs{});
         registry.add("minecraft:crafting_table", Mineable{2.5f, ToolKind::AXE}, OpensWindow{WindowType::WORKBENCH});
 
+        
+        // піч: розпалена це окремий блок, предмета в неї немає
+        constexpr Smelter FURNACE{.cold = "minecraft:furnace", .hot = "minecraft:lit_furnace"};
+        constexpr Mineable FURNACE_STONE{3.5f, ToolKind::PICKAXE, ToolTier::WOOD};
+
+        registry.add(FURNACE.cold, {CARDINAL_DIRECTION}, FURNACE_STONE, FURNACE, FacesPlayer{},
+                     OpensWindow{WindowType::FURNACE});
+        registry.add(FURNACE.hot, {CARDINAL_DIRECTION}, FURNACE_STONE, FURNACE, FacesPlayer{},
+                     OpensWindow{WindowType::FURNACE}, Loot{FURNACE.cold});
+
+
         // двері
         registry.add("minecraft:wooden_door", DOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Door{});
         registry.add("minecraft:spruce_door", DOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Door{});

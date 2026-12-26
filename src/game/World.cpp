@@ -44,6 +44,8 @@ namespace gc::game {
 
     void World::tick(float dt) {
         applyCommands();
+
+        furnaces_.tick(blocks_);
         entity::wander(registry_, dt);
         entity::move(registry_, blocks_, dt);
         entity::moveItems(registry_, blocks_, dt);

@@ -1,22 +1,25 @@
 #include "ChunkCodec.hpp"
 
+#include <algorithm>
+#include <ranges>
+#include <span>
 #include <stdexcept>
-
+#include <utility>
+#include <variant>
 
 #include "core/BinaryStream.hpp"
-#include <utility>
-#include <algorithm>
-#include <variant>
 #include "item/Items.hpp"
+
 namespace gc::world {
     namespace {
         constexpr std::uint8_t VERSION = 3;  // збільшити, якщо зміниться формат
+
         // лише зайняті слоти: порожня скриня займає кілька байтів
-        void packEntity(core::BinaryWriter& w, const Container& container) {
-            w.varuint(container.slots.size());
-            w.varuint(std::ranges::count_if(container.slots, [](const ItemStack& stack) { return !stack.empty(); }));
-            for (std::size_t slot = 0; slot < container.slots.size(); ++slot) {
-                const auto& stack = container.slots[slot];
+        void packSlots(core::BinaryWriter& w, std::span<const ItemStack> slots) {
+            w.varuint(slots.size());
+            w.varuint(std::ranges::count_if(slots, [](const ItemStack& stack) { return !stack.empty(); }));
+            for (std::size_t slot = 0; slot < slots.size(); ++slot) {
+                const auto& stack = slots[slot];
                 if (!stack.empty()) {
                     w.varuint(slot);
                     w.varint(stack.id);
@@ -24,19 +27,17 @@ namespace gc::world {
                     w.varuint(stack.damage);
                 }
             }
-            w.varint(container.pairX);  // з'явилося у версії 3
-            w.varint(container.pairZ);
         }
 
-        Container unpackContainer(core::BinaryReader& r, int version) {
+        std::vector<ItemStack> unpackSlots(core::BinaryReader& r) {
             constexpr std::size_t MAX_SLOTS = 256;
             const auto size = r.varuint();
             if (size > MAX_SLOTS) {
-                throw std::runtime_error("завелика скриня");
+                throw std::runtime_error("забагато слотів у блоці");
             }
-            Container container{std::vector<ItemStack>(size)};
+            std::vector<ItemStack> slots(size);
             for (auto left = r.varuint(); left > 0; --left) {
-                auto& stack = container.slots.at(r.varuint());
+                auto& stack = slots.at(r.varuint());
                 stack.id = static_cast<std::int16_t>(r.varint());
                 stack.count = r.u8();
                 stack.damage = static_cast<std::uint16_t>(r.varuint());
@@ -45,13 +46,52 @@ namespace gc::world {
                     stack = {};  // предмет прибрали з гри
                 }
             }
+            return slots;
+        }
+
+        void packEntity(core::BinaryWriter& w, const Container& container) {
+            packSlots(w, container.slots);
+            w.varint(container.pairX);  // з'явилося у версії 3
+            w.varint(container.pairZ);
+        }
+
+        void packEntity(core::BinaryWriter& w, const Furnace& furnace) {
+            packSlots(w, furnace.slots);
+            w.varuint(furnace.burnLeft);
+            w.varuint(furnace.burnTotal);
+            w.varuint(furnace.cooked);
+        }
+
+        Container unpackContainer(core::BinaryReader& r, int version) {
+            Container container{unpackSlots(r)};
             if (version >= 3) {
                 container.pairX = static_cast<std::int8_t>(r.varint());
                 container.pairZ = static_cast<std::int8_t>(r.varint());
             }
             return container;
         }
-    }
+
+        Furnace unpackFurnace(core::BinaryReader& r) {
+            Furnace furnace;
+            std::ranges::copy(unpackSlots(r) | std::views::take(furnace.slots.size()), furnace.slots.begin());
+            furnace.burnLeft = static_cast<int>(r.varuint());
+            furnace.burnTotal = static_cast<int>(r.varuint());
+            furnace.cooked = static_cast<int>(r.varuint());
+            return furnace;
+        }
+
+        // kind: місце в списку BlockEntity
+        BlockEntity unpackEntity(core::BinaryReader& r, int kind, int version) {
+            switch (kind) {
+                case 0:
+                    return unpackContainer(r, version);
+                case 1:
+                    return unpackFurnace(r);
+                default:
+                    throw std::runtime_error("невідома блок-сутність");
+            }
+        }
+    }  // namespace
 
     std::string chunkKey(int cx, int cz) {
         return "chunk:" + std::to_string(cx) + ":" + std::to_string(cz);
@@ -106,10 +146,8 @@ namespace gc::world {
         // у версії 1 скринь ще не було, тому там читати нічого
         for (auto left = version >= 2 ? r.varuint() : 0; left > 0; --left) {
             const auto cell = static_cast<std::uint32_t>(r.varuint());
-            if (r.u8() != 0) {  // поки є лише Container
-                throw std::runtime_error("невідома блок-сутність");
-            }
-            chunk.setEntity(cell, unpackContainer(r, version));
+            const int kind = r.u8();
+            chunk.setEntity(cell, unpackEntity(r, kind, version));
         }
         return chunk;
     }

@@ -5,7 +5,8 @@
 #include <vector>
 
 #include "item/ItemStack.hpp"
-
+#include <array>
+#include <span>
 namespace gc::world {
     // предмети, що лежать у блоці: скриня
     struct Container {
@@ -20,9 +21,29 @@ namespace gc::world {
         }
     };
 
+    // піч: час рахуємо в тіках
+    struct Furnace {
+        static constexpr int INPUT = 0;  // номери слотів із протоколу
+        static constexpr int FUEL = 1;
+        static constexpr int OUTPUT = 2;
+
+        std::array<ItemStack, 3> slots{};
+        int burnLeft = 0;   // скільки ще горітиме паливо
+        int burnTotal = 0;  // скільки воно горить усього
+        int cooked = 0;     // скільки вже плавиться предмет
+    };
+
     // Дані одного блока, яким замало хеша стану.
     // Нові види дописувати лише в кінець: місце в списку записується на диск
-    using BlockEntity = std::variant<Container>;
+    using BlockEntity = std::variant<Container, Furnace>;
+
+    // усе, що лежить у блоці, хоч би що це було
+    inline std::span<ItemStack> slotsOf(BlockEntity& entity) {
+        return std::visit([](auto& data) { return std::span<ItemStack>{data.slots}; }, entity);
+    }
+    inline std::span<const ItemStack> slotsOf(const BlockEntity& entity) {
+        return std::visit([](const auto& data) { return std::span<const ItemStack>{data.slots}; }, entity);
+    }
 
     struct PlacedBlockEntity {
         std::uint32_t cell;  // місце в чанку, Chunk::cellAt

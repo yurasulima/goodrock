@@ -61,17 +61,17 @@ namespace gc::game {
         }
     }  // namespace
 
-    std::optional<Chest> chestAt(const world::BlockStorage& blocks, BlockPos at) {
-        if (!containerAt(blocks, at)) {
+    std::optional<Storage> storageAt(const world::BlockStorage& blocks, BlockPos at) {
+        if (!blocks.entity(at.x, at.y, at.z)) {
             return std::nullopt;
         }
         const auto other = pairOf(blocks, at);
         const auto left = leftOf(blocks, at);
         if (!other || !left) {
-            return Chest{.left = at, .right = std::nullopt};
+            return Storage{.left = at, .right = std::nullopt};
         }
         const bool otherIsLeft = *other == BlockPos{at.x + left->x, at.y, at.z + left->z};
-        return otherIsLeft ? Chest{.left = *other, .right = at} : Chest{.left = at, .right = other};
+        return otherIsLeft ? Storage{.left = *other, .right = at} : Storage{.left = at, .right = other};
     }
 
     void joinChest(world::BlockStorage& blocks, BlockPos at) {

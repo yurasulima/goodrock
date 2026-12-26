@@ -6,7 +6,7 @@
 #include "CommandBuffer.hpp"
 #include "entity/SpatialGrid.hpp"
 #include "world/BlockStorage.hpp"
-
+#include "Furnaces.hpp"
 namespace gc::game {
     class World {
     public:
@@ -27,7 +27,9 @@ namespace gc::game {
         CommandBuffer& commands() {
             return commands_;
         }
-
+        Furnaces& furnaces() {
+            return furnaces_;
+        }
         entt::entity addPlayer(entity::Position position);
         void setPosition(entt::entity e, entity::Position position) {
             registry_.replace<entity::Position>(e, position);
@@ -40,7 +42,7 @@ namespace gc::game {
     private:
         void applyCommands();
         void mergeItems();
-
+        Furnaces furnaces_;
         world::BlockStorage blocks_;
         entt::registry registry_;
         entity::SpatialGrid grid_;

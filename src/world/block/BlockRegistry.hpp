@@ -46,7 +46,12 @@ namespace gc::world {
 
     // компонент: блок повертається лицем до гравця; потребує minecraft:cardinal_direction
     struct FacesPlayer {};
+    // компонент: піч; холодна й розпалена це два різні види блоків, а дані в них спільні
+    struct Smelter {
+        std::string_view cold, hot;
 
+        bool operator==(const Smelter&) const = default;
+    };
     // компонент: два такі блоки поруч стають одним великим
     struct Pairs {};
     // компонент: ставиться як люк; потребує властивостей direction і upside_down_bit
@@ -68,8 +73,8 @@ namespace gc::world {
     // вікно, яке бачить гравець, числа з протоколу
     enum class WindowType : std::uint8_t {
         CHEST = 0,
-        WORKBENCH = 1
-
+        WORKBENCH = 1,
+        FURNACE = 2,
     };
 
     // компонент: клік по блоку показує вікно

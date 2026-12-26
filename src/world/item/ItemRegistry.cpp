@@ -18,7 +18,11 @@ namespace gc::world {
             tags_[tag].push_back(require(name).id);
         }
     }
-
+    int ItemRegistry::burnTime(std::int16_t id) const {
+        const auto* item = find(id);
+        const auto* burns = item ? get<Burns>(*item) : nullptr;
+        return burns ? burns->ticks : 0;
+    }
     const std::vector<std::int16_t>& ItemRegistry::tagged(std::string_view tag) const {
         static const std::vector<std::int16_t> NONE;
         const auto it = tags_.find(tag);

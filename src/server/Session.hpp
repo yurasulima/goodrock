@@ -31,9 +31,9 @@ namespace gc::server {
 
     using core::BlockPos;
 
-    // слот скрині, який щойно змінив гравець
-    struct ChestChange {
-        game::Chest chest;
+    // слот скрині чи печі, який щойно змінив гравець
+    struct StorageChange {
+        game::Storage storage;
         std::uint8_t slot;
     };
 
@@ -134,8 +134,8 @@ namespace gc::server {
         bool takeRespawnRequest() {
             return std::exchange(respawnRequested_, false);
         }
-        std::vector<ChestChange> takeChestChanges() {
-            return std::exchange(chestChanges_, {});
+        std::vector<StorageChange> takeStorageChanges() {
+            return std::exchange(storageChanges_, {});
         }
         std::vector<game::ItemStack> takeDropped() {
             return inventory_.takeDropped();
@@ -175,12 +175,13 @@ namespace gc::server {
         void sendChunk(int cx, int cz);
         void sendInventory();
         void openWindow(world::WindowType type, int x, int y, int z);  // вікно блока, що стоїть тут
-        void openChest(world::BlockStorage& blocks, const game::Chest& chest);
-        void closeChest();             // закриває сервер: скриню зламали або гравець далеко
-        void sendChestSlot(int slot);  // хтось інший змінив слот відкритої скрині
-        // яку скриню гравець зараз бачить
-        std::optional<game::Chest> chest() const {
-            return isDead() ? std::nullopt : chest_;
+        void openStorage(world::WindowType type, world::BlockStorage& blocks, const game::Storage& storage);
+        void updateFurnace();  // шле, що змінилося у відкритій печі з минулого разу
+        void closeStorage();             // закриває сервер: блок зламали або гравець далеко
+        void sendStorageSlot(int slot);  // хтось інший змінив слот відкритого блока
+        // яку скриню чи піч гравець зараз бачить
+        std::optional<game::Storage> storage() const {
+            return isDead() ? std::nullopt : storage_;
         }
         // що гравець тримає в руці
         const game::ItemStack& held() const {
@@ -217,8 +218,9 @@ namespace gc::server {
         void sendGameMode();
         void sendHealth();
         void sendGrid();
-        void sendChest();
-        std::vector<world::ItemStack*> chestSlots();  // порожньо, якщо скриню не відкрито
+        void sendStorage();
+        std::vector<world::ItemStack*> storageSlots();  // порожньо, якщо нічого не відкрито
+        void rememberSlot(int slot, const world::ItemStack& stack);  // клієнт уже знає, що тут у печі
         void forgetWindow();                       // вікно закрите: речі з курсора й сітки повертаються
 
         void handlePacket(const RawPacket& raw);
@@ -251,13 +253,15 @@ namespace gc::server {
         int health_ = game::MAX_HEALTH;
         game::Inventory inventory_;
         bool inventoryOpen_ = false;
+        world::WindowType windowType_{};
+        world::Furnace shownFurnace_;  // що клієнт уже знає про відкриту піч
         std::uint8_t window_ = 0;             // номер останнього вікна
-        std::optional<game::Chest> chest_;    // відкрита скриня
+        std::optional<game::Storage> storage_;  // відкрита скриня чи піч
         world::BlockStorage* blocks_ = nullptr;  // світ, де вона стоїть
 
         std::vector<protocol::Vec3> moves_;  // усі позиції за тік: пакети приходять пачками
         std::vector<BlockPos> breaks_;
-        std::vector<ChestChange> chestChanges_;
+        std::vector<StorageChange> storageChanges_;
         std::vector<protocol::BlockClick> clicks_;
         std::vector<protocol::BlockAction> blockActions_;
         std::vector<std::string> chat_;

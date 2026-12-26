@@ -9,6 +9,11 @@ namespace gc::world {
             if (const auto* block = blocks.find(name)) {
                 registry.set(name, PlacesBlock{block->hash});
             }
+            // колоди й кора, зокрема обтесані; стовбури з Незеру не горять
+            if (name.ends_with("_log") || name.ends_with("_wood")) {
+                registry.set(name, Burns{300});
+                registry.tag("minecraft:logs_that_burn", {name});
+            }
         }
 
         registry.set("minecraft:iron_sword", MaxStack{1});
@@ -26,7 +31,19 @@ namespace gc::world {
         registry.set("minecraft:stone_axe", MaxStack{1}, Tool{ToolKind::AXE, ToolTier::STONE, 4.f}, Durability{131});
         registry.set("minecraft:stone_shovel", MaxStack{1}, Tool{ToolKind::SHOVEL, ToolTier::STONE, 4.f}, Durability{131});
 
-
+        // паливо
+        registry.set("minecraft:coal", Burns{1600});
+        registry.set("minecraft:charcoal", Burns{1600});
+        registry.set("minecraft:stick", Burns{100});
+        registry.set("minecraft:oak_planks", Burns{300});
+        registry.set("minecraft:birch_planks", Burns{300});
+        registry.set("minecraft:spruce_planks", Burns{300});
+        registry.set("minecraft:chest", Burns{300});
+        registry.set("minecraft:crafting_table", Burns{300});
+        registry.set("minecraft:bookshelf", Burns{300});
+        registry.set("minecraft:wooden_pickaxe", Burns{200});
+        registry.set("minecraft:wooden_axe", Burns{200});
+        registry.set("minecraft:wooden_shovel", Burns{200});
         registry.tag("minecraft:planks", {"minecraft:oak_planks", "minecraft:birch_planks", "minecraft:spruce_planks"});
         registry.tag("minecraft:stone_tool_materials", {"minecraft:cobblestone"});
         return registry;

@@ -4,7 +4,8 @@
 #include <initializer_list>
 #include <string_view>
 #include <vector>
-
+#include <cstddef>
+#include <unordered_map>
 namespace gc::world {
     // група предметів, які підходять однаково: "minecraft:planks"
     struct Tag {
@@ -36,13 +37,15 @@ namespace gc::world {
         char symbol;
         Ingredient ingredient;
     };
-
+    // де це роблять
+    enum class Station : std::uint8_t { CRAFTING_TABLE, FURNACE };
     struct Recipe {
         std::int16_t output;  // номер предмета, який вийде
         int count;
         int width = 0;  // 0: без форми
         int height = 0;
         std::vector<Ingredient> input;  // з формою: рядок за рядком
+        Station station = Station::CRAFTING_TABLE;
     };
 
     // Помилка в рецепті (немає предмета, групи чи букви) дає std::logic_error
@@ -53,16 +56,18 @@ namespace gc::world {
         // пробіл на малюнку: порожня клітинка
         void shaped(Result result, std::initializer_list<std::string_view> rows, std::initializer_list<Key> keys);
 
+        void smelt(Result result, Ingredient input);
         // номер рецепта: його місце в книзі, з одиниці; nullptr, якщо такого немає
         const Recipe* find(std::uint64_t number) const;
 
+        const Recipe* smelting(std::int16_t item) const;
         const std::vector<Recipe>& all() const {
             return recipes_;
         }
 
     private:
         void add(Result result, Recipe recipe);
-
+        std::unordered_map<std::int16_t, std::size_t> smelting_;  // предмет -> місце в recipes_
         std::vector<Recipe> recipes_;
     };
 

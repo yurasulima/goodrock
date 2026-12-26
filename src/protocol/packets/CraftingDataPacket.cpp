@@ -52,7 +52,7 @@ namespace gc::protocol {
             w.varuint(1);  // один результат
             writeItem(w, recipe.output, recipe.count, recipe.block);
             w.uuid({});
-            w.string("crafting_table");  // сітка в інвентарі теж сюди належить
+            w.string(recipe.station);
             w.varint(0);                 // пріоритет
             if (shaped) {
                 w.boolean(true);  // дзеркальний теж підходить

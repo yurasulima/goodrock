@@ -20,6 +20,7 @@ namespace gc::protocol {
         std::int16_t output = 0;
         std::uint16_t count = 1;
         std::int32_t block = 0;  // хеш блока, якщо виходить блок
+        std::string_view station = "crafting_table";  // сітка в інвентарі теж сюди належить
     };
 
     // усі рецепти; номер рецепта: його місце в списку, з одиниці

@@ -8,7 +8,7 @@ namespace gc::world {
     BlockStorage::BlockStorage(int radius, const ChunkSource& source) {
         for (int cx = -radius; cx <= radius; ++cx) {
             for (int cz = -radius; cz <= radius; ++cz) {
-                chunks_.emplace(key(cx, cz), source.load(cx, cz));
+                insert(cx, cz, source.load(cx, cz));
             }
         }
     }
@@ -60,9 +60,16 @@ namespace gc::world {
         if (old && now && old->type == now->type) {
             return;  // той самий блок в іншому стані: дані лишаються
         }
+        const auto* smelter = now ? types_.get<Smelter>(*now) : nullptr;
+        const auto* oldSmelter = old ? types_.get<Smelter>(*old) : nullptr;
+        if (smelter && oldSmelter && *smelter == *oldSmelter) {
+            return;  // піч розпалили або вона згасла
+        }
         chunk.removeEntity(cell);
         if (const auto* holds = now ? types_.get<Holds>(*now) : nullptr) {
             chunk.setEntity(cell, Container{std::vector<ItemStack>(static_cast<std::size_t>(holds->slots))});
+        } else if (smelter) {
+            chunk.setEntity(cell, Furnace{});
         }
     }
     std::vector<ChunkCopy> BlockStorage::beginSave() {
