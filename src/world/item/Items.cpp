@@ -38,14 +38,18 @@ namespace gc::world {
         registry.set("minecraft:oak_planks", Burns{300});
         registry.set("minecraft:birch_planks", Burns{300});
         registry.set("minecraft:spruce_planks", Burns{300});
+        registry.set("minecraft:jungle_planks", Burns{300});
+        registry.set("minecraft:acacia_planks", Burns{300});
+        registry.set("minecraft:dark_oak_planks", Burns{300});
         registry.set("minecraft:chest", Burns{300});
         registry.set("minecraft:crafting_table", Burns{300});
         registry.set("minecraft:bookshelf", Burns{300});
         registry.set("minecraft:wooden_pickaxe", Burns{200});
         registry.set("minecraft:wooden_axe", Burns{200});
         registry.set("minecraft:wooden_shovel", Burns{200});
-        registry.tag("minecraft:planks", {"minecraft:oak_planks", "minecraft:birch_planks", "minecraft:spruce_planks"});
-        registry.tag("minecraft:stone_tool_materials", {"minecraft:cobblestone"});
+        registry.tag("minecraft:planks", {"minecraft:oak_planks", "minecraft:birch_planks", "minecraft:spruce_planks",
+                                          "minecraft:jungle_planks", "minecraft:acacia_planks", "minecraft:dark_oak_planks"});
+        registry.tag("minecraft:stone_tool_materials", {"minecraft:cobblestone", "minecraft:cobbled_deepslate"});
         return registry;
     }
 

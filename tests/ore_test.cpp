@@ -12,6 +12,21 @@
 using namespace gc::world;
 
 namespace {
+    constexpr Ore ORES[]{
+            {.block = blocks::COAL_ORE,
+             .deepBlock = blocks::DEEPSLATE_COAL_ORE,
+             .veins = 24,
+             .size = 17,
+             .minY = 1,
+             .maxY = 64},
+            {.block = blocks::IRON_ORE,
+             .deepBlock = blocks::DEEPSLATE_IRON_ORE,
+             .veins = 16,
+             .size = 9,
+             .minY = 1,
+             .maxY = 48},
+    };
+
     Chunk stoneChunk() {
         return Chunk{blocks::STONE.hash};
     }
@@ -33,7 +48,7 @@ TEST_CASE("руди є, і їх розумна кількість") {
     int coal = 0, iron = 0;
     for (int cx = 0; cx < 10; ++cx) {
         auto chunk = stoneChunk();
-        placeOres(chunk, cx, 3, 111);
+        placeOres(chunk, cx, 3, 111, ORES);
         const auto count = countBlocks(chunk);
         CHECK(count.size() == 3);
         coal += count.at(blocks::COAL_ORE.hash);
@@ -49,13 +64,13 @@ TEST_CASE("руди є, і їх розумна кількість") {
 
 TEST_CASE("руди заміняють лише камінь і не залежать від порядку") {
     auto dirt = Chunk{blocks::DIRT.hash};
-    placeOres(dirt, 0, 0, 111);
+    placeOres(dirt, 0, 0, 111, ORES);
     CHECK(countBlocks(dirt).size() == 1);
 
     auto first = stoneChunk(), again = stoneChunk(), other = stoneChunk();
-    placeOres(first, -5, 7, 111);
-    placeOres(again, -5, 7, 111);
-    placeOres(other, -5, 7, 112);
+    placeOres(first, -5, 7, 111, ORES);
+    placeOres(again, -5, 7, 111, ORES);
+    placeOres(other, -5, 7, 112, ORES);
     bool same = true, differs = false;
     for (int y = 0; y < 70; ++y) {
         for (int x = 0; x < 16; ++x) {
@@ -75,8 +90,8 @@ TEST_CASE("жила на межі чанків не обривається") {
     for (int cz = -10; cz < 10; ++cz) {
         for (int cx = -2; cx < 2; ++cx) {  // зокрема межа між -1 і 0
             auto left = stoneChunk(), right = stoneChunk();
-            placeOres(left, cx, cz, 111);
-            placeOres(right, cx + 1, cz, 111);
+            placeOres(left, cx, cz, 111, ORES);
+            placeOres(right, cx + 1, cz, 111, ORES);
             for (int y = 0; y < 70; ++y) {
                 for (int z = 0; z < 16; ++z) {
                     if (const auto block = left.getBlock(15, y, z); block != blocks::STONE.hash) {
@@ -103,7 +118,7 @@ TEST_CASE("руда є і біля спавну, а бедрок і трава �
     int coal = 0, iron = 0;
     for (int cx = -2; cx <= 2; ++cx) {
         for (int cz = -2; cz <= 2; ++cz) {
-            const auto chunk = generateChunk(cx, cz);
+            const auto chunk = HillsGenerator{}.generate(cx, cz);
             const auto count = countBlocks(chunk);
             CHECK(count.at(blocks::BEDROCK.hash) == 256);
             coal += count.contains(blocks::COAL_ORE.hash) ? count.at(blocks::COAL_ORE.hash) : 0;

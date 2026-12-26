@@ -14,7 +14,9 @@ namespace gc::world {
         constexpr auto INFINIBURN_BIT = flag("infiniburn_bit");
         constexpr auto LIQUID_DEPTH = number("liquid_depth", 15);
         constexpr auto OPEN_BIT = flag("open_bit");
+        constexpr auto PERSISTENT_BIT = flag("persistent_bit");
         constexpr auto PILLAR_AXIS = words("pillar_axis", {"y", "x", "z"});
+        constexpr auto UPDATE_BIT = flag("update_bit");
         constexpr auto UPPER_BLOCK_BIT = flag("upper_block_bit");
         constexpr auto UPSIDE_DOWN_BIT = flag("upside_down_bit");
 
@@ -23,6 +25,7 @@ namespace gc::world {
             DOOR_HINGE_BIT, CARDINAL_DIRECTION, OPEN_BIT,
             UPPER_BLOCK_BIT
         };
+        constexpr std::initializer_list<BlockProperty> LEAVES{PERSISTENT_BIT, UPDATE_BIT};
         constexpr std::initializer_list<BlockProperty> TRAPDOOR{DIRECTION, OPEN_BIT, UPSIDE_DOWN_BIT};
 
         // колоди й стовбури, кора з усіх боків, обтесані: усі лягають однаково
@@ -68,10 +71,19 @@ namespace gc::world {
         registry.add("minecraft:dirt", Mineable{0.5f, ToolKind::SHOVEL});
         registry.add("minecraft:sand", Mineable{0.5f, ToolKind::SHOVEL});
         registry.add("minecraft:gravel", Mineable{0.6f, ToolKind::SHOVEL});
+        registry.add("minecraft:coarse_dirt", Mineable{0.5f, ToolKind::SHOVEL});
+        registry.add("minecraft:podzol", Mineable{0.5f, ToolKind::SHOVEL}, Loot{"minecraft:dirt"});
+        registry.add("minecraft:mycelium", Mineable{0.6f, ToolKind::SHOVEL}, Loot{"minecraft:dirt"});
+        registry.add("minecraft:red_sand", Mineable{0.5f, ToolKind::SHOVEL});
         registry.add("minecraft:clay", Mineable{0.6f, ToolKind::SHOVEL}, Loot{"minecraft:clay_ball"});
         //камінь
         registry.add("minecraft:stone", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD},
                      Loot{"minecraft:cobblestone"});
+        registry.add("minecraft:deepslate", {PILLAR_AXIS}, Mineable{3.f, ToolKind::PICKAXE, ToolTier::WOOD}, Pillar{},
+                     Loot{"minecraft:cobbled_deepslate"});
+        registry.add("minecraft:cobbled_deepslate", Mineable{3.5f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:sandstone", Mineable{0.8f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:hardened_clay", Mineable{1.25f, ToolKind::PICKAXE, ToolTier::WOOD});
         registry.add("minecraft:snow", Mineable{0.2f, ToolKind::SHOVEL, ToolTier::WOOD}, Loot{"minecraft:snowball"});
         registry.add("minecraft:obsidian", Mineable{35.f, ToolKind::PICKAXE, ToolTier::DIAMOND});
         registry.add("minecraft:netherrack", Mineable{0.4f, ToolKind::PICKAXE, ToolTier::WOOD});
@@ -82,9 +94,28 @@ namespace gc::world {
         }
         registry.add("minecraft:coal_ore", Mineable{3.f, ToolKind::PICKAXE, ToolTier::WOOD}, Loot{"minecraft:coal"});
         registry.add("minecraft:iron_ore", Mineable{3.f, ToolKind::PICKAXE, ToolTier::STONE}, Loot{"minecraft:raw_iron"});
+        registry.add("minecraft:gold_ore", Mineable{3.f, ToolKind::PICKAXE, ToolTier::IRON}, Loot{"minecraft:raw_gold"});
+        registry.add("minecraft:diamond_ore", Mineable{3.f, ToolKind::PICKAXE, ToolTier::IRON}, Loot{"minecraft:diamond"});
+        registry.add("minecraft:deepslate_coal_ore", Mineable{4.5f, ToolKind::PICKAXE, ToolTier::WOOD},
+                     Loot{"minecraft:coal"});
+        registry.add("minecraft:deepslate_iron_ore", Mineable{4.5f, ToolKind::PICKAXE, ToolTier::STONE},
+                     Loot{"minecraft:raw_iron"});
+        registry.add("minecraft:deepslate_gold_ore", Mineable{4.5f, ToolKind::PICKAXE, ToolTier::IRON},
+                     Loot{"minecraft:raw_gold"});
+        registry.add("minecraft:deepslate_diamond_ore", Mineable{4.5f, ToolKind::PICKAXE, ToolTier::IRON},
+                     Loot{"minecraft:diamond"});
+        registry.add("minecraft:oak_leaves", LEAVES, Mineable{0.2f}, Loot{});
+        registry.add("minecraft:birch_leaves", LEAVES, Mineable{0.2f}, Loot{});
+        registry.add("minecraft:spruce_leaves", LEAVES, Mineable{0.2f}, Loot{});
+        registry.add("minecraft:jungle_leaves", LEAVES, Mineable{0.2f}, Loot{});
+        registry.add("minecraft:acacia_leaves", LEAVES, Mineable{0.2f}, Loot{});
+        registry.add("minecraft:dark_oak_leaves", LEAVES, Mineable{0.2f}, Loot{});
         registry.add("minecraft:oak_planks", Mineable{2.f, ToolKind::AXE});
         registry.add("minecraft:birch_planks", Mineable{2.f, ToolKind::AXE});
         registry.add("minecraft:spruce_planks", Mineable{2.f, ToolKind::AXE});
+        registry.add("minecraft:jungle_planks", Mineable{2.f, ToolKind::AXE});
+        registry.add("minecraft:acacia_planks", Mineable{2.f, ToolKind::AXE});
+        registry.add("minecraft:dark_oak_planks", Mineable{2.f, ToolKind::AXE});
         registry.add("minecraft:bookshelf", Mineable{1.5f, ToolKind::AXE}, Loot{"minecraft:book"});
         registry.add("minecraft:chest", {CARDINAL_DIRECTION}, Mineable{2.5f, ToolKind::AXE}, Holds{27}, FacesPlayer{},
                      OpensWindow{WindowType::CHEST}, Pairs{});

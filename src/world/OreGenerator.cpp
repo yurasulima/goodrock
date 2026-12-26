@@ -3,22 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
-#include "block/Blocks.hpp"
-
 namespace gc::world {
     namespace {
-        struct Ore {
-            BlockId block;
-            int veins;  // скільки жил пробуємо покласти на чанк; ті, що поза каменем, пропадуть
-            int size;   // приблизно стільки блоків у жилі, щонайбільше 32
-            int minY, maxY;
-        };
-
-        constexpr Ore ORES[]{
-                {.block = blocks::COAL_ORE, .veins = 24, .size = 17, .minY = 1, .maxY = 64},
-                {.block = blocks::IRON_ORE, .veins = 16, .size = 9, .minY = 1, .maxY = 48},
-        };
-
         // Послідовність «випадкових» чисел: той самий початок завжди дає ті самі числа.
         // Своя, бо числа зі std::uniform_int_distribution у різних компіляторів різні
         class Random {
@@ -52,7 +38,7 @@ namespace gc::world {
         }
 
         // куля з руди; координати відносно нашого чанка, тому можуть бути й поза ним
-        void placeBall(Chunk& chunk, std::int32_t block, float x, float y, float z, float radius) {
+        void placeBall(Chunk& chunk, const Ore& ore, float x, float y, float z, float radius) {
             const auto first = [radius](float center) { return static_cast<int>(std::floor(center - radius)); };
             const auto last = [radius](float center) { return static_cast<int>(std::floor(center + radius)); };
             // лише та частина кулі, що всередині чанка
@@ -63,8 +49,14 @@ namespace gc::world {
                         const float dy = static_cast<float>(by) + 0.5f - y;
                         const float dz = static_cast<float>(bz) + 0.5f - z;
                         const bool inside = dx * dx + dy * dy + dz * dz < radius * radius;
-                        if (inside && Chunk::insideHeight(by) && chunk.getBlock(bx, by, bz) == blocks::STONE.hash) {
-                            chunk.setBlock(bx, by, bz, block);
+                        if (!inside || !Chunk::insideHeight(by)) {
+                            continue;
+                        }
+                        const auto old = chunk.getBlock(bx, by, bz);
+                        if (old == blocks::STONE.hash) {
+                            chunk.setBlock(bx, by, bz, ore.block.hash);
+                        } else if (old == blocks::DEEPSLATE.hash) {
+                            chunk.setBlock(bx, by, bz, ore.deepBlock.hash);
                         }
                     }
                 }
@@ -87,17 +79,17 @@ namespace gc::world {
                 const float t = static_cast<float>(i) / size * 2.f - 1.f;  // від -1 до 1 уздовж відрізка
                 const float thickness = 1.f + (1.f - t * t);
                 const float radius = 0.5f + thickness * random.unit() * size / 32.f;
-                placeBall(chunk, ore.block.hash, x + dx * t, y + dy * t, z + dz * t, radius);
+                placeBall(chunk, ore, x + dx * t, y + dy * t, z + dz * t, radius);
             }
         }
     }  // namespace
 
-    void placeOres(Chunk& chunk, int cx, int cz, std::uint32_t seed) {
+    void placeOres(Chunk& chunk, int cx, int cz, std::uint32_t seed, std::span<const Ore> ores) {
         // жила від сусіда може заходити до нас, тому проходимо і його жили теж
         for (int dx = -1; dx <= 1; ++dx) {
             for (int dz = -1; dz <= 1; ++dz) {
                 Random random{chunkSeed(cx + dx, cz + dz, seed)};
-                for (const auto& ore : ORES) {
+                for (const auto& ore : ores) {
                     for (int i = 0; i < ore.veins; ++i) {
                         placeVein(chunk, ore, random, dx * Chunk::SIZE, dz * Chunk::SIZE);
                     }

@@ -64,9 +64,9 @@ TEST_CASE("закодований чанк має 24 куби зі своїми 
 }
 
 TEST_CASE("генератор завжди дає той самий чанк із бедроком унизу") {
-    CHECK(packChunk(generateChunk(12, -7)) == packChunk(generateChunk(12, -7)));
-    CHECK(packChunk(generateChunk(12, -7)) != packChunk(generateChunk(13, -7)));
-    const auto chunk = generateChunk(12, -7);
+    CHECK(packChunk(HillsGenerator{}.generate(12, -7)) == packChunk(HillsGenerator{}.generate(12, -7)));
+    CHECK(packChunk(HillsGenerator{}.generate(12, -7)) != packChunk(HillsGenerator{}.generate(13, -7)));
+    const auto chunk = HillsGenerator{}.generate(12, -7);
     for (int x = 0; x < 16; ++x) {
         for (int z = 0; z < 16; ++z) {
             CHECK(chunk.getBlock(x, 0, z) == blocks::BEDROCK.hash);

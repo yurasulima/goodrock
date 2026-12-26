@@ -12,7 +12,12 @@ namespace gc::server {
             return game::unpackPlayer(it->second);
         }
         const auto data = store_->get(key);
-        return data ? game::unpackPlayer(*data) : game::newPlayer();
+        if (data) {
+            return game::unpackPlayer(*data);
+        }
+        auto player = game::newPlayer();
+        player.position = spawn_;
+        return player;
     }
 
     void PlayerStore::save(const std::string& xuid, const game::PlayerData& player) {

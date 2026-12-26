@@ -2,20 +2,39 @@
 #include <spdlog/sinks/stdout_color_sinks.h>
 #include <spdlog/spdlog.h>
 
+#include <cstdint>
 #include <exception>
 #include <memory>
+#include <string>
+#include <string_view>
 
 #include "net/Signaling.hpp"
 #include "server/Server.hpp"
 #include "storage/RocksDbStore.hpp"
+#include "world/gen/Generator.hpp"
 
-int main() {
+namespace {
+    constexpr std::uint32_t SEED = 111;
+
+    // Кожен генератор має свою папку, інакше на межі старих і нових чанків були б обриви.
+    // "hills" лишається у звичній world_data, де вже є збережений світ
+    std::string worldFolder(std::string_view generator) {
+        return generator == "hills" ? "world_data" : "world_data_" + std::string{generator};
+    }
+}  // namespace
+
+// server.exe: генератор 116; server.exe hills: старі пагорби
+int main(int argc, char** argv) {
     // друкує окремий потік, гра на консоль не чекає
     spdlog::set_default_logger(spdlog::create_async_nb<spdlog::sinks::stdout_color_sink_mt>("Server"));
 
     int code = 0;
     try {
-        gc::server::Server server{std::make_shared<gc::storage::RocksDbStore>("world_data")};
+        const std::string_view name = argc > 1 ? argv[1] : "116";
+        const auto generator = gc::world::makeGenerator(name, SEED);
+        spdlog::info("генератор {}, світ у папці {}", name, worldFolder(name));
+
+        gc::server::Server server{std::make_shared<gc::storage::RocksDbStore>(worldFolder(name)), generator};
         server.spawnMobs(100);
         server.start();
 

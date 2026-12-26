@@ -7,7 +7,6 @@
 
 #include "entity/Movement.hpp"
 #include "entity/Wander.hpp"
-#include "world/TerrainGenerator.hpp"
 #include "world/block/Blocks.hpp"
 #include "world/item/Items.hpp"
 
@@ -16,7 +15,7 @@ namespace gc::game {
         constexpr float ITEM_LIFETIME = 300.f;  // 5 хвилин
     }
 
-    World::World(int radius, const world::ChunkSource& source) : blocks_{radius, source} {}
+    World::World(int radius, const world::ChunkSource& source) : source_{source}, blocks_{radius, source} {}
 
     entt::entity World::addPlayer(entity::Position position) {
         const auto e = registry_.create();
@@ -28,11 +27,13 @@ namespace gc::game {
 
     void World::spawnMobs(int count) {
         const int side = static_cast<int>(std::ceil(std::sqrt(static_cast<float>(count))));
-        const float step = 136.f / static_cast<float>(side);  // від -60 до 76
+        const float step = 136.f / static_cast<float>(side);
+        const auto& generator = source_.generator();
+        const auto center = generator.spawn();  // по 68 блоків у кожен бік від нього
         for (int i = 0; i < count; ++i) {
-            const float x = -60.f + (i % side) * step;
-            const float z = -60.f + (i / side) * step;
-            const int ground = world::surfaceHeight(static_cast<int>(std::floor(x)), static_cast<int>(std::floor(z)));
+            const float x = static_cast<float>(center.x - 68) + static_cast<float>(i % side) * step;
+            const float z = static_cast<float>(center.z - 68) + static_cast<float>(i / side) * step;
+            const int ground = generator.surfaceHeight(static_cast<int>(std::floor(x)), static_cast<int>(std::floor(z)));
             commands_.push(SpawnMob{{.x = x, .y = static_cast<float>(ground + 1), .z = z}});
         }
     }

@@ -58,7 +58,8 @@ namespace gc::server {
     class Server {
     public:
         // без аргументу світ живе лише в пам'яті
-        explicit Server(std::shared_ptr<storage::KeyValueStore> store = std::make_shared<storage::MemoryStore>());
+        explicit Server(std::shared_ptr<storage::KeyValueStore> store = std::make_shared<storage::MemoryStore>(),
+                        std::shared_ptr<const world::Generator> generator = world::makeGenerator("hills", 111));
 
         void start();
         void stop();
@@ -133,6 +134,7 @@ namespace gc::server {
         // source_ потрібен loader_ і world_, world_ потрібен chunkCache_,
         // а background_ має дочекатися своїх задач, поки loader_ ще живий.
         world::ChunkSource source_;
+        core::Vec3 spawn_;  // ноги гравця, що з'являється вперше або після смерті
         world::ChunkLoader loader_{source_};
         world::ChunkSaver saver_;
         PlayerStore playerStore_;

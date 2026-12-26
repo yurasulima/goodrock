@@ -5,7 +5,6 @@
 #include <exception>
 
 #include "ChunkCodec.hpp"
-#include "TerrainGenerator.hpp"
 
 namespace gc::world {
     Chunk ChunkSource::load(int cx, int cz) const {
@@ -18,6 +17,6 @@ namespace gc::world {
                 spdlog::error("чанк {} {} не прочитався, генерую новий: {}", cx, cz, e.what());
             }
         }
-        return generateChunk(cx, cz);
+        return generator_->generate(cx, cz);
     }
 }  // namespace gc::world

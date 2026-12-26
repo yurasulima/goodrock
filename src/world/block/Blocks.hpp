@@ -72,11 +72,27 @@ namespace gc::world {
         return {.name = name, .hash = blockHash(name, states)};
     }
 
+    // листя, що виросло саме, а не поставлене гравцем
+    constexpr BlockId leavesId(std::string_view name) {
+        return blockId(name, {{.key = "persistent_bit", .value = false}, {.key = "update_bit", .value = false}});
+    }
+
     namespace blocks {
         inline constexpr BlockId AIR = blockId("minecraft:air");
         inline constexpr BlockId BEDROCK = blockId("minecraft:bedrock", {{.key = "infiniburn_bit", .value = false}});
         inline constexpr BlockId WATER = blockId("minecraft:water", {{.key = "liquid_depth", .value = 0}});
         inline constexpr BlockId OAK_LOG = blockId("minecraft:oak_log", {{.key = "pillar_axis", .value = "y"}});
+        inline constexpr BlockId BIRCH_LOG = blockId("minecraft:birch_log", {{.key = "pillar_axis", .value = "y"}});
+        inline constexpr BlockId SPRUCE_LOG = blockId("minecraft:spruce_log", {{.key = "pillar_axis", .value = "y"}});
+        inline constexpr BlockId JUNGLE_LOG = blockId("minecraft:jungle_log", {{.key = "pillar_axis", .value = "y"}});
+        inline constexpr BlockId ACACIA_LOG = blockId("minecraft:acacia_log", {{.key = "pillar_axis", .value = "y"}});
+        inline constexpr BlockId DARK_OAK_LOG = blockId("minecraft:dark_oak_log", {{.key = "pillar_axis", .value = "y"}});
+        inline constexpr BlockId OAK_LEAVES = leavesId("minecraft:oak_leaves");
+        inline constexpr BlockId BIRCH_LEAVES = leavesId("minecraft:birch_leaves");
+        inline constexpr BlockId SPRUCE_LEAVES = leavesId("minecraft:spruce_leaves");
+        inline constexpr BlockId JUNGLE_LEAVES = leavesId("minecraft:jungle_leaves");
+        inline constexpr BlockId ACACIA_LEAVES = leavesId("minecraft:acacia_leaves");
+        inline constexpr BlockId DARK_OAK_LEAVES = leavesId("minecraft:dark_oak_leaves");
         inline constexpr BlockId COAL_ORE = blockId("minecraft:coal_ore");
         inline constexpr BlockId IRON_ORE = blockId("minecraft:iron_ore");
         inline constexpr BlockId STONE = blockId("minecraft:stone");
@@ -107,6 +123,19 @@ namespace gc::world {
         inline constexpr BlockId OBSIDIAN = blockId("minecraft:obsidian");
         inline constexpr BlockId NETHERRACK = blockId("minecraft:netherrack");
         inline constexpr BlockId CRAFTING_TABLE = blockId("minecraft:crafting_table");
+        inline constexpr BlockId COARSE_DIRT = blockId("minecraft:coarse_dirt");
+        inline constexpr BlockId PODZOL = blockId("minecraft:podzol");
+        inline constexpr BlockId MYCELIUM = blockId("minecraft:mycelium");
+        inline constexpr BlockId RED_SAND = blockId("minecraft:red_sand");
+        inline constexpr BlockId SANDSTONE = blockId("minecraft:sandstone");
+        inline constexpr BlockId HARDENED_CLAY = blockId("minecraft:hardened_clay");
+        inline constexpr BlockId GOLD_ORE = blockId("minecraft:gold_ore");
+        inline constexpr BlockId DIAMOND_ORE = blockId("minecraft:diamond_ore");
+        inline constexpr BlockId DEEPSLATE_COAL_ORE = blockId("minecraft:deepslate_coal_ore");
+        inline constexpr BlockId DEEPSLATE_IRON_ORE = blockId("minecraft:deepslate_iron_ore");
+        inline constexpr BlockId DEEPSLATE_GOLD_ORE = blockId("minecraft:deepslate_gold_ore");
+        inline constexpr BlockId DEEPSLATE_DIAMOND_ORE = blockId("minecraft:deepslate_diamond_ore");
+        inline constexpr BlockId DEEPSLATE = blockId("minecraft:deepslate", {{.key = "pillar_axis", .value = "y"}});
     }  // namespace blocks
 
     constexpr std::int32_t airBlock() {

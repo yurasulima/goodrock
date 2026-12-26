@@ -24,7 +24,7 @@ namespace gc::world {
     class BlockStorage {
     public:
         // завантажує чанки в радіусі від (0, 0)
-        explicit BlockStorage(int radius, const ChunkSource& source = {});
+        explicit BlockStorage(int radius, const ChunkSource& source = ChunkSource{});
 
         // поза чанками та поза висотою світу повертає повітря
         std::int32_t getBlock(int x, int y, int z) const;

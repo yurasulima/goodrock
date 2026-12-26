@@ -46,13 +46,21 @@ namespace gc::server {
             return p && std::abs(x - p->x) <= 8 && std::abs(y - p->y) <= 8 && std::abs(z - p->z) <= 8;
         }
 
+        core::Vec3 spawnPoint(const world::Generator& generator) {
+            const auto [x, y, z] = generator.spawn();
+            return {static_cast<float>(x), static_cast<float>(y), static_cast<float>(z)};
+        }
+
         protocol::Vec3 centerOf(int x, int y, int z) {
             return {static_cast<float>(x) + 0.5f, static_cast<float>(y) + 0.5f, static_cast<float>(z) + 0.5f};
         }
     }  // namespace
 
-    Server::Server(std::shared_ptr<storage::KeyValueStore> store)
-        : source_{store}, saver_{store}, playerStore_{store} {}
+    Server::Server(std::shared_ptr<storage::KeyValueStore> store, std::shared_ptr<const world::Generator> generator)
+        : source_{store, std::move(generator)},
+          spawn_{spawnPoint(source_.generator())},
+          saver_{store},
+          playerStore_{store, spawn_} {}
 
     void Server::start() {
         thread_ = std::jthread([this](std::stop_token token) { run(token); });
@@ -289,7 +297,11 @@ namespace gc::server {
 
     void Server::savePlayer(const Session& session) {
         if (!session.identity().xuid.empty()) {
-            playerStore_.save(session.identity().xuid, session.player());
+            auto player = session.player();
+            if (session.isDead()) {
+                player.position = spawn_;  // хто вийшов з екрана смерті, наступного разу з'явиться на спавні
+            }
+            playerStore_.save(session.identity().xuid, player);
         }
     }
 
@@ -461,7 +473,7 @@ namespace gc::server {
     }
 
     void Server::respawnPlayer(Session& session, PlayerLink& link) {
-        auto feet = game::SPAWN;
+        auto feet = spawn_;
         const int x = static_cast<int>(std::floor(feet.x));
         const int z = static_cast<int>(std::floor(feet.z));
         const auto blocked = [&](float y) { return world_.blocks().isSolid(x, static_cast<int>(std::floor(y)), z); };

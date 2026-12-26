@@ -16,7 +16,8 @@ namespace gc::server {
     // дані гравців: читає одразу, записує у фоні. Лише під замком Server
     class PlayerStore {
     public:
-        explicit PlayerStore(std::shared_ptr<storage::KeyValueStore> store) : store_{std::move(store)} {}
+        explicit PlayerStore(std::shared_ptr<storage::KeyValueStore> store, core::Vec3 spawn = game::SPAWN)
+            : store_{std::move(store)}, spawn_{spawn} {}
 
         // std::exception, якщо дані є, але не читаються
         game::PlayerData load(const std::string& xuid);
@@ -25,6 +26,7 @@ namespace gc::server {
 
     private:
         std::shared_ptr<storage::KeyValueStore> store_;
+        core::Vec3 spawn_;  // де з'являються ті, хто зайшов уперше
         std::unordered_map<std::string, storage::Bytes> latest_;  // найсвіжіші дані, можливо ще не на диску
         std::unordered_set<std::string> changed_;   // ключі, які треба записати
         std::vector<std::string> writing_;          // ключі, які пишуться зараз

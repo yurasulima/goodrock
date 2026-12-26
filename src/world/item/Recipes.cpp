@@ -22,6 +22,9 @@ namespace gc::world {
             book.shapeless({"minecraft:oak_planks", 4}, {"minecraft:oak_log"});
             book.shapeless({"minecraft:birch_planks", 4}, {"minecraft:birch_log"});
             book.shapeless({"minecraft:spruce_planks", 4}, {"minecraft:spruce_log"});
+            book.shapeless({"minecraft:jungle_planks", 4}, {"minecraft:jungle_log"});
+            book.shapeless({"minecraft:acacia_planks", 4}, {"minecraft:acacia_log"});
+            book.shapeless({"minecraft:dark_oak_planks", 4}, {"minecraft:dark_oak_log"});
 
             book.shaped({"minecraft:stick", 4},
                         {
@@ -181,6 +184,7 @@ namespace gc::world {
             book.smelt({"minecraft:brick"}, "minecraft:clay_ball");
             book.smelt({"minecraft:netherbrick"}, "minecraft:netherrack");
             book.smelt({"minecraft:iron_ingot"}, "minecraft:raw_iron");
+            book.smelt({"minecraft:gold_ingot"}, "minecraft:raw_gold");
             book.smelt({"minecraft:charcoal"}, LOGS);
             return book;
         }

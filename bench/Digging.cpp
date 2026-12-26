@@ -122,7 +122,7 @@ namespace {
             auto& p = players[i];
             p.x = 8 + (i % side - side / 2) * spacing;
             p.z = 8 + (i / side - side / 2) * spacing;
-            p.y = world::surfaceHeight(p.x, p.z);
+            p.y = world::HillsGenerator{}.surfaceHeight(p.x, p.z);
 
             game::PlayerData data;
             data.mode = game::GameMode::SURVIVAL;

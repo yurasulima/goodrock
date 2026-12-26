@@ -10,7 +10,7 @@
 namespace gc::game {
     class World {
     public:
-        explicit World(int radius, const world::ChunkSource& source = {});
+        explicit World(int radius, const world::ChunkSource& source = world::ChunkSource{});
 
         world::BlockStorage& blocks() {
             return blocks_;
@@ -43,6 +43,7 @@ namespace gc::game {
         void applyCommands();
         void mergeItems();
         Furnaces furnaces_;
+        world::ChunkSource source_;
         world::BlockStorage blocks_;
         entt::registry registry_;
         entity::SpatialGrid grid_;
