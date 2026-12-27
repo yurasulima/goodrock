@@ -23,14 +23,14 @@ namespace {
     }
 }  // namespace
 
-// server.exe: генератор 116; server.exe hills: старі пагорби
+// Назву генератора можна дати першим параметром: server.exe hills
 int main(int argc, char** argv) {
     // друкує окремий потік, гра на консоль не чекає
     spdlog::set_default_logger(spdlog::create_async_nb<spdlog::sinks::stdout_color_sink_mt>("Server"));
 
     int code = 0;
     try {
-        const std::string_view name = argc > 1 ? argv[1] : "116";
+        const std::string_view name = argc > 1 ? argv[1] : "hills";
         const auto generator = gc::world::makeGenerator(name, SEED);
         spdlog::info("генератор {}, світ у папці {}", name, worldFolder(name));
 

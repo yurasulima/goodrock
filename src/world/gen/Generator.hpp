@@ -22,7 +22,7 @@ namespace gc::world {
         virtual core::BlockPos spawn() const = 0;
     };
 
-    // Генератор за назвою: "hills" або "116"; std::invalid_argument, якщо такого немає.
+    // Генератор за назвою, поки є лише "hills"; std::invalid_argument, якщо такого немає.
     // Новий генератор додається одним рядком у Generator.cpp
     std::shared_ptr<const Generator> makeGenerator(std::string_view name, std::uint32_t seed);
     std::vector<std::string_view> generatorNames();

@@ -4,7 +4,6 @@
 #include <stdexcept>
 #include <string>
 
-#include "Generator116.hpp"
 #include "world/TerrainGenerator.hpp"
 
 namespace gc::world {
@@ -18,7 +17,6 @@ namespace gc::world {
 
         constexpr Entry GENERATORS[]{
                 {"hills", [](std::uint32_t seed) -> Shared { return std::make_shared<HillsGenerator>(seed); }},
-                {"116", [](std::uint32_t seed) -> Shared { return std::make_shared<Generator116>(seed); }},
         };
     }  // namespace
 
