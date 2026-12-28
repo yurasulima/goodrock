@@ -402,88 +402,27 @@ namespace gc::server {
                     break;
                 case PLAYER_AUTH_INPUT:
                     if (canAct()) {
-                        const float pitch = packet.f32();
-                        const float yaw = packet.f32();
-                        auto p = packet.vec3();
-                        if (std::isfinite(p.x) && std::isfinite(p.y) && std::isfinite(p.z)) {
-                            p.y -= protocol::EYE_HEIGHT;
-                            acceptPosition(p);
-                        }
-                        packet.f32(); // move vector x
-                        packet.f32(); // move vector z
-                        const float headYaw = packet.f32();
-                        if (std::isfinite(pitch) && std::isfinite(yaw) && std::isfinite(headYaw)) {
-                            look_ = {.pitch = pitch, .yaw = yaw, .headYaw = headYaw};
-                        }
-                        handleInputActions(packet);
+                        handlePlayerInput(packet);
                     }
                     break;
                 case TEXT:
-                    if (state_ == State::IN_GAME) {
-                        packet.boolean(); // localize
-                        packet.u8(); // категорія
-                        if (packet.u8() != protocol::TextPacket::CHAT) {
-                            break;
-                        }
-                        packet.string(); // ім'я від клієнта: не довіряємо, ігноруємо
-                        auto message = packet.string();
-                        // прибираємо керуючі символи (UTF-8 не зачіпається)
-                        std::erase_if(message, [](unsigned char c) { return c < 32 || c == 127; });
-                        if (!message.empty() && message.size() <= 512 && chat_.size() < 4) {
-                            chat_.push_back(std::move(message));
-                        }
+                    if (isInGame()) {
+                        handleText(packet);
                     }
                     break;
                 case PLAYER_ACTION:
-                    if (state_ == State::IN_GAME) {
-                        constexpr int RESPAWN_ACTION = 7;
-                        constexpr int CREATIVE_DESTROY = 13;
-                        packet.varuint(); // runtime id
-                        const auto action = packet.varint();
-                        const int x = static_cast<int>(packet.varint());
-                        const int y = static_cast<int>(packet.varint());
-                        const int z = static_cast<int>(packet.varint());
-                        spdlog::info("дія {} над блоком {} {} {}", action, x, y, z);
-                        if (action == RESPAWN_ACTION && isDead()) {
-                            respawnRequested_ = true;
-                        }
-                        if (action == CREATIVE_DESTROY && canAct() && isCreative() && breaks_.size() < 64) {
-                            breaks_.push_back({.x = x, .y = y, .z = z});
-                        }
+                    if (isInGame()) {
+                        handlePlayerAction(packet);
                     }
                     break;
                 case INVENTORY_TRANSACTION:
                     if (canAct()) {
-                        protocol::InventoryTransactionPacket transaction;
-                        transaction.read(packet);
-                        if (const auto &click = transaction.click(); click && clicks_.size() < 64) {
-                            clicks_.push_back(*click);
-                        }
-                        if (const auto &thrown = transaction.thrown()) {
-                            if (thrown->slot < game::Inventory::SLOTS) {
-                                inventory_.drop(thrown->slot, thrown->count);
-                            }
-                            sendInventory(); // показуємо, що лишилося насправді
-                        }
-                        if (transaction.usedItem()) {
-                            useItem();
-                        }
-                        if (transaction.releasedItem()) {
-                            eatingSince_.reset();
-                        }
+                        handleInventoryTransaction(packet);
                     }
                     break;
-
                 case MOB_EQUIPMENT:
                     if (isInGame()) {
-                        protocol::MobEquipmentPacket equipment;
-                        equipment.read(packet);
-                        if (equipment.isInventory() && equipment.slot() < game::Inventory::HOTBAR) {
-                            if (heldSlot_ != equipment.slot()) {
-                                eatingSince_.reset(); // узяв інше, не доївши
-                            }
-                            heldSlot_ = equipment.slot();
-                        }
+                        handleMobEquipment(packet);
                     }
                     break;
                 case INTERACT:
@@ -505,10 +444,7 @@ namespace gc::server {
                     break;
                 case RESPAWN:
                     if (isInGame() && isDead()) {
-                        packet.vec3(); // клієнт не вирішує, де з'явитися
-                        if (packet.u8() == protocol::RespawnPacket::CLIENT_READY) {
-                            respawnRequested_ = true;
-                        }
+                        handleRespawn(packet);
                     }
                     break;
                 case COMMAND_REQUEST:
@@ -516,14 +452,9 @@ namespace gc::server {
                         handleCommand(packet.string());
                     }
                     break;
-                case PACKET_VIOLATION_WARNING: {
-                    const auto type = packet.varint();
-                    const auto severity = packet.varint();
-                    const auto badId = packet.varint();
-                    const auto context = packet.string();
-                    spdlog::error("клієнт скаржиться: пакет {}, тип {}, рівень {}: {}", badId, type, severity, context);
+                case PACKET_VIOLATION_WARNING:
+                    handleViolationWarning(packet);
                     break;
-                }
                 default:
                     break;
             }
@@ -568,6 +499,101 @@ namespace gc::server {
         sendPacket(protocol::ChunkRadiusUpdatedPacket{radius});
 
         sentRadius_ = radius; // самі чанки дошле Server
+    }
+
+    void Session::handlePlayerInput(protocol::BinaryReader &reader) {
+        const float pitch = reader.f32();
+        const float yaw = reader.f32();
+        const auto eyes = reader.vec3();
+        if (std::isfinite(eyes.x) && std::isfinite(eyes.y) && std::isfinite(eyes.z)) {
+            acceptPosition({.x = eyes.x, .y = eyes.y - protocol::EYE_HEIGHT, .z = eyes.z});
+        }
+        reader.f32(); // move vector x
+        reader.f32(); // move vector z
+        const float headYaw = reader.f32();
+        if (std::isfinite(pitch) && std::isfinite(yaw) && std::isfinite(headYaw)) {
+            look_ = {.pitch = pitch, .yaw = yaw, .headYaw = headYaw};
+        }
+        handleInputActions(reader);
+    }
+
+    void Session::handleText(protocol::BinaryReader &reader) {
+        reader.boolean(); // localize
+        reader.u8(); // категорія
+        if (reader.u8() != protocol::TextPacket::CHAT) {
+            return;
+        }
+        reader.string(); // ім'я від клієнта: не довіряємо, ігноруємо
+        auto message = reader.string();
+        // прибираємо керуючі символи (UTF-8 не зачіпається)
+        std::erase_if(message, [](unsigned char c) { return c < 32 || c == 127; });
+        if (!message.empty() && message.size() <= 512 && chat_.size() < 4) {
+            chat_.push_back(std::move(message));
+        }
+    }
+
+    void Session::handlePlayerAction(protocol::BinaryReader &reader) {
+        constexpr int RESPAWN = 7;
+        constexpr int CREATIVE_DESTROY = 13;
+        reader.varuint(); // runtime id
+        const auto action = reader.varint();
+        const int x = static_cast<int>(reader.varint());
+        const int y = static_cast<int>(reader.varint());
+        const int z = static_cast<int>(reader.varint());
+        spdlog::info("дія {} над блоком {} {} {}", action, x, y, z);
+        if (action == RESPAWN && isDead()) {
+            respawnRequested_ = true;
+        }
+        if (action == CREATIVE_DESTROY && canAct() && isCreative() && breaks_.size() < 64) {
+            breaks_.push_back({.x = x, .y = y, .z = z});
+        }
+    }
+
+    void Session::handleInventoryTransaction(protocol::BinaryReader &reader) {
+        protocol::InventoryTransactionPacket transaction;
+        transaction.read(reader);
+        if (const auto &click = transaction.click(); click && clicks_.size() < 64) {
+            clicks_.push_back(*click);
+        }
+        if (const auto &thrown = transaction.thrown()) {
+            if (thrown->slot < game::Inventory::SLOTS) {
+                inventory_.drop(thrown->slot, thrown->count);
+            }
+            sendInventory(); // показуємо, що лишилося насправді
+        }
+        if (transaction.usedItem()) {
+            useItem();
+        }
+        if (transaction.releasedItem()) {
+            eatingSince_.reset();
+        }
+    }
+
+    void Session::handleMobEquipment(protocol::BinaryReader &reader) {
+        protocol::MobEquipmentPacket equipment;
+        equipment.read(reader);
+        if (!equipment.isInventory() || equipment.slot() >= game::Inventory::HOTBAR) {
+            return;
+        }
+        if (heldSlot_ != equipment.slot()) {
+            eatingSince_.reset(); // узяв інше, не доївши
+        }
+        heldSlot_ = equipment.slot();
+    }
+
+    void Session::handleRespawn(protocol::BinaryReader &reader) {
+        reader.vec3(); // клієнт не вирішує, де з'явитися
+        if (reader.u8() == protocol::RespawnPacket::CLIENT_READY) {
+            respawnRequested_ = true;
+        }
+    }
+
+    void Session::handleViolationWarning(protocol::BinaryReader &reader) {
+        const auto type = reader.varint();
+        const auto severity = reader.varint();
+        const auto badId = reader.varint();
+        const auto context = reader.string();
+        spdlog::error("клієнт скаржиться: пакет {}, тип {}, рівень {}: {}", badId, type, severity, context);
     }
 
     void Session::handleInputActions(protocol::BinaryReader &reader) {
@@ -643,6 +669,7 @@ namespace gc::server {
             static_cast<int>(std::floor(p.z))
         });
     }
+
     void Session::openWindow(world::WindowType type, int x, int y, int z) {
         if (inventoryOpen_) {
             return;
@@ -653,7 +680,8 @@ namespace gc::server {
         sendPacket(protocol::ContainerOpenPacket{window_, std::to_underlying(type), x, y, z});
     }
 
-    void Session::openContainer(world::WindowType type, world::BlockStorage &blocks, const game::ContainerBlocks &container) {
+    void Session::openContainer(world::WindowType type, world::BlockStorage &blocks,
+                                const game::ContainerBlocks &container) {
         if (inventoryOpen_) {
             return;
         }
@@ -714,7 +742,9 @@ namespace gc::server {
     }
 
     void Session::updateFurnace() {
-        const auto *entity = container_ ? blocks_->entity(container_->left.x, container_->left.y, container_->left.z) : nullptr;
+        const auto *entity = container_
+                                 ? blocks_->entity(container_->left.x, container_->left.y, container_->left.z)
+                                 : nullptr;
         const auto *furnace = entity ? std::get_if<world::Furnace>(entity) : nullptr;
         if (!furnace) {
             return;
@@ -752,7 +782,8 @@ namespace gc::server {
         if (window != NONE) {
             sendPacket(protocol::ContainerClosePacket{window, type});
         }
-        if (window == 0 || window == window_ || window == NONE) { // інакше це запізніла відповідь про старе вікно
+        if (window == 0 || window == window_ || window == NONE) {
+            // інакше це запізніла відповідь про старе вікно
             forgetWindow();
         }
     }

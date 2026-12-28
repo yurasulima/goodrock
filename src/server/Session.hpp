@@ -236,7 +236,17 @@ namespace gc::server {
         void handlePacket(const RawPacket& raw);
         void handleLogin();
         void handleResourcePackResponse(protocol::BinaryReader& reader);
+
+
         void handleChunkRadiusRequest(protocol::BinaryReader& reader);
+        void handlePlayerInput(protocol::BinaryReader& reader);  // щотіка: де стоїть, куди дивиться, що копає
+        void handleText(protocol::BinaryReader& reader);
+        void handlePlayerAction(protocol::BinaryReader& reader);
+        void handleInventoryTransaction(protocol::BinaryReader& reader);
+        void handleMobEquipment(protocol::BinaryReader& reader);
+        void handleRespawn(protocol::BinaryReader& reader);
+        void handleViolationWarning(protocol::BinaryReader& reader);
+
         void handleInputActions(protocol::BinaryReader& reader);
         void acceptPosition(const protocol::Vec3& feet);
         void handleStackRequests(std::span<const protocol::StackRequest> requests);
