@@ -584,9 +584,10 @@ namespace gc::server {
                 continue;
             }
             // спершу взаємодія, і лише якщо її немає, ставимо блок
-            if (!openBlock(session, click) && !stripBlock(session, click) && !makePath(session, click)) {
+            if (!openBlock(session, click) && !stripBlock(session, click) && !makePath(session, click) &&
+               !tillBlock(session, click)) {
                 placeBlock(session, click);
-            }
+               }
         }
     }
 
@@ -732,7 +733,7 @@ namespace gc::server {
     }
 
     bool Server::stripBlock(Session& session, const protocol::BlockClick& click) {
-        const auto* tool = world::items().toolOf(session.held().id);
+        const auto* tool = session.heldTool();
         if (!tool || tool->kind != world::ToolKind::AXE) {
             return false;
         }
@@ -753,7 +754,7 @@ namespace gc::server {
         return true;
     }
     bool Server::makePath(Session& session, const protocol::BlockClick& click) {
-        const auto* tool = world::items().toolOf(session.held().id);
+        const auto* tool = session.heldTool();
         if (!tool || tool->kind != world::ToolKind::SHOVEL) {
             return false;
         }
@@ -769,6 +770,32 @@ namespace gc::server {
         changeBlock(session, click, blocks.types().find("minecraft:grass_path")->hash);
         return true;
     }
+
+    bool Server::tillBlock(Session &session, const protocol::BlockClick &click) {
+        const auto* tool = session.heldTool();
+        if (!tool || tool->kind != world::ToolKind::HOE) {
+            return false;
+        }
+        const auto& blocks = world_.blocks();
+
+        const auto& types = blocks.types();
+        const auto* block = types.find(blocks.getBlock(click.x, click.y, click.z));
+        if (!block) {
+            return false;
+        }
+        const auto name = types.get<world::BlockType>(*block)->name;
+        const bool coarse = name == "minecraft:coarse_dirt";
+        if (!coarse && name != "minecraft:dirt" && name != "minecraft:grass_block" && name != "minecraft:grass_path") {
+            return false;
+        }
+        // не знизу і лише якщо зверху нічого не стоїть
+        if (click.face == 0 || blocks.getBlock(click.x, click.y + 1, click.z) != world::airBlock()) {
+            return false;
+        }
+        changeBlock(session, click, types.find(coarse ? "minecraft:dirt" : "minecraft:farmland")->hash);
+        return true;
+    }
+
     void Server::changeBlock(Session& session, const protocol::BlockClick& click, std::int32_t block) {
         world_.blocks().setBlock(click.x, click.y, click.z, block);
         sendNearby(click.x, click.z,
@@ -819,7 +846,7 @@ namespace gc::server {
         if (!mineable) {
             return;  // повітря, вода, бедрок
         }
-        const int ticks = game::digTicks(*mineable, world::items().toolOf(session.held().id));
+        const int ticks = game::digTicks(*mineable, session.heldTool());
         link.digging = game::Digging{.x = target.x,
                                      .y = target.y,
                                      .z = target.z,
@@ -859,7 +886,7 @@ namespace gc::server {
             session.sendPacket(protocol::UpdateBlockPacket{x, y, z, hash});  // зарано: повертаємо блок
             return;
         }
-        dropLoot(x, y, z, hash, world::items().toolOf(session.held().id));
+        dropLoot(x, y, z, hash, session.heldTool());
 
         session.wearHeld();
     }

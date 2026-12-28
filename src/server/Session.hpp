@@ -11,7 +11,7 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
+#include "world/item/Items.hpp"
 #include "ChunkCache.hpp"
 #include "Identity.hpp"
 #include "game/Chests.hpp"
@@ -140,7 +140,10 @@ namespace gc::server {
         std::vector<game::ItemStack> takeDropped() {
             return inventory_.takeDropped();
         }
-
+        // інструмент у руці; nullptr: рука або не інструмент
+        const world::Tool* heldTool() const {
+            return world::items().toolOf(held().id);
+        }
         // здоров'я
         void hurt(int damage);
         void heal(int amount);

@@ -40,6 +40,13 @@ namespace gc::world {
         // add("minecraft:stick", 323, Category::ITEMS); std::logic_error, якщо ім'я чи номер уже є
         void add(std::string_view name, std::int16_t id, Category category);
 
+        // те саме одразу з компонентами: add("minecraft:bow", 302, Category::EQUIPMENT, MaxStack{1})
+        template <class... Components>
+        void add(std::string_view name, std::int16_t id, Category category, const Components&... components) {
+            add(name, id, category);
+            set(name, components...);
+        }
+
         // дає предмету компоненти: set("minecraft:cake", MaxStack{1}); std::logic_error, якщо предмета немає
         template <class... Components>
         void set(std::string_view name, const Components&... components) {

@@ -3,7 +3,7 @@
 #include <cstdint>
 
 namespace gc::world {
-    enum class ToolKind : std::uint8_t { NONE, PICKAXE, AXE, SHOVEL };
+    enum class ToolKind : std::uint8_t { NONE, PICKAXE, AXE, SHOVEL, HOE };
 
     // порядок важливий: кращий рівень більший
     enum class ToolTier : std::uint8_t { HAND, WOOD, STONE, IRON, DIAMOND };

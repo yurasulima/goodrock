@@ -21,8 +21,8 @@ using namespace gc::test;
 
 namespace {
     const auto CHEST = world::blockHash("minecraft:chest", {{"minecraft:cardinal_direction", "south"}});
-    constexpr auto STICK = world::itemId("minecraft:stick");
-    constexpr auto AXE = world::itemId("minecraft:iron_axe");
+    const auto STICK = world::itemId("minecraft:stick");
+    const auto AXE = world::itemId("minecraft:iron_axe");
     constexpr int X = 10, Y = 16, Z = 8;
     constexpr int IN_CHEST = 7, IN_INVENTORY = 12, ON_CURSOR = 59;
 

@@ -25,10 +25,10 @@ using world::ItemStack;
 namespace {
     const auto COLD = world::blockHash("minecraft:furnace", {{"minecraft:cardinal_direction", "east"}});
     const auto HOT = world::blockHash("minecraft:lit_furnace", {{"minecraft:cardinal_direction", "east"}});
-    constexpr auto SAND = world::itemId("minecraft:sand");
-    constexpr auto GLASS = world::itemId("minecraft:glass");
-    constexpr auto COAL = world::itemId("minecraft:coal");
-    constexpr auto STICK = world::itemId("minecraft:stick");
+    const auto SAND = world::itemId("minecraft:sand");
+    const auto GLASS = world::itemId("minecraft:glass");
+    const auto COAL = world::itemId("minecraft:coal");
+    const auto STICK = world::itemId("minecraft:stick");
     constexpr core::BlockPos AT{10, 16, 8};
     constexpr int FUEL_SLOT = 24, INPUT_SLOT = 25, OUTPUT_SLOT = 26, IN_INVENTORY = 12;
 

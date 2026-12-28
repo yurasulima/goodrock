@@ -3,6 +3,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <string>
 #include <string_view>
+#include <utility>
 
 #include "core/BinaryStream.hpp"
 #include "protocol/packets/InputActions.hpp"
@@ -184,4 +185,71 @@ TEST_CASE("дії копання читаються з пакета руху") {
     CHECK(actions.blocks[0].x == -3);
     CHECK(actions.blocks[1].z == 8);
     CHECK(actions.blocks[1].face == 5);
+}
+
+TEST_CASE("залізна мотика: листя, а земля як рукою") {
+    const auto types = world::vanillaBlocks();
+    const auto* hoe = world::items().toolOf(world::itemId("minecraft:iron_hoe"));
+    REQUIRE(hoe);
+    const auto ticks = [&](std::string_view name) {
+        return game::digTicks(*types.get<world::Mineable>(*types.find(name)), hoe);
+    };
+    CHECK(ticks("minecraft:oak_leaves") == 1);
+    CHECK(ticks("minecraft:dirt") == 15);
+    CHECK(world::items().durabilityOf(world::itemId("minecraft:iron_hoe")) == 250);
+    CHECK(world::items().maxStack(world::itemId("minecraft:iron_hoe")) == 1);
+    CHECK(world::dropOf(types, *types.find("minecraft:farmland"), nullptr)->name == "minecraft:dirt");
+}
+
+TEST_CASE("інструменти з усіх матеріалів") {
+    struct Material {
+        std::string name;
+        world::ToolTier tier;
+        float speed;
+        int durability;
+    };
+    const Material materials[]{
+            {"wooden", world::ToolTier::WOOD, 2.f, 59},          {"stone", world::ToolTier::STONE, 4.f, 131},
+            {"copper", world::ToolTier::STONE, 5.f, 190},        {"golden", world::ToolTier::WOOD, 12.f, 32},
+            {"iron", world::ToolTier::IRON, 6.f, 250},           {"diamond", world::ToolTier::DIAMOND, 8.f, 1561},
+            {"netherite", world::ToolTier::DIAMOND, 9.f, 2031},
+    };
+    const std::pair<std::string, world::ToolKind> kinds[]{{"pickaxe", world::ToolKind::PICKAXE},
+                                                          {"axe", world::ToolKind::AXE},
+                                                          {"shovel", world::ToolKind::SHOVEL},
+                                                          {"hoe", world::ToolKind::HOE}};
+    const auto& items = world::items();
+    for (const auto& material : materials) {
+        for (const auto& [suffix, kind] : kinds) {
+            const auto name = "minecraft:" + material.name + "_" + suffix;
+            CAPTURE(name);
+            const auto id = world::itemId(name);
+            const auto* tool = items.toolOf(id);
+            REQUIRE(tool);
+            CHECK(tool->kind == kind);
+            CHECK(tool->tier == material.tier);
+            CHECK(tool->speed == material.speed);
+            CHECK(items.durabilityOf(id) == material.durability);
+            CHECK(items.maxStack(id) == 1);
+            CHECK(items.burnTime(id) == (material.name == "wooden" ? 200 : 0));
+        }
+    }
+}
+
+TEST_CASE("алмазне кайло бере обсидіан, а золоте швидке, але слабке") {
+    const auto types = world::vanillaBlocks();
+    const auto tool = [](std::string_view name) { return world::items().toolOf(world::itemId(name)); };
+    const auto ticks = [&](std::string_view block, std::string_view with) {
+        return game::digTicks(*types.get<world::Mineable>(*types.find(block)), tool(with));
+    };
+    const auto drops = [&](std::string_view block, std::string_view with) {
+        return world::dropOf(types, *types.find(block), tool(with)) != nullptr;
+    };
+    CHECK(ticks("minecraft:obsidian", "minecraft:diamond_pickaxe") == 132);
+    CHECK(drops("minecraft:obsidian", "minecraft:diamond_pickaxe"));
+    CHECK(drops("minecraft:obsidian", "minecraft:netherite_pickaxe"));
+    CHECK(ticks("minecraft:stone", "minecraft:golden_pickaxe") == 4);
+    CHECK_FALSE(drops("minecraft:iron_ore", "minecraft:golden_pickaxe"));
+    CHECK(drops("minecraft:iron_ore", "minecraft:copper_pickaxe"));
+    CHECK_FALSE(drops("minecraft:diamond_ore", "minecraft:copper_pickaxe"));
 }

@@ -124,7 +124,7 @@ TEST_CASE("у кожного гравця й моба свій номер, і в
 }
 
 TEST_CASE("мечі не складаються в один слот") {
-    constexpr auto SWORD = world::itemId("minecraft:iron_sword");
+    const auto SWORD = world::itemId("minecraft:iron_sword");
     Inventory inventory;
     CHECK(inventory.add(SWORD, 2) == 0);
     CHECK(inventory.at(0).count == 1);

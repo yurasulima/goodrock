@@ -197,7 +197,7 @@ TEST_CASE("колода, поставлена на стіну, лежить") {
 }
 
 TEST_CASE("клік відкриває люк, а навпочіпки з блоком у руці ставить блок поруч") {
-    constexpr auto TRAPDOOR = world::itemId("minecraft:trapdoor");
+    const auto TRAPDOOR = world::itemId("minecraft:trapdoor");
     const auto trapdoor = [](bool open) {
         return world::blockHash("minecraft:trapdoor",
                                 {{"direction", 3}, {"open_bit", open}, {"upside_down_bit", false}});
@@ -571,7 +571,7 @@ TEST_CASE("кайло в руці: камінь копається швидко,
 }
 
 TEST_CASE("кайло зношується, не лікується від викидання й нарешті ламається") {
-    constexpr auto PICKAXE = world::itemId("minecraft:iron_pickaxe");
+    const auto PICKAXE = world::itemId("minecraft:iron_pickaxe");
     auto data = Fixture::playerIn(game::GameMode::SURVIVAL);
     data.inventory.put(0, PICKAXE, 1, 247);
     Fixture f{data};
@@ -655,4 +655,46 @@ TEST_CASE("лопата робить стежку, якщо зверху віл�
     f.player.click(11, 15, 8, 1, 1);  // стежка вже є
     CHECK(shownBlocks(f.tick()).empty());
     CHECK(f.player.session->inventory().at(1).damage == 1);
+}
+
+TEST_CASE("мотика робить грядку, якщо зверху вільно") {
+    auto data = Fixture::playerIn(game::GameMode::SURVIVAL);
+    data.inventory.put(0, world::itemId("minecraft:stone"), 5);
+    data.inventory.put(1, world::itemId("minecraft:iron_hoe"), 1);
+    data.inventory.put(2, world::itemId("minecraft:iron_shovel"), 1);
+    data.inventory.put(3, world::itemId("minecraft:coarse_dirt"), 1);
+    Fixture f{data};
+    const auto farmland = world::blockHash("minecraft:farmland", {{"moisturized_amount", 0}});
+
+    f.player.click(10, 15, 8, 1, 0);  // камінь на траву
+    f.tick();
+    f.player.hold(1);
+    f.player.click(10, 15, 8, 5, 1);  // під каменем не можна
+    f.player.click(11, 15, 8, 0, 1);  // знизу теж
+    f.player.click(10, 16, 8, 1, 1);  // камінь не орють
+    CHECK(shownBlocks(f.tick()).empty());
+
+    f.player.click(11, 15, 8, 1, 1);
+    const auto packets = f.tick();
+    CHECK(shownBlocks(packets) == std::vector<ShownBlock>{{11, 15, 8, farmland}});
+    CHECK(has(packets, PacketId::LEVEL_SOUND));
+    CHECK(f.player.session->inventory().at(1).damage == 1);
+
+    f.player.click(11, 15, 8, 1, 1);  // грядка вже є
+    CHECK(shownBlocks(f.tick()).empty());
+    CHECK(f.player.session->inventory().at(1).damage == 1);
+
+    f.player.hold(2);
+    f.player.click(12, 15, 8, 1, 2);  // стежка лопатою
+    f.tick();
+    f.player.hold(1);
+    f.player.click(12, 15, 8, 1, 1);  // стежка теж стає грядкою
+    CHECK(shownBlocks(f.tick()) == std::vector<ShownBlock>{{12, 15, 8, farmland}});
+
+    f.player.hold(3);
+    f.player.click(9, 15, 8, 1, 3);  // груба земля на траву
+    f.tick();
+    f.player.hold(1);
+    f.player.click(9, 16, 8, 1, 1);  // груба земля спершу стає звичайною
+    CHECK(shownBlocks(f.tick()) == std::vector<ShownBlock>{{9, 16, 8, world::blocks::DIRT.hash}});
 }

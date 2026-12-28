@@ -22,8 +22,8 @@ using world::Container;
 namespace {
     const auto CHEST = world::blockHash("minecraft:chest", {{"minecraft:cardinal_direction", "south"}});
     const auto CHEST_NORTH = world::blockHash("minecraft:chest", {{"minecraft:cardinal_direction", "north"}});
-    constexpr auto STICK = world::itemId("minecraft:stick");
-    constexpr auto AXE = world::itemId("minecraft:iron_axe");
+    const auto STICK = world::itemId("minecraft:stick");
+    const auto AXE = world::itemId("minecraft:iron_axe");
 
     Container& chestAt(BlockStorage& blocks, int x, int y, int z) {
         auto* entity = blocks.editEntity(x, y, z);

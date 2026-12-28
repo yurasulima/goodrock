@@ -19,7 +19,7 @@ namespace gc::world {
         constexpr auto UPDATE_BIT = flag("update_bit");
         constexpr auto UPPER_BLOCK_BIT = flag("upper_block_bit");
         constexpr auto UPSIDE_DOWN_BIT = flag("upside_down_bit");
-
+        constexpr auto MOISTURIZED_AMOUNT = number("moisturized_amount", 7);
         // двері й люки всіх видів мають однакові властивості
         constexpr std::initializer_list<BlockProperty> DOOR{
             DOOR_HINGE_BIT, CARDINAL_DIRECTION, OPEN_BIT,
@@ -68,6 +68,7 @@ namespace gc::world {
 
         registry.add("minecraft:grass_block", Mineable{0.6f, ToolKind::SHOVEL}, Loot{"minecraft:dirt"});
         registry.add("minecraft:grass_path", Mineable{0.65f, ToolKind::SHOVEL}, Loot{"minecraft:dirt"}); // новий
+        registry.add("minecraft:farmland", {MOISTURIZED_AMOUNT}, Mineable{0.6f, ToolKind::SHOVEL}, Loot{"minecraft:dirt"});
         registry.add("minecraft:dirt", Mineable{0.5f, ToolKind::SHOVEL});
         registry.add("minecraft:sand", Mineable{0.5f, ToolKind::SHOVEL});
         registry.add("minecraft:gravel", Mineable{0.6f, ToolKind::SHOVEL});
@@ -104,12 +105,12 @@ namespace gc::world {
                      Loot{"minecraft:raw_gold"});
         registry.add("minecraft:deepslate_diamond_ore", Mineable{4.5f, ToolKind::PICKAXE, ToolTier::IRON},
                      Loot{"minecraft:diamond"});
-        registry.add("minecraft:oak_leaves", LEAVES, Mineable{0.2f}, Loot{});
-        registry.add("minecraft:birch_leaves", LEAVES, Mineable{0.2f}, Loot{});
-        registry.add("minecraft:spruce_leaves", LEAVES, Mineable{0.2f}, Loot{});
-        registry.add("minecraft:jungle_leaves", LEAVES, Mineable{0.2f}, Loot{});
-        registry.add("minecraft:acacia_leaves", LEAVES, Mineable{0.2f}, Loot{});
-        registry.add("minecraft:dark_oak_leaves", LEAVES, Mineable{0.2f}, Loot{});
+        registry.add("minecraft:oak_leaves", LEAVES, Mineable{0.2f, ToolKind::HOE}, Loot{} );
+        registry.add("minecraft:birch_leaves", LEAVES, Mineable{0.2f, ToolKind::HOE}, Loot{});
+        registry.add("minecraft:spruce_leaves", LEAVES, Mineable{0.2f, ToolKind::HOE}, Loot{});
+        registry.add("minecraft:jungle_leaves", LEAVES, Mineable{0.2f, ToolKind::HOE}, Loot{});
+        registry.add("minecraft:acacia_leaves", LEAVES, Mineable{0.2f, ToolKind::HOE}, Loot{});
+        registry.add("minecraft:dark_oak_leaves", LEAVES, Mineable{0.2f, ToolKind::HOE}, Loot{});
         registry.add("minecraft:oak_planks", Mineable{2.f, ToolKind::AXE});
         registry.add("minecraft:birch_planks", Mineable{2.f, ToolKind::AXE});
         registry.add("minecraft:spruce_planks", Mineable{2.f, ToolKind::AXE});

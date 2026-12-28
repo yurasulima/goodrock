@@ -20,10 +20,10 @@ using protocol::StackAction;
 using Type = protocol::StackAction::Type;
 
 namespace {
-    constexpr auto LOG = world::itemId("minecraft:oak_log");
-    constexpr auto PLANKS = world::itemId("minecraft:oak_planks");
-    constexpr auto STICK = world::itemId("minecraft:stick");
-    constexpr auto TABLE = world::itemId("minecraft:crafting_table");
+    const auto LOG = world::itemId("minecraft:oak_log");
+    const auto PLANKS = world::itemId("minecraft:oak_planks");
+    const auto STICK = world::itemId("minecraft:stick");
+    const auto TABLE = world::itemId("minecraft:crafting_table");
     constexpr std::uint8_t GRID = 13;
     constexpr std::uint8_t ALL = 12;
     constexpr std::uint8_t CREATED = 60;
@@ -82,7 +82,7 @@ TEST_CASE("верстак збирається з чотирьох клітин�
 }
 
 TEST_CASE("різні дошки змішуються в одному рецепті") {
-    constexpr auto BIRCH = world::itemId("minecraft:birch_planks");
+    const auto BIRCH = world::itemId("minecraft:birch_planks");
     Inventory inventory;
     inventory.put(0, PLANKS, 3);
     inventory.put(1, BIRCH, 5);
@@ -300,7 +300,7 @@ TEST_CASE("клік по верстаку показує вікно, і двер
 }
 
 TEST_CASE("двері з сітки верстака, а забуте в ній повертається") {
-    constexpr auto DOOR = world::itemId("minecraft:wooden_door");
+    const auto DOOR = world::itemId("minecraft:wooden_door");
     Inventory inventory;
     for (int cell = 0; cell < 9; ++cell) {
         inventory.put(Inventory::GRID + 4 + cell, PLANKS, 1);
@@ -319,10 +319,10 @@ TEST_CASE("двері з сітки верстака, а забуте в ній 
 }
 
 TEST_CASE("дерев'яне кайло збирається з різних дощок, кам'яне з кругляка") {
-    constexpr auto BIRCH = world::itemId("minecraft:birch_planks");
-    constexpr auto COBBLESTONE = world::itemId("minecraft:cobblestone");
-    constexpr auto WOODEN = world::itemId("minecraft:wooden_pickaxe");
-    constexpr auto STONE = world::itemId("minecraft:stone_pickaxe");
+    const auto BIRCH = world::itemId("minecraft:birch_planks");
+    const auto COBBLESTONE = world::itemId("minecraft:cobblestone");
+    const auto WOODEN = world::itemId("minecraft:wooden_pickaxe");
+    const auto STONE = world::itemId("minecraft:stone_pickaxe");
     const auto fill = [](std::int16_t left, std::int16_t rest) {
         Inventory inventory;
         inventory.put(Inventory::GRID + 4, left, 1);
@@ -346,4 +346,35 @@ TEST_CASE("дерев'яне кайло збирається з різних д�
     CHECK_FALSE(make(stone, WOODEN));  // кругляк не дошки
     REQUIRE(make(stone, STONE));
     CHECK(stone.at(0).id == STONE);
+}
+
+TEST_CASE("рецепти інструментів: по одному на предмет і з правильного матеріалу") {
+    const std::pair<std::string, std::string_view> materials[]{{"wooden", "minecraft:oak_planks"},
+                                                               {"stone", "minecraft:cobblestone"},
+                                                               {"golden", "minecraft:gold_ingot"},
+                                                               {"iron", "minecraft:iron_ingot"},
+                                                               {"diamond", "minecraft:diamond"}};
+    const std::pair<std::string, int> kinds[]{{"pickaxe", 3}, {"axe", 3}, {"shovel", 1}, {"hoe", 2}};
+    for (const auto& [material, from] : materials) {
+        for (const auto& [kind, count] : kinds) {
+            const auto name = "minecraft:" + material + "_" + kind;
+            CAPTURE(name);
+            int recipes = 0;
+            for (const auto& recipe : world::recipes().all()) {
+                if (recipe.output != world::itemId(name)) {
+                    continue;
+                }
+                ++recipes;
+                int used = 0;
+                int sticks = 0;
+                for (const auto& ingredient : recipe.input) {
+                    used += !ingredient.empty() && ingredient.accepts(world::itemId(from));
+                    sticks += !ingredient.empty() && ingredient.accepts(STICK);
+                }
+                CHECK(used == count);
+                CHECK(sticks == 2);
+            }
+            CHECK(recipes == 1);
+        }
+    }
 }

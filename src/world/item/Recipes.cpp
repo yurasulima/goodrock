@@ -86,6 +86,14 @@ namespace gc::world {
                         },
                         {{'P', PLANKS}, {'|', "minecraft:stick"}});
 
+            book.shaped({"minecraft:wooden_hoe"},
+                        {
+                            "PP",
+                            " |",
+                            " |"
+                        },
+                        {{'P', PLANKS}, {'|', "minecraft:stick"}});
+
             book.shaped({"minecraft:stone_pickaxe"},
                         {
                             "SSS",
@@ -109,6 +117,15 @@ namespace gc::world {
                             "|"
                         },
                         {{'S', STONES}, {'|', "minecraft:stick"}});
+
+            book.shaped({"minecraft:stone_hoe"},
+                        {
+                            "SS",
+                            " |",
+                            " |"
+                        },
+                        {{'S', STONES}, {'|', "minecraft:stick"}});
+
             book.shaped({"minecraft:chest"},
                         {
                             "PPP",
@@ -175,6 +192,80 @@ namespace gc::world {
                             "III"
                         },
                         {{'I', "minecraft:iron_ingot"}});
+
+
+            book.shaped({"minecraft:iron_hoe"},
+            {
+                "II",
+                " |",
+                " |"
+            },
+            {{'I', "minecraft:iron_ingot"}, {'|', "minecraft:stick"}});
+
+            book.shaped({"minecraft:golden_pickaxe"},
+                        {
+                            "GGG",
+                            " | ",
+                            " | "
+                        },
+                        {{'G', "minecraft:gold_ingot"}, {'|', "minecraft:stick"}});
+
+            book.shaped({"minecraft:golden_axe"},
+                        {
+                            "GG",
+                            "G|",
+                            " |"
+                        },
+                        {{'G', "minecraft:gold_ingot"}, {'|', "minecraft:stick"}});
+
+            book.shaped({"minecraft:golden_shovel"},
+                        {
+                            "G",
+                            "|",
+                            "|"
+                        },
+                        {{'G', "minecraft:gold_ingot"}, {'|', "minecraft:stick"}});
+
+            book.shaped({"minecraft:golden_hoe"},
+                        {
+                            "GG",
+                            " |",
+                            " |"
+                        },
+                        {{'G', "minecraft:gold_ingot"}, {'|', "minecraft:stick"}});
+
+            book.shaped({"minecraft:diamond_pickaxe"},
+                        {
+                            "DDD",
+                            " | ",
+                            " | "
+                        },
+                        {{'D', "minecraft:diamond"}, {'|', "minecraft:stick"}});
+
+            book.shaped({"minecraft:diamond_axe"},
+                        {
+                            "DD",
+                            "D|",
+                            " |"
+                        },
+                        {{'D', "minecraft:diamond"}, {'|', "minecraft:stick"}});
+
+            book.shaped({"minecraft:diamond_shovel"},
+                        {
+                            "D",
+                            "|",
+                            "|"
+                        },
+                        {{'D', "minecraft:diamond"}, {'|', "minecraft:stick"}});
+
+            book.shaped({"minecraft:diamond_hoe"},
+                        {
+                            "DD",
+                            " |",
+                            " |"
+                        },
+                        {{'D', "minecraft:diamond"}, {'|', "minecraft:stick"}});
+
 
             book.shapeless({"minecraft:iron_ingot", 9}, {"minecraft:iron_block"});
             // піч

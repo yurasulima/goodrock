@@ -12,15 +12,6 @@ namespace gc::game {
     namespace {
         constexpr std::uint8_t VERSION = 4;  // збільшити, якщо зміниться формат
 
-        // що лежить у швидких слотах новачка
-        constexpr std::array<std::int16_t, Inventory::HOTBAR> STARTER{
-                world::itemId("minecraft:stone"),      world::itemId("minecraft:cobblestone"),
-                world::itemId("minecraft:dirt"),       world::itemId("minecraft:grass_block"),
-                world::itemId("minecraft:sand"),       world::itemId("minecraft:oak_log"),
-                world::itemId("minecraft:oak_planks"), world::itemId("minecraft:glass"),
-                world::itemId("minecraft:bedrock"),
-        };
-
         bool isGood(const core::Vec3& p) {
             constexpr float LIMIT = 30'000'000.f;
             // нижче світу опиняється той, хто провалився: повернемо його на спавн
@@ -30,9 +21,6 @@ namespace gc::game {
 
     PlayerData newPlayer() {
         PlayerData player;
-        for (int slot = 0; slot < Inventory::HOTBAR; ++slot) {
-            player.inventory.put(slot, STARTER.at(slot), 1);
-        }
         return player;
     }
 
