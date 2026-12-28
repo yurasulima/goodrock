@@ -63,6 +63,8 @@ namespace gc::protocol {
 
         COMMAND_REQUEST = 77,
 
+        PLAY_SOUND = 86,
+
         SET_LOCAL_PLAYER_AS_INITIALIZED = 113,
 
         NETWORK_CHUNK_PUBLISHER_UPDATE = 121,

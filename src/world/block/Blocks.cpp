@@ -11,7 +11,10 @@ namespace gc::world {
         constexpr auto CARDINAL_DIRECTION = words("minecraft:cardinal_direction", {"south", "west", "north", "east"});
         constexpr auto DIRECTION = number("direction", 3);
         constexpr auto DOOR_HINGE_BIT = flag("door_hinge_bit");
+        constexpr auto FACING_DIRECTION = number("facing_direction", 5);
         constexpr auto INFINIBURN_BIT = flag("infiniburn_bit");
+        constexpr auto ITEM_FRAME_MAP_BIT = flag("item_frame_map_bit");
+        constexpr auto ITEM_FRAME_PHOTO_BIT = flag("item_frame_photo_bit");
         constexpr auto LIQUID_DEPTH = number("liquid_depth", 15);
         constexpr auto OPEN_BIT = flag("open_bit");
         constexpr auto PERSISTENT_BIT = flag("persistent_bit");
@@ -137,6 +140,9 @@ namespace gc::world {
              Loot{.item = "minecraft:obsidian", .count = 8}, HoldsPersonal{}, FacesPlayer{},
              OpensWindow{WindowType::CHEST}, Waterloggable{});
         
+        registry.add("minecraft:frame", {FACING_DIRECTION, ITEM_FRAME_MAP_BIT, ITEM_FRAME_PHOTO_BIT}, Mineable{0.25f},
+                     Collision{false}, Displays{}, Waterloggable{});
+
         // піч: розпалена це окремий блок, предмета в неї немає
         constexpr Smelter FURNACE{.cold = "minecraft:furnace", .hot = "minecraft:lit_furnace"};
         constexpr Mineable FURNACE_STONE{3.5f, ToolKind::PICKAXE, ToolTier::WOOD};

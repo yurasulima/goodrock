@@ -48,6 +48,14 @@ namespace gc::world {
                         },
                         {{'P', "minecraft:paper"}});
 
+            book.shaped({"minecraft:frame"},
+                        {
+                            "|||",
+                            "|L|",
+                            "|||"
+                        },
+                        {{'|', "minecraft:stick"}, {'L', "minecraft:leather"}});
+
             book.shaped({"minecraft:stone_bricks", 4},
                         {
                             "SS",

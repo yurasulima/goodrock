@@ -244,6 +244,8 @@ namespace gc::world {
                      Tool{ToolKind::HOE, ToolTier::DIAMOND, 9.f}, Durability{2031});
         registry.add("minecraft:grass_path", 198, Category::NATURE);
         registry.add("minecraft:paper", 389, Category::ITEMS);
+        registry.add("minecraft:leather", 384, Category::ITEMS);
+        registry.add("minecraft:frame", 524, Category::ITEMS);
         registry.add("minecraft:empty_map", 526, Category::EQUIPMENT);
         // намальована мапа; по одній у слоті, бо всі вони різні
         registry.add("minecraft:filled_map", 423, Category::EQUIPMENT, MaxStack{1}, Hidden{});

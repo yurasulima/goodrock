@@ -198,6 +198,8 @@ namespace gc::world {
             chunk.setEntity(cell, Furnace{});
         } else if (now && types_.has<HoldsPersonal>(*now)) {
             chunk.setEntity(cell, EnderChest{});
+        } else if (now && types_.has<Displays>(*now)) {
+            chunk.setEntity(cell, ItemFrame{});
         }
     }
     std::vector<ChunkCopy> BlockStorage::beginSave() {

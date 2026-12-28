@@ -15,6 +15,9 @@ namespace gc::server {
     // де друга половина скрині, що стоїть на x z; порожньо, якщо скриня звичайна
     std::optional<protocol::ChestPair> pairFor(const world::BlockEntity& entity, int x, int z);
 
+    // що видно в рамці; порожньо, якщо це не рамка або в ній нічого немає
+    std::optional<protocol::FramedItem> framedIn(const world::BlockEntity& entity);
+
     std::vector<std::uint8_t> encodeChunk(const world::Chunk& chunk, int cx = 0, int cz = 0);
     // готові байти плоского чанка, рахуються один раз
     const std::vector<std::uint8_t>& flatChunkPayload();

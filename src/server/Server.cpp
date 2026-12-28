@@ -8,6 +8,7 @@
 #include <exception>
 #include <format>
 #include <numbers>
+#include <random>
 #include <ranges>
 #include <tracy/Tracy.hpp>
 #include <utility>
@@ -21,6 +22,7 @@
 #include "game/BlockUse.hpp"
 #include "game/Containers.hpp"
 #include "game/Farming.hpp"
+#include "game/Frames.hpp"
 #include "protocol/packets/BlockActorDataPacket.hpp"
 #include "protocol/packets/BlockEventPacket.hpp"
 #include "protocol/packets/ClientboundMapItemDataPacket.hpp"
@@ -29,6 +31,7 @@
 #include "protocol/packets/LevelEventPacket.hpp"
 #include "protocol/packets/LevelSoundPacket.hpp"
 #include "protocol/packets/MovePlayerPacket.hpp"
+#include "protocol/packets/PlaySoundPacket.hpp"
 #include "protocol/packets/PlayerListPacket.hpp"
 #include "protocol/packets/SetTimePacket.hpp"
 #include "protocol/packets/TextPacket.hpp"
@@ -84,6 +87,8 @@ namespace gc::server {
                     return Packet::BUCKET_FILL;
                 case game::Sound::BUCKET_EMPTY:
                     return Packet::BUCKET_EMPTY;
+                case game::Sound::FART:
+                    break;  // у нього свій пакет, дивись sendEvents
             }
             return {};
         }
@@ -619,7 +624,9 @@ namespace gc::server {
 
     void Server::breakBlocks(Session& session) {
         for (const auto at : session.takeBreaks()) {
-            if (!inReach(session, at.x, at.y, at.z) || !game::removeBlock(world_, at)) {
+            const bool reachable = inReach(session, at.x, at.y, at.z);
+            const bool emptied = reachable && game::emptyFrame(world_, at, false);  // перший удар лише вибиває предмет
+            if (!reachable || emptied || !game::removeBlock(world_, at)) {
                 sendBlock(session, at);  // відмова: повертаємо клієнту справжній блок
             }
             sendEvents(&session);  // той, хто ламає у творчості, частинки вже намалював сам
@@ -644,6 +651,8 @@ namespace gc::server {
                                                                .face = click.face,
                                                                .upperHalf = click.upperHalf,
                                                                .item = stack.empty() ? std::int16_t{0} : stack.id,
+                                                               .damage = stack.damage,
+                                                               .map = stack.map,
                                                                .tool = session.player().heldTool(),
                                                                .yaw = session.player().look().yaw,
                                                                .sneaking = session.player().isSneaking(),
@@ -751,6 +760,10 @@ namespace gc::server {
         auto& digging = session.player().digging();
         using protocol::BlockAction;
         for (const auto& action : session.takeBlockActions()) {
+            if (action.action == BlockAction::START && inReach(session, action.x, action.y, action.z) &&
+                game::emptyFrame(world_, {action.x, action.y, action.z}, !session.player().isCreative())) {
+                continue;  // удар вибив предмет із рамки
+            }
             if (session.player().isCreative()) {
                 continue;  // творчість ламає одразу, через breakBlocks
             }
@@ -856,7 +869,8 @@ namespace gc::server {
                 session->sendPacket(protocol::UpdateBlockPacket{x, y, z, block, layer});
                 const auto* entity = layer == 0 ? world_.blocks().entity(x, y, z) : nullptr;
                 if (entity) {
-                    session->sendPacket(protocol::BlockActorDataPacket{nameOf(*entity), x, y, z, pairFor(*entity, x, z)});
+                    session->sendPacket(protocol::BlockActorDataPacket{nameOf(*entity), x, y, z, pairFor(*entity, x, z),
+                                                                       framedIn(*entity)});
                 }
             }
         }
@@ -1064,6 +1078,13 @@ namespace gc::server {
                            broken->collapsed ? nullptr : breaker);
             } else if (const auto* made = std::get_if<game::SoundMade>(&event)) {
                 const auto [x, y, z] = made->at;
+                if (made->sound == game::Sound::FART) {
+                    // відрижка, але низька, і щоразу трохи інша
+                    const float pitch = std::uniform_real_distribution{0.4f, 0.65f}(world_.random());
+                    sendNearby(x, z,
+                               protocol::PlaySoundPacket{protocol::PlaySoundPacket::BURP, centerOf(x, y, z), 1.f, pitch});
+                    continue;
+                }
                 sendNearby(x, z, protocol::LevelSoundPacket{soundName(made->sound), centerOf(x, y, z), made->block});
             }
         }
@@ -1074,5 +1095,9 @@ namespace gc::server {
                 protocol::UpdateBlockPacket{at.x, at.y, at.z, world_.blocks().getBlock(at.x, at.y, at.z)});
         session.sendPacket(
                 protocol::UpdateBlockPacket{at.x, at.y, at.z, world_.blocks().getLiquid(at.x, at.y, at.z), 1});
+        if (const auto* entity = world_.blocks().entity(at.x, at.y, at.z)) {  // інакше рамка здавалася б порожньою
+            session.sendPacket(protocol::BlockActorDataPacket{nameOf(*entity), at.x, at.y, at.z,
+                                                              pairFor(*entity, at.x, at.z), framedIn(*entity)});
+        }
     }
 }  // namespace gc::server

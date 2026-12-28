@@ -5,24 +5,13 @@
 #include "Containers.hpp"
 #include "Doors.hpp"
 #include "Farming.hpp"
+#include "Frames.hpp"
 #include "world/BlockEntity.hpp"
 #include "world/block/Blocks.hpp"
 #include "world/item/Items.hpp"
 
 namespace gc::game {
     namespace {
-        // предмет вискакує з блока
-        void popItem(World& world, core::BlockPos at, const world::ItemStack& stack) {
-            if (stack.empty()) {
-                return;
-            }
-            world.commands().push(SpawnItem{.position = {.x = static_cast<float>(at.x) + 0.5f,
-                                                         .y = static_cast<float>(at.y) + 0.25f,
-                                                         .z = static_cast<float>(at.z) + 0.5f},
-                                            .velocity = {.x = 0.f, .y = 2.f, .z = 0.f},  // трохи підскакує
-                                            .item = {.id = stack.id, .count = stack.count, .damage = stack.damage, .map = stack.map}});
-        }
-
         // чи впаде блок, якщо під ним стане порожньо; у дверей на підлозі стоїть нижня половина
         bool needsFloor(const world::BlockRegistry& types, const world::Block& block) {
             const bool isDoor = types.has<world::Door>(block) && !types.isOn(block, "upper_block_bit");
@@ -56,9 +45,26 @@ namespace gc::game {
                 remove(world, above, true);
                 dropLoot(world, above, hash);
             }
+            // рамки, що висіли на цьому блоці, теж
+            for (const auto& frame : framesOn(blocks, at)) {
+                const auto hanging = blocks.getBlock(frame.x, frame.y, frame.z);
+                remove(world, frame, true);
+                dropLoot(world, frame, hanging);
+            }
             return true;
         }
     }  // namespace
+
+    void popItem(World& world, core::BlockPos at, const world::ItemStack& stack) {
+        if (stack.empty()) {
+            return;
+        }
+        world.commands().push(SpawnItem{.position = {.x = static_cast<float>(at.x) + 0.5f,
+                                                     .y = static_cast<float>(at.y) + 0.25f,
+                                                     .z = static_cast<float>(at.z) + 0.5f},
+                                        .velocity = {.x = 0.f, .y = 2.f, .z = 0.f},  // трохи підскакує
+                                        .item = {.id = stack.id, .count = stack.count, .damage = stack.damage, .map = stack.map}});
+    }
 
     bool removeBlock(World& world, core::BlockPos at) {
         return remove(world, at, false);

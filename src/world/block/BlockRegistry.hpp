@@ -57,6 +57,8 @@ namespace gc::world {
     };
     // компонент: ендер-скриня, кожен гравець бачить у ній свої предмети
     struct HoldsPersonal {};
+    // компонент: рамка на стіні, показує один предмет; потребує facing_direction та item_frame_map_bit
+    struct Displays {};
 
     // компонент: блок повертається лицем до гравця; потребує minecraft:cardinal_direction
     struct FacesPlayer {};

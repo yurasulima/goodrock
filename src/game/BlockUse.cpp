@@ -1,6 +1,5 @@
 #include "BlockUse.hpp"
 
-#include <array>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -9,6 +8,7 @@
 #include "BlockBreak.hpp"
 #include "Containers.hpp"
 #include "Doors.hpp"
+#include "Frames.hpp"
 #include "Placement.hpp"
 #include "entity/Bounds.hpp"
 #include "world/block/Blocks.hpp"
@@ -18,10 +18,6 @@ namespace gc::game {
     namespace {
         // Кожне правило відповідає nullopt, якщо клік не про нього: тоді пробуємо наступне
         using Answer = std::optional<UseOutcome>;
-
-        // сусід із кожного боку: низ, верх, північ, південь, захід, схід
-        constexpr std::array<core::BlockPos, 6> SIDES{
-                {{0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}, {-1, 0, 0}, {1, 0, 0}}};
 
         const world::Block* clickedBlock(const World& world, const BlockUse& use) {
             return world.blocks().types().find(world.blocks().getBlock(use.at.x, use.at.y, use.at.z));
@@ -242,8 +238,11 @@ namespace gc::game {
                 return {UseResult::REFUSED, {at, {at.x, at.y + 1, at.z}}};
             }
 
-            const bool isFree = attached && isReplaceable(blocks, at.x, at.y, at.z) &&
-                                !entity::isOccupied(world.registry(), at.x, at.y, at.z);  // там ніхто не стоїть
+            const bool isFrame = block && types.has<world::Displays>(*block);
+            // рамка тонка, гравцеві не заважає, зате їй потрібна стіна
+            const bool fits = isFrame ? canHang(blocks, at, use.face)
+                                      : !entity::isOccupied(world.registry(), at.x, at.y, at.z);
+            const bool isFree = attached && isReplaceable(blocks, at.x, at.y, at.z) && fits;
             const Placement how{.face = use.face, .upperHalf = use.upperHalf, .yaw = use.yaw};
             if (!isFree || !blocks.setBlock(at.x, at.y, at.z, placedState(types, placed, how))) {
                 return {UseResult::REFUSED, {at}};
@@ -256,7 +255,7 @@ namespace gc::game {
     }  // namespace
 
     UseOutcome useBlock(World& world, const BlockUse& use) {
-        for (const auto rule : {openBlock, workWithTool, plantSeeds, useBucket}) {
+        for (const auto rule : {openBlock, useFrame, workWithTool, plantSeeds, useBucket}) {
             if (auto outcome = rule(world, use)) {
                 return *std::move(outcome);
             }

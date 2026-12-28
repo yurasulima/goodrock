@@ -6,12 +6,16 @@
 #include "Digging.hpp"
 #include "World.hpp"
 #include "core/Types.hpp"
+#include "world/item/ItemStack.hpp"
 #include "world/item/Tool.hpp"
 
 namespace gc::game {
     // Прибирає блок разом із другою половиною дверей і тим, що на ньому трималося.
     // Уміст скрині чи печі висипається; false, якщо тут немає світу
     bool removeBlock(World& world, core::BlockPos at);
+
+    // предмет вискакує з блока
+    void popItem(World& world, core::BlockPos at, const world::ItemStack& stack);
 
     // вода змила рослину: та випадає предметом, як і від удару рукою
     void washAway(World& world, core::BlockPos at);

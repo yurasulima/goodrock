@@ -35,10 +35,16 @@ namespace gc::world {
         int cooked = 0;     // скільки вже плавиться предмет
     };
 
+    // рамка: предмет у ній і скільки разів його повернули
+    struct ItemFrame {
+        std::array<ItemStack, 1> slots{};
+        int turns = 0;  // по 45 градусів, від 0 до 7
+    };
+
     // Дані одного блока, яким замало хеша стану.
     // Нові види дописувати лише в кінець: місце в списку записується на диск
 
-    using BlockEntity = std::variant<Container, Furnace, EnderChest>;
+    using BlockEntity = std::variant<Container, Furnace, EnderChest, ItemFrame>;
     // усе, що лежить у блоці, хоч би що це було
     inline std::span<ItemStack> slotsOf(BlockEntity& entity) {
         return std::visit([](auto& data) { return std::span<ItemStack>{data.slots}; }, entity);

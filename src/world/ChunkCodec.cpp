@@ -92,6 +92,12 @@ namespace gc::world {
             w.varuint(furnace.cooked);
         }
         void packEntity(core::BinaryWriter&, const EnderChest&) {}  // предмети зберігаються з гравцем
+
+        void packEntity(core::BinaryWriter& w, const ItemFrame& frame) {
+            packSlots(w, frame.slots);
+            w.varuint(static_cast<std::uint64_t>(frame.turns));
+        }
+
         Container unpackContainer(core::BinaryReader& r, int version) {
             Container container{unpackSlots(r, version)};
             if (version >= 3) {
@@ -110,6 +116,13 @@ namespace gc::world {
             return furnace;
         }
 
+        ItemFrame unpackFrame(core::BinaryReader& r, int version) {
+            ItemFrame frame;
+            std::ranges::copy(unpackSlots(r, version) | std::views::take(frame.slots.size()), frame.slots.begin());
+            frame.turns = static_cast<int>(r.varuint() % 8);
+            return frame;
+        }
+
         // kind: місце в списку BlockEntity
         BlockEntity unpackEntity(core::BinaryReader& r, int kind, int version) {
             switch (kind) {
@@ -119,6 +132,8 @@ namespace gc::world {
                     return unpackFurnace(r, version);
                 case 2:
                     return EnderChest{};
+                case 3:
+                    return unpackFrame(r, version);
                 default:
                     throw std::runtime_error("невідома блок-сутність");
             }

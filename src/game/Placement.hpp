@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <string_view>
 
+#include "core/Types.hpp"
 #include "world/BlockStorage.hpp"
 #include "world/block/BlockRegistry.hpp"
 
@@ -15,6 +16,10 @@ namespace gc::game {
         bool upperHalf;  // клацнув у верхню половину грані
         float yaw;       // куди дивиться, у градусах; 0: на південь
     };
+
+    // сусід із кожного боку: низ, верх, північ, південь, захід, схід
+    inline constexpr std::array<core::BlockPos, 6> SIDES{
+            {{0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}, {-1, 0, 0}, {1, 0, 0}}};
 
     // чверть кола, у яку дивиться гравець: 0 південь, 1 захід, 2 північ, 3 схід
     inline int quarterOf(float yaw) {
@@ -51,6 +56,10 @@ namespace gc::game {
             static constexpr std::array<std::string_view, 4> FACING{"north", "east", "south", "west"};
             const auto facing = FACING.at(static_cast<std::size_t>(quarterOf(how.yaw)));
             return types.with(*state, {{"minecraft:cardinal_direction", facing}});
+        }
+
+        if (types.has<world::Displays>(*state)) {
+            return types.with(*state, {{"facing_direction", static_cast<std::int32_t>(how.face)}});  // спиною до стіни
         }
 
         return block;  // цьому блоку байдуже, як його ставлять

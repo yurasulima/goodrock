@@ -86,6 +86,7 @@ namespace gc::world {
                 {"trapdoor", WOOD},
                 {"chest", WOOD},
                 {"crafting_table", WOOD},
+                {"frame", WOOD},
                 {"bookshelf", WOOD},
         };
     }  // namespace

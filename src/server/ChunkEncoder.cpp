@@ -5,6 +5,7 @@
 #include "core/BinaryStream.hpp"
 #include "protocol/Constants.hpp"
 #include "world/FlatChunk.hpp"
+#include "world/item/Items.hpp"
 
 namespace gc::server {
     namespace {
@@ -26,6 +27,9 @@ namespace gc::server {
         if (std::holds_alternative<world::EnderChest>(entity)) {
             return "EnderChest";
         }
+        if (std::holds_alternative<world::ItemFrame>(entity)) {
+            return "ItemFrame";
+        }
         return std::holds_alternative<world::Furnace>(entity) ? "Furnace" : "Chest";
     }
 
@@ -35,6 +39,22 @@ namespace gc::server {
             return std::nullopt;
         }
         return protocol::ChestPair{.x = x + container->pairX, .z = z + container->pairZ};
+    }
+
+    std::optional<protocol::FramedItem> framedIn(const world::BlockEntity& entity) {
+        const auto* frame = std::get_if<world::ItemFrame>(&entity);
+        if (!frame || frame->slots[0].empty()) {
+            return std::nullopt;
+        }
+        const auto& stack = frame->slots[0];
+        const auto* item = world::items().find(stack.id);
+        if (!item) {
+            return std::nullopt;
+        }
+        return protocol::FramedItem{.name = item->name,
+                                    .damage = stack.damage,
+                                    .map = stack.map,
+                                    .degrees = static_cast<float>(frame->turns) * 45.f};
     }
 
     std::vector<std::uint8_t> encodeChunk(const world::Chunk& chunk, int cx, int cz) {
@@ -64,7 +84,8 @@ namespace gc::server {
             const auto local = world::Chunk::positionOf(cell);
             const int x = cx * 16 + local.x;
             const int z = cz * 16 + local.z;
-            protocol::writeBlockEntity(writer, nameOf(entity), x, local.y, z, pairFor(entity, x, z));
+            protocol::writeBlockEntity(writer, nameOf(entity), x, local.y, z, pairFor(entity, x, z),
+                                       framedIn(entity));
         }
         return writer.data();
     }
