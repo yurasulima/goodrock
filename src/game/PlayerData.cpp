@@ -10,13 +10,33 @@
 
 namespace gc::game {
     namespace {
-        constexpr std::uint8_t VERSION = 5;  // збільшити, якщо зміниться формат
+        constexpr std::uint8_t VERSION = 6;  // збільшити, якщо зміниться формат
 
         bool isGood(const core::Vec3& p) {
             constexpr float LIMIT = 30'000'000.f;
             // нижче світу опиняється той, хто провалився: повернемо його на спавн
             return std::abs(p.x) <= LIMIT && std::abs(p.z) <= LIMIT && p.y >= -64.f && p.y <= 1000.f;
         }
+
+        void writeStack(core::BinaryWriter& w, const ItemStack& stack) {
+            w.varint(stack.id);
+            w.u8(stack.count);
+            w.varuint(stack.damage);  // з'явилося у версії 4
+        }
+
+        ItemStack readStack(core::BinaryReader& r, int version) {
+            const auto id = static_cast<std::int16_t>(r.varint());
+            const int count = r.u8();
+            const auto damage = static_cast<std::uint16_t>(version >= 4 ? r.varuint() : 0);
+            if (count == 0 || !world::items().find(id)) {
+                return {};
+            }
+            return {.id = id,
+                    .count = static_cast<std::uint8_t>(std::min(count, world::items().maxStack(id))),
+                    .stackId = world::nextStackId(),
+                    .damage = damage};
+        }
+
     }  // namespace
 
     PlayerData newPlayer() {
@@ -38,15 +58,15 @@ namespace gc::game {
         w.f32(player.pitch);
         w.f32(player.yaw);
         for (int slot = 0; slot < Inventory::SLOTS; ++slot) {
-            const auto& stack = inventory.at(slot);
-            w.varint(stack.id);
-            w.u8(stack.count);
-            w.varuint(stack.damage);  // з'явилося у версії 4
+            writeStack(w, inventory.at(slot));
         }
         w.u8(static_cast<std::uint8_t>(player.mode));    // з'явилося у версії 2
         w.u8(static_cast<std::uint8_t>(player.health));  // у версії 3
         w.u8(static_cast<std::uint8_t>(player.hunger.food));  // у версії 5
         w.f32(player.hunger.saturation);
+        for (const auto& stack : player.enderChest) {  // у версії 6
+            writeStack(w, stack);
+        }
         return w.data();
     }
 
@@ -63,12 +83,7 @@ namespace gc::game {
         player.pitch = r.f32();
         player.yaw = r.f32();
         for (int slot = 0; slot < Inventory::SLOTS; ++slot) {
-            const auto id = static_cast<std::int16_t>(r.varint());
-            const int count = r.u8();
-            const auto damage = static_cast<std::uint16_t>(version >= 4 ? r.varuint() : 0);
-            if (count > 0 && world::items().find(id)) {  // предмет могли прибрати з гри
-                player.inventory.put(slot, id, std::min(count, world::items().maxStack(id)), damage);
-            }
+            player.inventory.set(slot, readStack(r, version));
         }
         if (version >= 2) {
             player.mode = r.u8() == 0 ? GameMode::SURVIVAL : GameMode::CREATIVE;
@@ -79,6 +94,11 @@ namespace gc::game {
         if (version >= 5) {
             player.hunger.food = std::min<int>(r.u8(), Hunger::MAX);
             player.hunger.saturation = std::clamp(r.f32(), 0.f, static_cast<float>(player.hunger.food));
+        }
+        if (version >= 6) {
+            for (auto& stack : player.enderChest) {
+                stack = readStack(r, version);
+            }
         }
         return player;
     }

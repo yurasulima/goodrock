@@ -23,7 +23,8 @@ namespace gc::game {
 
     // щойно поставлена скриня зростається із сусідньою, якщо та дивиться туди ж і ще не має пари
     void joinChest(world::BlockStorage& blocks, BlockPos at);
-
+    // ендер-скриня: предмети в ній свої в кожного гравця
+    bool isEnderChest(const world::BlockStorage& blocks, BlockPos at);
     // цю половину зараз приберуть: друга стає звичайною скринею
     void splitChest(world::BlockStorage& blocks, BlockPos at);
 }  // namespace gc::game

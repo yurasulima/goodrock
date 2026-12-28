@@ -196,6 +196,8 @@ namespace gc::world {
             chunk.setEntity(cell, Container{std::vector<ItemStack>(static_cast<std::size_t>(holds->slots))});
         } else if (smelter) {
             chunk.setEntity(cell, Furnace{});
+        } else if (now && types_.has<HoldsPersonal>(*now)) {
+            chunk.setEntity(cell, EnderChest{});
         }
     }
     std::vector<ChunkCopy> BlockStorage::beginSave() {

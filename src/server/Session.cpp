@@ -116,6 +116,7 @@ namespace gc::server {
             };
         }
 
+
         // Слоти відкритого блока підряд; порожньо, якщо нічого не відкрито або половину скрині вже зламали.
         // find(at) дістає дані блока: лише для читання або для зміни
         template<class Stack, class Find>
@@ -136,6 +137,16 @@ namespace gc::server {
             }
             return slots;
         }
+
+        template<class Stack, class Slots>
+std::vector<Stack *> pointersTo(Slots &slots) {
+            std::vector<Stack *> pointers;
+            for (auto &stack: slots) {
+                pointers.push_back(&stack);
+            }
+            return pointers;
+        }
+
     } // namespace
 
     void Session::push(std::vector<std::byte> batch) {
@@ -675,12 +686,18 @@ namespace gc::server {
     }
 
     std::vector<const world::ItemStack *> Session::containerSlots() const {
+        if (container_ && game::isEnderChest(*blocks_, container_->left)) {
+            return pointersTo<const world::ItemStack>(player_.enderChest());
+        }
         return slotsOf<const world::ItemStack>(container_, [this](const BlockPos &at) {
             return std::as_const(*blocks_).entity(at.x, at.y, at.z);
         });
     }
 
     std::vector<world::ItemStack *> Session::editContainerSlots() {
+        if (container_ && game::isEnderChest(*blocks_, container_->left)) {
+            return pointersTo<world::ItemStack>(player_.enderChest());
+        }
         return slotsOf<world::ItemStack>(container_, [this](const BlockPos &at) {
             return blocks_->editEntity(at.x, at.y, at.z);
         });

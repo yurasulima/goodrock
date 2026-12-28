@@ -94,6 +94,11 @@ namespace gc::game {
         }
     }
 
+    bool isEnderChest(const world::BlockStorage& blocks, BlockPos at) {
+        const auto* entity = blocks.entity(at.x, at.y, at.z);
+        return entity && std::holds_alternative<world::EnderChest>(*entity);
+    }
+
     void splitChest(world::BlockStorage& blocks, BlockPos at) {
         if (const auto other = pairOf(blocks, at)) {
             setPair(blocks, at, 0, 0);

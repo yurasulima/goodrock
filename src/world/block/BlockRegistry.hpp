@@ -36,6 +36,7 @@ namespace gc::world {
     struct Loot {
         std::string_view item;
         float chance = 1.f;  // 1 випадає завжди, 0.125 в одному випадку з восьми
+        int count = 1;
     };
     // компонент: тримається за блок під собою; без нього випадає
     struct NeedsGround {};
@@ -54,6 +55,8 @@ namespace gc::world {
     struct Holds {
         int slots;
     };
+    // компонент: ендер-скриня, кожен гравець бачить у ній свої предмети
+    struct HoldsPersonal {};
 
     // компонент: блок повертається лицем до гравця; потребує minecraft:cardinal_direction
     struct FacesPlayer {};

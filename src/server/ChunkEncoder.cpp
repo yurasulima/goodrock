@@ -23,6 +23,9 @@ namespace gc::server {
     }  // namespace
 
     std::string_view nameOf(const world::BlockEntity& entity) {
+        if (std::holds_alternative<world::EnderChest>(entity)) {
+            return "EnderChest";
+        }
         return std::holds_alternative<world::Furnace>(entity) ? "Furnace" : "Chest";
     }
 

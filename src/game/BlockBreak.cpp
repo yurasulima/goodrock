@@ -91,7 +91,7 @@ namespace gc::game {
         // випадає true з імовірністю chance
         std::bernoulli_distribution lucky{loot ? loot->chance : 1.f};
         if (item && lucky(world.random())) {
-            popItem(world, at, {.id = item->id, .count = 1});
+            popItem(world, at, {.id = item->id, .count = static_cast<std::uint8_t>(loot ? loot->count : 1)});
         }
     }
 

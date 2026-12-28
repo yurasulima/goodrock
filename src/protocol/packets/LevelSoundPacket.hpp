@@ -16,7 +16,8 @@ namespace gc::protocol {
         static constexpr std::string_view ITEM_USE_ON = "item.use.on";
         static constexpr std::string_view CHEST_OPEN = "chest.open";
         static constexpr std::string_view CHEST_CLOSE = "chest.closed";
-
+        static constexpr std::string_view ENDER_CHEST_OPEN = "enderchest.open";
+        static constexpr std::string_view ENDER_CHEST_CLOSE = "enderchest.closed";
         static constexpr std::string_view BUCKET_FILL = "bucket.fill.water";
         static constexpr std::string_view BUCKET_EMPTY = "bucket.empty.water";
         // block: хеш блока, що звучить; дерево й мідь скриплять по-різному

@@ -45,6 +45,8 @@ namespace gc::world {
         registry.add("minecraft:netherrack", 87, Category::NATURE);
         registry.add("minecraft:crafting_table", 58, Category::ITEMS, Burns{300});
 
+        registry.add("minecraft:ender_chest", 130, Category::ITEMS);
+        registry.add("minecraft:ender_eye", 437, Category::ITEMS);
         // двері
         registry.add("minecraft:wooden_door", 362, Category::CONSTRUCTION);
         registry.add("minecraft:spruce_door", 563, Category::CONSTRUCTION);

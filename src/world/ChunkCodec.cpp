@@ -89,7 +89,7 @@ namespace gc::world {
             w.varuint(furnace.burnTotal);
             w.varuint(furnace.cooked);
         }
-
+        void packEntity(core::BinaryWriter&, const EnderChest&) {}  // предмети зберігаються з гравцем
         Container unpackContainer(core::BinaryReader& r, int version) {
             Container container{unpackSlots(r)};
             if (version >= 3) {
@@ -115,6 +115,8 @@ namespace gc::world {
                     return unpackContainer(r, version);
                 case 1:
                     return unpackFurnace(r);
+                case 2:
+                    return EnderChest{};
                 default:
                     throw std::runtime_error("невідома блок-сутність");
             }

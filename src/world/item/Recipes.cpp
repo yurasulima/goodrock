@@ -282,6 +282,14 @@ namespace gc::world {
             book.smelt({"minecraft:iron_ingot"}, "minecraft:raw_iron");
             book.smelt({"minecraft:gold_ingot"}, "minecraft:raw_gold");
             book.smelt({"minecraft:charcoal"}, LOGS);
+
+            book.shaped({"minecraft:ender_chest"},
+            {
+                "OOO",
+                "OEO",
+                "OOO"
+            },
+            {{'O', "minecraft:obsidian"}, {'E', "minecraft:ender_eye"}});
             return book;
         }
     } // namespace

@@ -8,7 +8,8 @@ namespace gc::game {
           look_{.pitch = data.pitch, .yaw = data.yaw, .headYaw = data.yaw},
           health_{data.health},
           hunger_{data.hunger},
-          inventory_{data.inventory} {}
+    inventory_{data.inventory},
+    enderChest_{data.enderChest} {}
 
     PlayerData Player::data() const {
         return {.pitch = look_.pitch,

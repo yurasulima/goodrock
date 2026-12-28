@@ -674,6 +674,9 @@ namespace gc::server {
 
     void Server::shareContainer(Session& session) {
         for (const auto& [container, slot] : session.takeContainerChanges()) {
+            if (game::isEnderChest(world_.blocks(), container.left)) {
+                continue;  // решта глядачів бачить у ній свої предмети
+            }
             world_.furnaces().wake(container.left);  // якщо це піч, вона сама розбереться
             for (const auto& other : players_ | std::views::keys) {
                 if (other != &session && other->container() == container) {
@@ -713,13 +716,16 @@ namespace gc::server {
         using Sound = protocol::LevelSoundPacket;
         const auto move = [&](const BlockPos& at, bool withSound) {
             const auto* entity = world_.blocks().entity(at.x, at.y, at.z);
-            if (!entity || !std::holds_alternative<world::Container>(*entity)) {
+            if (!entity || std::holds_alternative<world::Furnace>(*entity)) {
                 return false;  // цю половину зламали або це піч: у неї кришки немає
             }
+            const bool ender = std::holds_alternative<world::EnderChest>(*entity);
             sendNearby(at.x, at.z, protocol::BlockEventPacket{at.x, at.y, at.z, open});
             if (withSound) {
+                const auto sound = ender ? (open ? Sound::ENDER_CHEST_OPEN : Sound::ENDER_CHEST_CLOSE)
+                                         : (open ? Sound::CHEST_OPEN : Sound::CHEST_CLOSE);
                 sendNearby(at.x, at.z,
-                           Sound{open ? Sound::CHEST_OPEN : Sound::CHEST_CLOSE, centerOf(at.x, at.y, at.z),
+                           Sound{sound, centerOf(at.x, at.y, at.z),
                                  world_.blocks().getBlock(at.x, at.y, at.z)});
             }
             return true;

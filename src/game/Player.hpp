@@ -87,10 +87,18 @@ namespace gc::game {
         const ItemStack& held() const {
             return inventory_.at(heldSlot_);
         }
+        // особисті предмети: ті самі в кожній ендер-скрині, після смерті лишаються
+        EnderSlots& enderChest() {
+            return enderChest_;
+        }
+        const EnderSlots& enderChest() const {
+            return enderChest_;
+        }
         // інструмент у руці; nullptr: рука або не інструмент
         const world::Tool* heldTool() const {
             return world::items().toolOf(held().id);
         }
+
         void hold(int slot);     // вибрав швидкий слот, 0..8
         void replaceOne(int slot, std::int16_t id);  // набрав чи вилив відро; у творчості предмет не міняється
         void consume(int slot);  // поставив блок чи з'їв: у виживанні предмет витрачається
@@ -104,6 +112,7 @@ namespace gc::game {
         }
 
     private:
+        EnderSlots enderChest_{};
         GameMode mode_ = GameMode::CREATIVE;
         Look look_;
         bool sneaking_ = false;

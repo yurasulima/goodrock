@@ -133,6 +133,9 @@ namespace gc::world {
                      OpensWindow{WindowType::CHEST}, Pairs{}, Waterloggable{});
         registry.add("minecraft:crafting_table", Mineable{2.5f, ToolKind::AXE}, OpensWindow{WindowType::WORKBENCH});
 
+        registry.add("minecraft:ender_chest", {CARDINAL_DIRECTION}, Mineable{22.5f, ToolKind::PICKAXE, ToolTier::WOOD},
+             Loot{.item = "minecraft:obsidian", .count = 8}, HoldsPersonal{}, FacesPlayer{},
+             OpensWindow{WindowType::CHEST}, Waterloggable{});
         
         // піч: розпалена це окремий блок, предмета в неї немає
         constexpr Smelter FURNACE{.cold = "minecraft:furnace", .hot = "minecraft:lit_furnace"};
