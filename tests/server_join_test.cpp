@@ -10,6 +10,7 @@
 #include "Client.hpp"
 #include "StarterKit.hpp"
 #include "game/PlayerData.hpp"
+#include "protocol/packets/DisconnectPacket.hpp"
 #include "storage/MemoryStore.hpp"
 
 using namespace gc;
@@ -135,6 +136,33 @@ TEST_CASE("повторний вхід з акаунта відключає ст
     CHECK(first.session->isClosed());
     CHECK(second.session->spawn().x == 10.5f);
     CHECK(second.session->isInGame());
+}
+
+TEST_CASE("заповнений сервер відмовляє новому, але пускає того, хто перезаходить") {
+    server::Server server;
+    server.setMaxPlayers(2);
+    Client first{"Перший", "1"};
+    Client second{"Другий", "2"};
+    first.join(server);
+    second.join(server);
+
+    Client extra{"Зайвий", "3"};
+    extra.join(server);
+    CHECK(extra.session->isClosed());
+    const auto packets = extra.take();
+    REQUIRE(packets.size() == 1);
+    REQUIRE(packets[0].id == PacketId::DISCONNECT);
+    CHECK(packets[0].reader().varint() == protocol::DisconnectPacket::SERVER_FULL);
+
+    Client again{"Перший", "1"};
+    again.join(server);
+    CHECK(again.session->isInGame());
+
+    second.session->close();
+    server.tick();
+    Client late{"Зайвий", "3"};
+    late.join(server);  // місце звільнилося
+    CHECK(late.session->isInGame());
 }
 
 TEST_CASE("різні акаунти й гравці без номера одне одному не заважають") {

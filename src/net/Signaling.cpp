@@ -13,7 +13,8 @@
 #include <system_error>
 #include <thread>
 #include <utility>
-
+#include "game/PlayerData.hpp"
+#include <nlohmann/json.hpp>
 #include "core/Process.hpp"
 #include "protocol/Constants.hpp"
 
@@ -24,11 +25,16 @@ namespace gc::net {
         constexpr std::size_t MAX_CLIENTS = 64;
         constexpr std::chrono::seconds READ_TIMEOUT{5};  // на весь запит
 
-        // що бачить гравець у списку серверів
-        std::string statusOf(std::size_t players) {
-            return std::format(R"({{"name":"goodcore","protocol":{},"version":"{}",)"
-                               R"("level":"world","players":{},"maxPlayers":10,"gameType":0}})",
-                               protocol::PROTOCOL_VERSION, protocol::GAME_VERSION, players);
+
+        std::string statusOf(const std::string& motd, std::size_t players, std::size_t maxPlayers) {
+            const nlohmann::ordered_json status{{"name", motd},
+                                                {"protocol", protocol::PROTOCOL_VERSION},
+                                                {"version", protocol::GAME_VERSION},
+                                                {"level", "world"},
+                                                {"players", players},
+                                                {"maxPlayers", maxPlayers},
+                                                {"gameType", std::to_underlying(game::newPlayer().mode)}};
+            return status.dump();
         }
 
         // 0, якщо заголовка немає; nullopt, якщо значення зіпсоване
@@ -80,7 +86,8 @@ namespace gc::net {
 
     }  // namespace
 
-    Signaling::Signaling(server::Server& server, const std::string& keyPath) : server_{server}, identity_{keyPath} {}
+    Signaling::Signaling(server::Server& server, const std::string& keyPath, std::string motd)
+        : server_{server}, identity_{keyPath}, motd_{std::move(motd)} {}
 
     Signaling::~Signaling() {
         std::unique_lock lock{mutex_};
@@ -166,7 +173,7 @@ namespace gc::net {
             spdlog::info("запит: {}", data.substr(0, data.find('\r')));
 
             if (data.starts_with("GET /v1/join")) {
-                reply(socket, "application/json", statusOf(server_.playerCount()));
+                reply(socket, "application/json", statusOf(motd_, server_.playerCount(), server_.maxPlayers()));
                 return;
             }
             if (!data.starts_with("POST /v1/join/")) {

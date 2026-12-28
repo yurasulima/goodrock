@@ -313,6 +313,11 @@ namespace gc::server {
                 old->kick(protocol::DisconnectPacket::OTHER_LOCATION, "З цього акаунта зайшли ще раз");
             }
         }
+        // стару сесію з цього ж акаунта вже закрито, тож місця вона не займає
+        const auto online = std::ranges::count_if(sessions_, [](const auto& other) { return !other->isClosed(); });
+        if (static_cast<std::size_t>(online) >= maxPlayers_) {
+            session->refuse();
+        }
         session->setPlayer(playerStore_.load(xuid));
         sessions_.push_back(std::move(session));
     }

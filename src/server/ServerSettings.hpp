@@ -14,6 +14,8 @@ namespace gc::server {
         std::uint32_t seed = 111;          // лише для нового світу
         int mobs = 0;
         std::uint16_t port = 10000;
+        std::string motd = "goodcore";  // назва в списку серверів
+        int maxPlayers = 10;
     };
 
     // Немає файла: створює його зі значеннями за замовчуванням. Немає поля: бере значення за замовчуванням.

@@ -49,10 +49,30 @@ namespace gc::server {
                 {"generator", settings.generator},
                 {"seed", settings.seed},
                 {"mobs", settings.mobs},
-                {"port", settings.port}
+                {"port", settings.port},
+                {"motd", settings.motd},
+                {"maxPlayers", settings.maxPlayers}
             };
         }
     } // namespace
+    // дописує у файл налаштування, яких там ще немає
+    void addMissing(const std::filesystem::path &file, Json &json, const Json &known) {
+        std::string added;
+        for (const auto &[name, value]: known.items()) {
+            if (!json.contains(name)) {
+                json[name] = value;
+                added += added.empty() ? name : ", " + name;
+            }
+        }
+        if (added.empty()) {
+            return;
+        }
+        if (std::ofstream{file} << json.dump(4) << '\n') {
+            spdlog::info("{}: конфіг оновлено, додано {}", file.string(), added);
+        } else {
+            spdlog::warn("{}: не вдалося дописати {}", file.string(), added);
+        }
+    }
 
     ServerSettings loadSettings(const std::filesystem::path &file) {
         const ServerSettings defaults;
@@ -62,8 +82,7 @@ namespace gc::server {
             return defaults;
         }
         try {
-            std::ifstream input{file};
-            const auto json = Json::parse(input);
+            auto json = Json::parse(std::ifstream{file});
             if (!json.is_object()) {
                 throw std::runtime_error("усе має бути всередині { }");
             }
@@ -73,13 +92,17 @@ namespace gc::server {
                     spdlog::warn("{}: налаштування {} сервер не знає", file.string(), name);
                 }
             }
-            return {
+            const ServerSettings settings{
                 .world = readText(json, "world", defaults.world),
                 .generator = readText(json, "generator", defaults.generator),
                 .seed = readSeed(json, defaults.seed),
                 .mobs = readNumber(json, "mobs", defaults.mobs, 10'000),
-                .port = readNumber(json, "port", defaults.port, std::numeric_limits<std::uint16_t>::max())
+                .port = readNumber(json, "port", defaults.port, std::numeric_limits<std::uint16_t>::max()),
+                .motd = readText(json, "motd", defaults.motd),
+                .maxPlayers = readNumber(json, "maxPlayers", defaults.maxPlayers, 10'000)
             };
+            addMissing(file, json, known);
+            return settings;
         } catch (const std::exception &e) {
             throw std::runtime_error(std::format("{}: {}", file.string(), e.what()));
         }

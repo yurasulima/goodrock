@@ -106,13 +106,14 @@ int main() {
 
         gc::server::Server server{store, generators.make(info.generator, info.seed),
                                   std::random_device{}()};
+        server.setMaxPlayers(settings.maxPlayers);
         server.spawnMobs(settings.mobs);
         for (auto& mod : mods) {
             server.addMod(std::move(mod));
         }
         server.start();
 
-        gc::net::Signaling signaling{server, "server_key.pem"};
+        gc::net::Signaling signaling{server, "server_key.pem", settings.motd};
         signaling.run(settings.port, [&] {
             const std::chrono::duration<double> passed = Clock::now() - startedAt;
             spdlog::info("Порт: {}", settings.port);

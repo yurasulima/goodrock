@@ -8,6 +8,7 @@ namespace gc::protocol {
     // відключає клієнта і показує йому причину
     class DisconnectPacket final : public OutboundPacket {
     public:
+        static constexpr int SERVER_FULL = 25;
         static constexpr int OTHER_LOCATION = 43;  // зайшли з іншого місця
 
         DisconnectPacket(int reason, std::string_view message) : reason_{reason}, message_{message} {}

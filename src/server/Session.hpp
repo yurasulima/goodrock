@@ -70,9 +70,11 @@ namespace gc::server {
 
         void setIdentity(PlayerIdentity identity) {
             identity_ = std::move(identity);
-        } // до addSession
+        }
 
-
+        void refuse() {
+            refused_ = true;
+        }
         void setPlayer(const game::PlayerData& data);
         game::PlayerData savedPlayer() const;  // що зберегти
         game::Player& player() {
@@ -249,11 +251,11 @@ namespace gc::server {
         // решту захищає замок Server
         PlayerIdentity identity_;
         State state_ = State::LOGIN;
+        bool refused_ = false;
         bool spawned_ = false;
         protocol::Vec3 spawn_; // де гравець з'явиться
         std::optional<protocol::Vec3> position_;
         int staleMoves_ = 0; // скільки ще пакетів зі старим місцем пробачимо після телепорту
-
 
         game::Player player_;
         int shownHealth_ = 0;  // що клієнт уже знає

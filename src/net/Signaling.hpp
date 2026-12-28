@@ -20,7 +20,7 @@ namespace gc::net {
     // HTTP: статус сервера та обмін SDP
     class Signaling {
     public:
-        Signaling(server::Server& server, const std::string& keyPath);
+        Signaling(server::Server& server, const std::string& keyPath, std::string motd);
 
         // чекає, поки завершаться потоки клієнтів
         ~Signaling();
@@ -40,6 +40,7 @@ namespace gc::net {
 
         server::Server& server_;
         const ServerIdentity identity_;
+        const std::string motd_;
         MicrosoftKeys keys_;
         std::mutex mutex_;
         std::condition_variable finished_;

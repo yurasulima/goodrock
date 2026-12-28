@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <nlohmann/json.hpp>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -46,11 +47,13 @@ TEST_CASE("налаштування: якщо файла немає, він ст
     CHECK(read.seed == created.seed);
     CHECK(read.mobs == created.mobs);
     CHECK(read.port == created.port);
+    CHECK(read.motd == created.motd);
+    CHECK(read.maxPlayers == created.maxPlayers);
 
     // у новому файлі видно всі налаштування
     std::ifstream input{file.path};
     const std::string text{std::istreambuf_iterator{input}, {}};
-    for (const auto name : {"world", "generator", "seed", "mobs", "port"}) {
+    for (const auto name : {"world", "generator", "seed", "mobs", "port", "motd", "maxPlayers"}) {
         CHECK_THAT(text, ContainsSubstring(name));
     }
 }
@@ -64,10 +67,32 @@ TEST_CASE("налаштування: чого немає у файлі, те з�
     CHECK(settings.world == "world_data");
 }
 
+TEST_CASE("налаштування: чого бракує, те дописується, решта файла лишається") {
+    const SettingsFile file{R"({"port": 10001, "моє": [1, 2], "motd": "Мій сервер"})"};
+    loadSettings(file.path);
+
+    const auto read = [&file] {
+        std::ifstream input{file.path};
+        return std::string{std::istreambuf_iterator{input}, {}};
+    };
+    const auto text = read();
+    const auto json = nlohmann::json::parse(text);
+    CHECK(json["port"] == 10001);
+    CHECK(json["motd"] == "Мій сервер");
+    CHECK(json["моє"] == nlohmann::json{1, 2});
+    CHECK(json["maxPlayers"] == ServerSettings{}.maxPlayers);
+    CHECK(json["world"] == ServerSettings{}.world);
+    CHECK(text.find("port") < text.find("world"));  // нове дописується в кінець
+
+    loadSettings(file.path);  // вдруге дописувати нічого
+    CHECK(read() == text);
+}
+
 TEST_CASE("налаштування: помилка у файлі зупиняє сервер, а файл лишається цілим") {
     for (const std::string_view text : {"", "[]", "{\"seed\": 1", R"({"seed": "111"})", R"({"seed": -1})",
                                         R"({"seed": 1.5})", R"({"seed": 4294967296})", R"({"world": ""})",
-                                        R"({"generator": 5})", R"({"mobs": 10001})", R"({"port": 65536})"}) {
+                                        R"({"generator": 5})", R"({"mobs": 10001})", R"({"port": 65536})",
+                                        R"({"motd": ""})", R"({"maxPlayers": -1})"}) {
         CAPTURE(text);
         const SettingsFile file{text};
         CHECK_THROWS_AS(loadSettings(file.path), std::runtime_error);

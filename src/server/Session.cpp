@@ -438,6 +438,12 @@ namespace gc::server {
     void Session::handleLogin() {
         using Status = protocol::PlayStatusPacket::Status;
         // ім'я та номер акаунта вже перевірені в Signaling, самому пакету не довіряємо
+
+        if (refused_) {
+            spdlog::info("{} не зайшов: сервер заповнений", identity_.name);
+            kick(protocol::DisconnectPacket::SERVER_FULL, "Сервер заповнений");
+            return;
+        }
         spdlog::info("заходить {}", identity_.name);
         sendPacket(protocol::PlayStatusPacket{Status::LOGIN_SUCCESS});
         sendPacket(protocol::ResourcePacksInfoPacket{});

@@ -10,6 +10,7 @@
 #include <string>
 #include <taskflow/algorithm/for_each.hpp>
 #include <taskflow/taskflow.hpp>
+#include <limits>
 #include <thread>
 #include <unordered_map>
 #include <unordered_set>
@@ -70,6 +71,12 @@ namespace gc::server {
 
         void addSession(std::shared_ptr<Session> session);
         void addMod(mod::LoadedMod mod);  // до start()
+        void setMaxPlayers(std::size_t count) {  // до start()
+            maxPlayers_ = count;
+        }
+        std::size_t maxPlayers() const {
+            return maxPlayers_;
+        }
         void spawnMobs(int count) {
             world_.spawnMobs(count);
         }
@@ -124,6 +131,7 @@ namespace gc::server {
         std::mutex mutex_;
         std::vector<std::shared_ptr<Session>> sessions_;
         std::unordered_map<Session*, PlayerLink> players_;  // лише ті, хто вже в грі
+        std::size_t maxPlayers_ = std::numeric_limits<std::size_t>::max();  // без обмеження
         std::uint64_t tickCount_ = 0;
         bool blocksChanged_ = false;
         bool crashed_ = false;
