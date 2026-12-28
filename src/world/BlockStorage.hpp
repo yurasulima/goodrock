@@ -38,6 +38,11 @@ namespace gc::world {
         // false, якщо там немає чанка або y поза світом.
         // Вода лишається сама: двері у воді стають мокрими, а на місці зламаних знову вода
         bool setBlock(int x, int y, int z, std::int32_t block);
+
+        // Наливає воду в блок, що може в ній стояти, або забирає її звідти, якщо liquid це повітря.
+        // false, якщо цей блок води не тримає або вона там уже така
+        bool setLiquid(int x, int y, int z, std::int32_t liquid);
+
         // віддає зміни, накопичені з минулого виклику
         std::vector<BlockChange> takeChanges() {
             return std::exchange(changes_, {});

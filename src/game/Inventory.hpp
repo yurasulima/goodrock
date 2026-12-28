@@ -34,6 +34,9 @@ namespace gc::game {
             stacks_.at(slot) = stack;
         }
         void wear(int slot);  // зношує на одиницю, останній раз ламає
+        // один предмет зі слота стає іншим; якщо їх там кілька, новий іде у вільне місце, а як немає, то на землю
+        void replaceOne(int slot, std::int16_t id);
+
         void clear(int slot) {
             stacks_.at(slot) = {};
         }

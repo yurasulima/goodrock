@@ -15,6 +15,12 @@ namespace gc::world {
     struct PlacesBlock {
         std::int32_t block;  // хеш стану
     };
+
+    // компонент: відро; порожнє набирає рідину, повне її виливає
+    struct Bucket {
+        std::string_view liquid;  // який блок усередині; порожньо: відро порожнє
+    };
+
     // компонент: це їдять
     struct Food {
         int nutrition;     // скільки повертає шкалі голоду

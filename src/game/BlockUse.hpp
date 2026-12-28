@@ -17,6 +17,7 @@ namespace gc::game {
         const world::Tool* tool = nullptr;  // якщо цим предметом ще й працюють
         float yaw = 0.f;                    // куди дивиться гравець
         bool sneaking = false;
+        bool repeated = false;  // кнопку тримають: це повтор, а не новий клік
     };
 
     enum class UseResult {
@@ -25,6 +26,7 @@ namespace gc::game {
         WINDOW,      // треба показати гравцеві вікно цього блока
         TOOL_WORN,   // попрацював інструментом
         ITEM_SPENT,  // предмет став блоком
+        ITEM_SWAPPED,  // предмет став іншим: порожнє відро повним або навпаки
         REFUSED,     // хотів поставити блок, але тут не можна
     };
 
@@ -32,6 +34,8 @@ namespace gc::game {
         UseResult result;
         // лише для REFUSED: де клієнт міг уже намалювати блок, якого немає
         std::vector<core::BlockPos> restore{};
+        // лише для ITEM_SWAPPED: на що обміняти предмет
+        std::int16_t newItem = 0;
     };
 
     // Спершу взаємодія із самим блоком, далі робота інструментом, насіння,

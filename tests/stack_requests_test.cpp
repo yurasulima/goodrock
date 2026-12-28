@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>
 #include <vector>
@@ -103,13 +104,17 @@ TEST_CASE("клієнт бере предмет із меню, а обман с�
     Client client;
     client.join(server);
     client.take();
+    // порядок меню може мінятися, а нам потрібен предмет, якого в слот влазить 64
+    const auto stone = world::itemId("minecraft:stone");
+    const auto& menu = world::items().all();
+    const auto number = std::ranges::find(menu, stone, &world::Item::id) - menu.begin() + 1;
 
     BinaryWriter w;
     w.varuint(1);
     w.varint(-1);
     w.varuint(2);
     action(w, 12);
-    w.varuint(2);
+    w.varuint(static_cast<std::uint64_t>(number));
     w.u8(1);
     action(w, 1);
     w.u8(64);
@@ -121,7 +126,7 @@ TEST_CASE("клієнт бере предмет із меню, а обман с�
     auto packets = client.take();
     CHECK(countOf(packets, PacketId::ITEM_STACK_RESPONSE) == 1);
     CHECK_FALSE(has(packets, PacketId::INVENTORY_CONTENT));
-    CHECK(client.session->player().inventory().at(20).id == world::items().all()[1].id);
+    CHECK(client.session->player().inventory().at(20).id == stone);
     CHECK(client.session->player().inventory().at(20).count == 64);
 
     BinaryWriter leftover;  // з меню взяли, але нікуди не поклали

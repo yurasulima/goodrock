@@ -95,5 +95,11 @@ target("bench_furnaces")
     add_files("bench/Furnaces.cpp")
     add_deps("goodcore")
 
+target("bench_water")
+    set_kind("binary")
+    set_default(false)
+    add_files("bench/Water.cpp")
+    add_deps("goodcore")
+
 -- приклади модів, у кожного свій xmake.lua
 includes("mods/*/xmake.lua")

@@ -8,6 +8,8 @@ namespace gc::world {
     // Решта предметів чекає в data/items.json
     ItemRegistry vanillaItems() {
         ItemRegistry registry;
+        registry.add("minecraft:bucket", 363, Category::ITEMS, MaxStack{16}, Bucket{});
+        registry.add("minecraft:water_bucket", 365, Category::ITEMS, MaxStack{1}, Bucket{"minecraft:water"});
         registry.add("minecraft:bread", 261, Category::EQUIPMENT, Food{.nutrition = 5, .saturation = 0.6f});
         registry.add("minecraft:stone", 1, Category::NATURE);
         registry.add("minecraft:cobblestone", 4, Category::CONSTRUCTION);

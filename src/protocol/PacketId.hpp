@@ -12,6 +12,7 @@ namespace gc::protocol {
         RESOURCE_PACK_STACK = 7,
         RESOURCE_PACK_CLIENT_RESPONSE = 8,
         TEXT = 9,
+        SET_TIME = 10,
         START_GAME = 11,
         ADD_PLAYER = 12,
         ADD_ACTOR = 13,

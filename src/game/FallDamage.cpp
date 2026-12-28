@@ -26,7 +26,7 @@ namespace gc::game {
     bool isInWater(const world::BlockStorage& blocks, const entity::Position& feet) {
         const auto& types = blocks.types();
         const auto* block = types.find(blocks.getBlock(cell(feet.x), cell(feet.y), cell(feet.z)));
-        const bool flows = block && block->type == types.find(world::blocks::WATER.hash)->type;
+        const bool flows = block && types.has<world::Liquid>(*block);
         return flows || blocks.getLiquid(cell(feet.x), cell(feet.y), cell(feet.z)) != world::airBlock();
     }
 }  // namespace gc::game

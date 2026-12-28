@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cstdint>
 #include <entt/entity/registry.hpp>
 #include <random>
@@ -10,6 +11,7 @@
 #include "world/BlockStorage.hpp"
 #include "Furnaces.hpp"
 #include "Water.hpp"
+#include "WorldTime.hpp"
 
 
 namespace gc::game {
@@ -43,6 +45,13 @@ namespace gc::game {
         Furnaces& furnaces() {
             return furnaces_;
         }
+        // котра година, у тіках від створення світу
+        std::int64_t time() const {
+            return time_;
+        }
+        void setTime(std::int64_t time) {
+            time_ = std::clamp(time, std::int64_t{0}, MAX_TIME);
+        }
         const Water& water() const {
             return water_;
         }
@@ -68,6 +77,7 @@ namespace gc::game {
         std::vector<BlockEvent> events_;
         std::uint64_t nextId_ = 2;  // 1: кожен гравець для самого себе
         int ticks_ = 0;
+        std::int64_t time_ = 0;
         std::mt19937 random_;  // для випадкових тіків блоків
     };
 }  // namespace gc::game

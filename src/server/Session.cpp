@@ -463,7 +463,8 @@ namespace gc::server {
             sendPacket(protocol::JigsawStructureDataPacket{});
             sendPacket(protocol::VoxelShapesPacket{});
             sendPacket(protocol::StartGamePacket{
-                spawn_, player_.look().pitch, player_.look().yaw, static_cast<int>(player_.mode()), GAME_RULES
+                spawn_, player_.look().pitch, player_.look().yaw, static_cast<int>(player_.mode()), worldTime_,
+                GAME_RULES
             });
             sendPacket(protocol::ItemRegistryPacket{itemEntries()});
             state_ = State::SPAWNING;
@@ -763,10 +764,20 @@ namespace gc::server {
             statusRequested_ = true; // відповість Server: він знає про світ і тіки
             return;
         }
+        constexpr std::string_view TIME = "/time ";
+        if (line.starts_with(TIME)) {
+            timeChange_ = game::parseTimeChange(line.substr(TIME.size())); // час один на всіх, тому міняє його Server
+            if (!timeChange_) {
+                sendPacket(protocol::SystemTextPacket{
+                    "§cПриклади: /time set day, /time set night, /time set 6000, /time add 1000"
+                });
+            }
+            return;
+        }
         constexpr std::string_view GAMEMODE = "/gamemode ";
         const auto mode = line.starts_with(GAMEMODE) ? game::parseGameMode(line.substr(GAMEMODE.size())) : std::nullopt;
         if (!mode) {
-            sendPacket(protocol::SystemTextPacket{"§cЄ лише /gamemode survival, /gamemode creative та /os"});
+            sendPacket(protocol::SystemTextPacket{"§cЄ лише /gamemode survival, /gamemode creative, /time set, /time add та /os"});
             return;
         }
         player_.setMode(*mode);

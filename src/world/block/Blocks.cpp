@@ -72,7 +72,8 @@ namespace gc::world {
                      Loot{"minecraft:wheat_seeds", 0.125f});
 
         registry.add("minecraft:air", Collision{false}, Replaceable{});
-        registry.add("minecraft:water", {LIQUID_DEPTH}, Collision{false}, Replaceable{});
+        registry.add("minecraft:water", {LIQUID_DEPTH}, Collision{false}, Replaceable{}, Liquid{});
+        registry.add("minecraft:flowing_water", {LIQUID_DEPTH}, Collision{false}, Replaceable{}, Liquid{});
         registry.add("minecraft:bedrock", {INFINIBURN_BIT});
 
         registry.add("minecraft:grass_block", Mineable{0.6f, ToolKind::SHOVEL}, Loot{"minecraft:dirt"});

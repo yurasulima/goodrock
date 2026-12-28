@@ -54,8 +54,7 @@ namespace gc::game {
                 // Читає клітинки. Сусідні майже завжди в тому самому чанку, тому останній чанк пам'ятаємо
         class Reader {
         public:
-            explicit Reader(const world::BlockStorage& blocks)
-                : blocks_{blocks}, water_{blocks.types().find(world::blocks::WATER.hash)->type} {}
+            explicit Reader(const world::BlockStorage& blocks) : blocks_{blocks} {}
 
             Cell at(const BlockPos& pos) {
                 const int cx = pos.x >> 4;
@@ -88,14 +87,13 @@ namespace gc::game {
             Cell describe(std::int32_t hash) const {
                 const auto& types = blocks_.types();
                 const auto* block = types.find(hash);
-                if (block && block->type == water_) {
+                if (block && types.has<world::Liquid>(*block)) {
                     return {Kind::WATER, std::min(block->index, FALLING)};  // властивість одна, номер стану це рівень
                 }
                 return {block && types.has<world::NeedsGround>(*block) ? Kind::PLANT : Kind::WALL};
             }
 
             const world::BlockStorage& blocks_;
-            entt::entity water_;
             const world::Chunk* chunk_ = nullptr;
             int cx_ = 0;
             int cz_ = 0;
@@ -179,14 +177,21 @@ namespace gc::game {
             return 0x0f;
         }
 
-                void flow(World& world, const BlockPos& at, Kind kind, int level) {
+                // джерело це стояча вода, а все, що тече, для клієнта окремий блок
+        std::int32_t waterBlock(const world::BlockRegistry& types, int level) {
+            if (level == SOURCE) {
+                return world::blocks::WATER.hash;
+            }
+            const auto& flowing = *types.find(world::blocks::FLOWING_WATER.hash);
+            return types.with(flowing, {{.key = "liquid_depth", .value = level}});
+        }
+
+        void flow(World& world, const BlockPos& at, Kind kind, int level) {
             auto& blocks = world.blocks();
             if (kind == Kind::PLANT) {
                 washAway(world, at);
             }
-            const auto& types = blocks.types();
-            const auto& water = *types.find(world::blocks::WATER.hash);
-            blocks.setBlock(at.x, at.y, at.z, types.with(water, {{.key = "liquid_depth", .value = level}}));
+            blocks.setBlock(at.x, at.y, at.z, waterBlock(blocks.types(), level));
         }
 
         // один крок однієї клітинки
@@ -203,7 +208,8 @@ namespace gc::game {
                     world.blocks().setBlock(at.x, at.y, at.z, world::airBlock());
                     return;
                 }
-                if (level != cell.level) {
+                const auto& blocks = world.blocks();
+                if (blocks.getBlock(at.x, at.y, at.z) != waterBlock(blocks.types(), level)) {
                     flow(world, at, cell.kind, level);
                 }
             }

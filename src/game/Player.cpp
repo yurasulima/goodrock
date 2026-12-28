@@ -47,6 +47,12 @@ namespace gc::game {
         heldSlot_ = slot;
     }
 
+    void Player::replaceOne(int slot, std::int16_t id) {
+        if (!isCreative()) {
+            inventory_.replaceOne(slot, id);
+        }
+    }
+
     void Player::consume(int slot) {
         if (!isCreative()) {
             inventory_.remove(slot, 1);

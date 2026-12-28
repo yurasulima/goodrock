@@ -46,6 +46,7 @@ namespace gc::game {
 
     void World::tick(float dt) {
         applyCommands();
+        setTime(time_ + 1);
 
         furnaces_.tick(blocks_);
         water_.tick(*this);

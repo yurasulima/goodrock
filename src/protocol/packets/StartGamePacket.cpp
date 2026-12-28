@@ -73,7 +73,7 @@ namespace gc::protocol {
         w.boolean(false);        // TODO: trial
         w.varint(0);             // TODO: rewind history size
         w.boolean(true);         // TODO: server-authoritative block breaking
-        w.le(std::uint64_t{0});  // TODO: time
+        w.le(static_cast<std::uint64_t>(time_));
         w.varint(0);             // TODO: enchantment seed
         w.varuint(0);            // TODO: custom blocks
         w.string("");            // TODO: multiplayer correlation id

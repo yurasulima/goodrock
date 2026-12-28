@@ -82,6 +82,7 @@ namespace gc::world {
         inline constexpr BlockId AIR = blockId("minecraft:air");
         inline constexpr BlockId BEDROCK = blockId("minecraft:bedrock", {{.key = "infiniburn_bit", .value = false}});
         inline constexpr BlockId WATER = blockId("minecraft:water", {{.key = "liquid_depth", .value = 0}});
+        inline constexpr BlockId FLOWING_WATER = blockId("minecraft:flowing_water", {{.key = "liquid_depth", .value = 0}});
         inline constexpr BlockId OAK_LOG = blockId("minecraft:oak_log", {{.key = "pillar_axis", .value = "y"}});
         inline constexpr BlockId BIRCH_LOG = blockId("minecraft:birch_log", {{.key = "pillar_axis", .value = "y"}});
         inline constexpr BlockId SPRUCE_LOG = blockId("minecraft:spruce_log", {{.key = "pillar_axis", .value = "y"}});

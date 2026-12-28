@@ -20,6 +20,7 @@
 #include "protocol/packets/InventoryTransactionPacket.hpp"
 #include "protocol/packets/Packet.hpp"
 #include "game/Player.hpp"
+#include "game/WorldTime.hpp"
 
 
 namespace gc::server {
@@ -84,6 +85,11 @@ namespace gc::server {
             return player_;
         }
 
+        // котра година у світі: піде клієнту під час входу
+        void setWorldTime(std::int64_t time) {
+            worldTime_ = time;
+        }
+
         // стан
         void tick(ChunkCache &cache); // обробляє пакети, що надійшли
         bool isInGame() const {
@@ -138,6 +144,10 @@ namespace gc::server {
 
         bool takeStatusRequest() {
             return std::exchange(statusRequested_, false);
+        }
+
+        std::optional<game::TimeChange> takeTimeChange() {
+            return std::exchange(timeChange_, std::nullopt);
         }
 
         bool takeRespawnRequest() {
@@ -254,6 +264,7 @@ namespace gc::server {
         bool refused_ = false;
         bool spawned_ = false;
         protocol::Vec3 spawn_; // де гравець з'явиться
+        std::int64_t worldTime_ = 0;
         std::optional<protocol::Vec3> position_;
         int staleMoves_ = 0; // скільки ще пакетів зі старим місцем пробачимо після телепорту
 
@@ -275,6 +286,7 @@ namespace gc::server {
         std::vector<protocol::BlockAction> blockActions_;
         std::vector<std::string> chat_;
         bool statusRequested_ = false; // гравець написав /os
+        std::optional<game::TimeChange> timeChange_; // гравець написав /time
         bool respawnRequested_ = false;
 
         ChunkCache *cache_ = nullptr;

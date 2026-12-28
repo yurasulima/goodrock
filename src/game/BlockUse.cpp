@@ -6,6 +6,7 @@
 #include <string_view>
 #include <utility>
 
+#include "BlockBreak.hpp"
 #include "Containers.hpp"
 #include "Doors.hpp"
 #include "Placement.hpp"
@@ -17,6 +18,10 @@ namespace gc::game {
     namespace {
         // Кожне правило відповідає nullopt, якщо клік не про нього: тоді пробуємо наступне
         using Answer = std::optional<UseOutcome>;
+
+        // сусід із кожного боку: низ, верх, північ, південь, захід, схід
+        constexpr std::array<core::BlockPos, 6> SIDES{
+                {{0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}, {-1, 0, 0}, {1, 0, 0}}};
 
         const world::Block* clickedBlock(const World& world, const BlockUse& use) {
             return world.blocks().types().find(world.blocks().getBlock(use.at.x, use.at.y, use.at.z));
@@ -137,11 +142,82 @@ namespace gc::game {
             return UseOutcome{UseResult::ITEM_SPENT};
         }
 
-        UseOutcome placeBlock(World& world, const BlockUse& use) {
-            // сусід із кожного боку: низ, верх, північ, південь, захід, схід
-            static constexpr std::array<core::BlockPos, 6> SIDES{
-                    {{0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}, {-1, 0, 0}, {1, 0, 0}}};
+        // номер відра з такою рідиною; 0, якщо такого немає
+        std::int16_t bucketWith(std::string_view liquid) {
+            for (const auto& item : world::items().all()) {
+                const auto* bucket = world::items().get<world::Bucket>(item);
+                if (bucket && bucket->liquid == liquid) {
+                    return item.id;
+                }
+            }
+            return 0;
+        }
 
+        // порожнє відро: набирає джерело, саме чи з мокрого блока
+        Answer fillBucket(World& world, const BlockUse& use, const world::Block& clicked) {
+            auto& blocks = world.blocks();
+            const auto& types = blocks.types();
+            const auto [x, y, z] = use.at;
+            const bool isLiquid = types.has<world::Liquid>(clicked);
+            const auto* liquid = isLiquid ? &clicked : types.find(blocks.getLiquid(x, y, z));
+            if (!liquid || !types.has<world::Liquid>(*liquid) || liquid->index != 0) {
+                return std::nullopt;  // не вода або течія: її відром не набрати
+            }
+            const auto filled = bucketWith(types.get<world::BlockType>(*liquid)->name);
+            if (filled == 0) {
+                return std::nullopt;
+            }
+            if (isLiquid) {
+                blocks.setBlock(x, y, z, world::airBlock());
+            } else {
+                blocks.setLiquid(x, y, z, world::airBlock());
+            }
+            world.events().push_back(SoundMade{.at = use.at, .sound = Sound::BUCKET_FILL, .block = liquid->hash});
+            return UseOutcome{.result = UseResult::ITEM_SWAPPED, .newItem = filled};
+        }
+
+        // виливає рідину в цю клітинку; false, якщо їй тут немає місця
+        bool pour(World& world, core::BlockPos at, std::int32_t liquid) {
+            auto& blocks = world.blocks();
+            const auto& types = blocks.types();
+            if (blocks.setLiquid(at.x, at.y, at.z, liquid)) {
+                return true;  // скриня чи листя просто стали мокрими
+            }
+            const auto* block = types.find(blocks.getBlock(at.x, at.y, at.z));
+            if (block && types.has<world::NeedsGround>(*block)) {
+                washAway(world, at);
+            }
+            return isReplaceable(blocks, at.x, at.y, at.z) && blocks.setBlock(at.x, at.y, at.z, liquid);
+        }
+
+        // порожнє відро набирає воду, повне виливає: у сам блок, якщо вона туди влізе, інакше поруч
+        Answer useBucket(World& world, const BlockUse& use) {
+            const auto* item = world::items().find(use.item);
+            const auto* bucket = item ? world::items().get<world::Bucket>(*item) : nullptr;
+            const auto* clicked = clickedBlock(world, use);
+            if (!bucket || !clicked) {
+                return std::nullopt;
+            }
+            const auto side = SIDES.at(static_cast<std::size_t>(use.face));
+            const core::BlockPos beside{use.at.x + side.x, use.at.y + side.y, use.at.z + side.z};
+            const UseOutcome refused{UseResult::REFUSED, {use.at, beside}};
+            if (use.repeated) {
+                return refused;  // інакше щойно набрана вода одразу вилилася б назад
+            }
+            if (bucket->liquid.empty()) {
+                return fillBucket(world, use, *clicked);
+            }
+
+            const auto liquid = world.blocks().types().find(bucket->liquid)->hash;  // перший стан: джерело
+            const bool isAir = clicked->hash == world::airBlock();  // до повітря не чіпляють
+            if (isAir || (!pour(world, use.at, liquid) && !pour(world, beside, liquid))) {
+                return refused;
+            }
+            world.events().push_back(SoundMade{.at = use.at, .sound = Sound::BUCKET_EMPTY, .block = liquid});
+            return UseOutcome{.result = UseResult::ITEM_SWAPPED, .newItem = bucketWith("")};
+        }
+
+        UseOutcome placeBlock(World& world, const BlockUse& use) {
             const auto placed = world::items().blockOf(use.item);
             if (placed == 0) {
                 return {UseResult::NOTHING};
@@ -180,7 +256,7 @@ namespace gc::game {
     }  // namespace
 
     UseOutcome useBlock(World& world, const BlockUse& use) {
-        for (const auto rule : {openBlock, workWithTool, plantSeeds}) {
+        for (const auto rule : {openBlock, workWithTool, plantSeeds, useBucket}) {
             if (auto outcome = rule(world, use)) {
                 return *std::move(outcome);
             }

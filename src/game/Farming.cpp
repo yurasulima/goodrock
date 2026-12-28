@@ -9,12 +9,11 @@ namespace gc::game {
         constexpr int MAX_GROWTH = 7;
         // вода на рівні грядки або на блок вище, у квадраті 9x9
         bool hasWater(const world::BlockStorage& blocks, core::BlockPos at) {
-            const auto water = blocks.types().find(world::blocks::WATER.hash)->type;
             for (int y = at.y; y <= at.y + 1; ++y) {
                 for (int x = at.x - WATER_REACH; x <= at.x + WATER_REACH; ++x) {
                     for (int z = at.z - WATER_REACH; z <= at.z + WATER_REACH; ++z) {
                         const auto* block = blocks.types().find(blocks.getBlock(x, y, z));
-                        if ((block && block->type == water) || blocks.getLiquid(x, y, z) != world::airBlock()) {
+                        if ((block && blocks.types().has<world::Liquid>(*block)) || blocks.getLiquid(x, y, z) != world::airBlock()) {
                             return true;
                         }
                     }

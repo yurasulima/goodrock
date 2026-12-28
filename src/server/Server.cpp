@@ -28,6 +28,7 @@
 #include "protocol/packets/LevelSoundPacket.hpp"
 #include "protocol/packets/MovePlayerPacket.hpp"
 #include "protocol/packets/PlayerListPacket.hpp"
+#include "protocol/packets/SetTimePacket.hpp"
 #include "protocol/packets/TextPacket.hpp"
 #include "protocol/packets/UpdateBlockPacket.hpp"
 #include "world/block/Blocks.hpp"
@@ -35,6 +36,7 @@
 
 namespace gc::server {
     namespace {
+        constexpr std::uint64_t TIME_SYNC = 200;  // раз на стільки тіків нагадуємо клієнтам, котра година
         constexpr std::size_t MIN_PARALLEL = 4;  // менше не варте передачі в інший потік
 
         // Клієнт тримає чанки в колі навколо гравця, а не у квадраті. Чанк із кута квадрата він викидає
@@ -76,6 +78,10 @@ namespace gc::server {
                     return Packet::TRAPDOOR_CLOSE;
                 case game::Sound::ITEM_USED:
                     return Packet::ITEM_USE_ON;
+                case game::Sound::BUCKET_FILL:
+                    return Packet::BUCKET_FILL;
+                case game::Sound::BUCKET_EMPTY:
+                    return Packet::BUCKET_EMPTY;
             }
             return {};
         }
@@ -87,7 +93,10 @@ namespace gc::server {
           spawn_{spawnPoint(source_.generator())},
           saver_{store},
           playerStore_{store, spawn_},
-          world_{protocol::CHUNK_RADIUS, source_, randomSeed} {}
+          levelStore_{store},
+          world_{protocol::CHUNK_RADIUS, source_, randomSeed} {
+        world_.setTime(levelStore_.load().time);
+    }
 
     void Server::start() {
         thread_ = std::jthread([this](std::stop_token token) { run(token); });
@@ -107,6 +116,7 @@ namespace gc::server {
         }
         saver_.update(background_, world_.blocks());
         playerStore_.update(background_);
+        levelStore_.save(background_, {.time = world_.time()});
         background_.wait_for_all();
     }
 
@@ -157,6 +167,7 @@ namespace gc::server {
         }
 
         for (const auto& session : sessions_) {
+            session->setWorldTime(world_.time());
             session->tick(chunkCache_);
             shareContainer(*session);
             if (session->waitsForChunks() && loadSpawn(*session)) {
@@ -181,6 +192,7 @@ namespace gc::server {
                     other->sendPacket(protocol::PlayerListAddPacket{id, uuidFor(id), link.name});
                     session->sendPacket(protocol::PlayerListAddPacket{otherId, uuidFor(otherId), otherLink.name});
                 }
+                session->sendPacket(protocol::SetTimePacket{world_.time()});  // поки вантажилися чанки, час ішов
                 announce("§e" + link.name + " приєднується до гри");
             }
             if (const auto it = players_.find(session.get()); it != players_.end()) {
@@ -204,6 +216,9 @@ namespace gc::server {
                 if (session->takeStatusRequest()) {
                     sendStatus(*session);
                 }
+                if (const auto change = session->takeTimeChange()) {
+                    changeTime(*session, *change);
+                }
             }
         }
         sendEvents();
@@ -213,8 +228,12 @@ namespace gc::server {
             for (const auto& session : players_ | std::views::keys) {
                 savePlayer(*session);
             }
+            levelStore_.save(background_, {.time = world_.time()});
             unloadChunks();
             cpu_.update();
+        }
+        if (tickCount_ % TIME_SYNC == 0) {
+            sendTime();
         }
         playerStore_.update(background_);
         const auto t1 = Clock::now();
@@ -607,13 +626,14 @@ namespace gc::server {
         using enum game::UseResult;
         const BlockPos at{click.x, click.y, click.z};
         const auto& stack = session.player().inventory().at(click.slot);
-        const auto [result, restore] = game::useBlock(world_, {.at = at,
+        const auto [result, restore, newItem] = game::useBlock(world_, {.at = at,
                                                                .face = click.face,
                                                                .upperHalf = click.upperHalf,
                                                                .item = stack.empty() ? std::int16_t{0} : stack.id,
                                                                .tool = session.player().heldTool(),
                                                                .yaw = session.player().look().yaw,
-                                                               .sneaking = session.player().isSneaking()});
+                                                               .sneaking = session.player().isSneaking(),
+                                                               .repeated = click.repeated});
         sendEvents();
         for (const auto& pos : restore) {
             sendBlock(session, pos);
@@ -626,6 +646,9 @@ namespace gc::server {
             }
         } else if (result == ITEM_SPENT) {
             session.player().consume(click.slot);
+        } else if (result == ITEM_SWAPPED) {
+            session.player().replaceOne(click.slot, newItem);
+            session.sendInventory();  // і у творчості: клієнт міг намалювати інше відро
         }
         if ((result == ITEM_SPENT || result == REFUSED) && !session.player().isCreative()) {
             session.sendInventory();  // клієнт теж відняв предмет: звіряємось
@@ -891,6 +914,19 @@ namespace gc::server {
     void Server::announce(const std::string& message) {
         for (const auto& session : players_ | std::views::keys) {
             session->sendPacket(protocol::SystemTextPacket{message});
+        }
+    }
+
+    void Server::changeTime(Session& session, const game::TimeChange& change) {
+        world_.setTime(change.apply(world_.time()));
+        sendTime();
+        session.sendPacket(protocol::SystemTextPacket{std::format("Час: {}", world_.time() % game::DAY_LENGTH)});
+    }
+
+    void Server::sendTime() {
+        const protocol::SetTimePacket packet{world_.time()};
+        for (auto* session : players_ | std::views::keys) {
+            session->sendPacket(packet);
         }
     }
 

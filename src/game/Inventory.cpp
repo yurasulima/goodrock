@@ -38,6 +38,17 @@ namespace gc::game {
             stack = {};  // зламався
         }
     }
+    void Inventory::replaceOne(int slot, std::int16_t id) {
+        if (!remove(slot, 1)) {
+            return;
+        }
+        if (at(slot).empty()) {
+            put(slot, id, 1);
+        } else if (add(id, 1) > 0) {
+            dropped_.push_back({.id = id, .count = 1, .stackId = world::nextStackId()});
+        }
+    }
+
     void Inventory::put(int slot, std::int16_t id, int count, std::uint16_t damage) {
         stacks_.at(slot) = {
             .id = id, .count = static_cast<std::uint8_t>(count), .stackId = world::nextStackId(), .damage = damage};

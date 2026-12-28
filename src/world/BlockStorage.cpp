@@ -63,11 +63,23 @@ namespace gc::world {
         return true;
     }
 
+    bool BlockStorage::setLiquid(int x, int y, int z, std::int32_t liquid) {
+        // поза чанками getBlock каже «повітря», а воно води не тримає
+        if (!isWaterloggable(getBlock(x, y, z)) || getLiquid(x, y, z) == liquid) {
+            return false;
+        }
+        const auto id = key(x >> 4, z >> 4);
+        chunks_.at(id).setLiquid(x & 15, y, z & 15, liquid);
+        changes_.push_back({.x = x, .y = y, .z = z, .block = liquid, .layer = 1});
+        touched_.push_back({.x = x, .y = y, .z = z});
+        modified_.insert(id);
+        return true;
+    }
+
     void BlockStorage::findFlowing(int cx, int cz) {
-        const auto water = types_.find(blocks::WATER.hash)->type;
         const auto isFlowing = [&](std::int32_t block) {
             const auto* found = types_.find(block);
-            return found && found->type == water && found->index != 0;  // 0 це джерело, воно й так на місці
+            return found && types_.has<Liquid>(*found) && found->index != 0;  // 0 це джерело, воно й так на місці
         };
         const auto look = [&](int chunkX, int chunkZ, int fromX, int toX, int fromZ, int toZ) {
             const auto* found = chunk(chunkX, chunkZ);

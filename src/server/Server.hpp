@@ -16,6 +16,7 @@
 #include <unordered_set>
 #include <utility>
 #include <vector>
+#include "LevelStore.hpp"
 #include "PlayerStore.hpp"
 #include "Replication.hpp"
 #include "Session.hpp"
@@ -121,6 +122,8 @@ namespace gc::server {
         // повідомлення й ефекти
         void relayChat(Session& session, const PlayerLink& link);
         void announce(const std::string& message);
+        void changeTime(Session& session, const game::TimeChange& change);  // відповідь на /time
+        void sendTime();                          // показує всім, котра година
         void sendStatus(Session& session) const;  // відповідь на /os
         void sendNearby(int x, int z, const protocol::OutboundPacket& packet, const Session* except = nullptr);
         // Показує гравцям поруч, що щойно зробили правила гри. breaker: хто зламав блок і вже сам
@@ -147,6 +150,7 @@ namespace gc::server {
         world::ChunkLoader loader_{source_};
         world::ChunkSaver saver_;
         PlayerStore playerStore_;
+        LevelStore levelStore_;
         tf::Executor executor_;       // паралельна робота всередині тіка
         tf::Executor background_{2};  // чанки й запис на диск
         game::World world_;

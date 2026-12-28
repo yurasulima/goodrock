@@ -173,14 +173,14 @@ namespace gc::test {
         }
 
         // клац предметом зі швидкого слота по грані блока
-        void click(int x, int y, int z, int face, int slot, float hitY = 0.f) {
+        void click(int x, int y, int z, int face, int slot, float hitY = 0.f, bool repeated = false) {
             BinaryWriter w;
             w.varint(0);
             w.boolean(false);
             w.varuint(2);  // використання предмета
             w.varuint(0);
             w.varint(0);  // по блоку
-            w.u8(1);
+            w.u8(repeated ? 2 : 1);  // кнопку тримають чи щойно натиснули
             w.blockPos(x, y, z);
             w.u8(static_cast<std::uint8_t>(face));
             w.varint(slot);

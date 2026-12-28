@@ -92,6 +92,7 @@ namespace gc::game {
             return world::items().toolOf(held().id);
         }
         void hold(int slot);     // вибрав швидкий слот, 0..8
+        void replaceOne(int slot, std::int16_t id);  // набрав чи вилив відро; у творчості предмет не міняється
         void consume(int slot);  // поставив блок чи з'їв: у виживанні предмет витрачається
         bool wearHeld();         // попрацював інструментом; false у творчості: там він не зношується
 

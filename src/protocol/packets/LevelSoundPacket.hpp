@@ -16,6 +16,9 @@ namespace gc::protocol {
         static constexpr std::string_view ITEM_USE_ON = "item.use.on";
         static constexpr std::string_view CHEST_OPEN = "chest.open";
         static constexpr std::string_view CHEST_CLOSE = "chest.closed";
+
+        static constexpr std::string_view BUCKET_FILL = "bucket.fill.water";
+        static constexpr std::string_view BUCKET_EMPTY = "bucket.empty.water";
         // block: хеш блока, що звучить; дерево й мідь скриплять по-різному
         LevelSoundPacket(std::string_view sound, Vec3 position, std::int32_t block)
             : sound_{sound}, position_{position}, block_{block} {}

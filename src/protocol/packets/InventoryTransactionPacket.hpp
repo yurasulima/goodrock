@@ -12,6 +12,7 @@ namespace gc::protocol {
         int face;                // 0 низ, 1 верх, 2 північ, 3 південь, 4 захід, 5 схід
         int slot;                // швидкий слот, 0..8
         bool upperHalf = false;  // влучив у верхню половину блока
+        bool repeated = false;   // кнопку тримають, клієнт сам повторює клік
     };
 
     // гравець викинув предмет клавішею
@@ -48,8 +49,8 @@ namespace gc::protocol {
                 return;
             }
             const auto action = r.varint();
-            r.u8();  // що спричинило
             BlockClick click{};
+            click.repeated = r.u8() == HELD_BUTTON;
             click.x = static_cast<int>(r.varint());
             click.y = static_cast<int>(r.varint());
             click.z = static_cast<int>(r.varint());
@@ -138,6 +139,8 @@ namespace gc::protocol {
         }
 
     private:
+        // що спричинило клік: 1 натиснув кнопку, 2 тримає її
+        static constexpr std::uint8_t HELD_BUTTON = 2;
         // тип пакета
         static constexpr std::uint64_t NORMAL = 0;
         static constexpr std::uint64_t USE_ITEM = 2;
