@@ -2,7 +2,7 @@
 
 #include <cstdint>
 #include <entt/entity/registry.hpp>
-
+#include <random>
 #include "CommandBuffer.hpp"
 #include "entity/SpatialGrid.hpp"
 #include "world/BlockStorage.hpp"
@@ -50,5 +50,6 @@ namespace gc::game {
         CommandBuffer commands_;
         std::uint64_t nextId_ = 2;  // 1: кожен гравець для самого себе
         int ticks_ = 0;
+        std::mt19937 random_{std::random_device{}()};  // для випадкових тіків блоків
     };
 }  // namespace gc::game

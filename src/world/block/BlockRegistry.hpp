@@ -27,7 +27,11 @@ namespace gc::world {
     struct Collision {
         bool solid;
     };
+    // компонент: блок час від часу змінюється сам, від випадкового тіка
+    struct RandomTicks {};
 
+    // компонент: грядка; потребує єдиної властивості moisturized_amount
+    struct Farmland {};
     // компонент: що випадає замість самого блока; порожнє ім'я: нічого
     struct Loot {
         std::string_view item;

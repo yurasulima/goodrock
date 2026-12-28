@@ -68,7 +68,8 @@ namespace gc::world {
 
         registry.add("minecraft:grass_block", Mineable{0.6f, ToolKind::SHOVEL}, Loot{"minecraft:dirt"});
         registry.add("minecraft:grass_path", Mineable{0.65f, ToolKind::SHOVEL}, Loot{"minecraft:dirt"}); // новий
-        registry.add("minecraft:farmland", {MOISTURIZED_AMOUNT}, Mineable{0.6f, ToolKind::SHOVEL}, Loot{"minecraft:dirt"});
+        registry.add("minecraft:farmland", {MOISTURIZED_AMOUNT}, Mineable{0.6f, ToolKind::SHOVEL}, Loot{"minecraft:dirt"},
+                     RandomTicks{}, Farmland{});
         registry.add("minecraft:dirt", Mineable{0.5f, ToolKind::SHOVEL});
         registry.add("minecraft:sand", Mineable{0.5f, ToolKind::SHOVEL});
         registry.add("minecraft:gravel", Mineable{0.6f, ToolKind::SHOVEL});

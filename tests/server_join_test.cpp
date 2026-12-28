@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "Client.hpp"
+#include "StarterKit.hpp"
 #include "game/PlayerData.hpp"
 #include "storage/MemoryStore.hpp"
 
@@ -152,6 +153,7 @@ TEST_CASE("різні акаунти й гравці без номера одн�
 
 TEST_CASE("гравець і світ переживають перезапуск сервера") {
     const auto store = std::make_shared<storage::MemoryStore>();
+    store->put({{game::playerKey("42"), game::packPlayer(test::playerWithBlocks())}});
     {
         server::Server server{store};
         Client client{"Гравець", "42"};

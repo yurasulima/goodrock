@@ -38,8 +38,59 @@ namespace gc::world {
         updateEntity(chunk, Chunk::cellAt(x & 15, y, z & 15), before, block);
         changes_.push_back({.x = x, .y = y, .z = z, .block = block});
         modified_.insert(it->first);
+        if (hasRandomTicks(block)) {
+            growing_[it->first] |= 1u << ((y - Chunk::MIN_Y) / Chunk::SIZE);
+        }
         return true;
     }
+
+    bool BlockStorage::hasRandomTicks(std::int32_t block) const {
+        const auto* found = types_.find(block);
+        return found && types_.has<RandomTicks>(*found);
+    }
+
+    void BlockStorage::findGrowing(int cx, int cz, const Chunk& chunk) {
+        std::uint32_t cubes = 0;
+        for (int i = 0; i < Chunk::SUB_CHUNKS; ++i) {
+            // палітра це список видів у кубі, тож усі 4096 блоків перебирати не треба
+            const auto& palette = chunk.subChunks()[i].palette();
+            if (std::ranges::any_of(palette, [this](std::int32_t block) { return hasRandomTicks(block); })) {
+                cubes |= 1u << i;
+            }
+        }
+        if (cubes != 0) {
+            growing_[key(cx, cz)] = cubes;
+        }
+    }
+
+    std::vector<core::BlockPos> BlockStorage::pickRandomTicks(std::mt19937& random) {
+        std::vector<core::BlockPos> picked;
+        for (auto it = growing_.begin(); it != growing_.end();) {
+            const auto [id, cubes] = *it;
+            const auto found = chunks_.find(id);
+            if (found == chunks_.end()) {
+                it = growing_.erase(it);  // чанк вивантажили
+                continue;
+            }
+            const int cx = static_cast<std::int32_t>(id >> 32);
+            const int cz = static_cast<std::int32_t>(id);
+            for (int i = 0; i < Chunk::SUB_CHUNKS; ++i) {
+                if ((cubes >> i & 1) == 0) {
+                    continue;
+                }
+                const auto number = random();
+                const int x = number & 15;
+                const int y = number >> 4 & 15;
+                const int z = number >> 8 & 15;
+                if (hasRandomTicks(found->second.subChunks()[i].get(x, y, z))) {
+                    picked.push_back({.x = cx * Chunk::SIZE + x, .y = Chunk::MIN_Y + i * Chunk::SIZE + y, .z = cz * Chunk::SIZE + z});
+                }
+            }
+            ++it;
+        }
+        return picked;
+    }
+
     const BlockEntity* BlockStorage::entity(int x, int y, int z) const {
         const auto* found = Chunk::insideHeight(y) ? chunk(x >> 4, z >> 4) : nullptr;
         return found ? found->entity(x & 15, y, z & 15) : nullptr;

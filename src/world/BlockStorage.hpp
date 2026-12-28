@@ -5,7 +5,8 @@
 #include <unordered_set>
 #include <utility>
 #include <vector>
-
+#include <random>
+#include "core/Types.hpp"
 #include "Chunk.hpp"
 #include "ChunkSource.hpp"
 #include "block/BlockRegistry.hpp"
@@ -37,7 +38,9 @@ namespace gc::world {
         std::vector<BlockChange> takeChanges() {
             return std::exchange(changes_, {});
         }
-
+        // Випадкові тіки: бере один випадковий блок із кожного куба, де є кому рости чи сохнути,
+        // і віддає ті, що справді мають RandomTicks
+        std::vector<core::BlockPos> pickRandomTicks(std::mt19937& random);
         // чанки, що з'явилися з минулого виклику
         std::vector<std::pair<int, int>> takeLoaded() {
             return std::exchange(loaded_, {});
@@ -64,6 +67,7 @@ namespace gc::world {
         void insert(int cx, int cz, const Chunk& chunk) {
             if (chunks_.try_emplace(key(cx, cz), chunk).second) {
                 loaded_.emplace_back(cx, cz);
+                findGrowing(cx, cz, chunk);
             }
         }
         // прибирає збережені чанки, для яких needed(cx, cz) каже false; повертає, скільки прибрав
@@ -83,12 +87,15 @@ namespace gc::world {
 
     private:
         void updateEntity(Chunk& chunk, std::uint32_t cell, std::int32_t before, std::int32_t after) const;
+        bool hasRandomTicks(std::int32_t block) const;
+        void findGrowing(int cx, int cz, const Chunk& chunk);
         static std::uint64_t key(int cx, int cz) {
             return (static_cast<std::uint64_t>(static_cast<std::uint32_t>(cx)) << 32) | static_cast<std::uint32_t>(cz);
         }
         std::vector<std::pair<int, int>> loaded_;
         BlockRegistry types_ = vanillaBlocks();
         std::unordered_map<std::uint64_t, Chunk> chunks_;
+        std::unordered_map<std::uint64_t, std::uint32_t> growing_;  // чанк і біти його кубів, де є RandomTicks
         std::vector<BlockChange> changes_;
         std::unordered_set<std::uint64_t> modified_;  // змінені, ще не збережені
         std::unordered_set<std::uint64_t> saving_;    // саме зараз пишуться на диск

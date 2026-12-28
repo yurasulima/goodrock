@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "Client.hpp"
+#include "StarterKit.hpp"
 #include "game/PlayerData.hpp"
 #include "storage/MemoryStore.hpp"
 #include "world/block/Blocks.hpp"
@@ -38,7 +39,7 @@ namespace {
         }
 
         static game::PlayerData playerIn(game::GameMode mode) {
-            auto data = game::newPlayer();
+            auto data = test::playerWithBlocks();
             data.mode = mode;
             return data;
         }
@@ -202,7 +203,7 @@ TEST_CASE("клік відкриває люк, а навпочіпки з бло
         return world::blockHash("minecraft:trapdoor",
                                 {{"direction", 3}, {"open_bit", open}, {"upside_down_bit", false}});
     };
-    auto data = game::newPlayer();
+    auto data = test::playerWithBlocks();
     data.mode = game::GameMode::SURVIVAL;
     data.inventory.clear(0);
     data.inventory.put(0, TRAPDOOR, 5);
@@ -240,7 +241,7 @@ namespace {
 
     // двері в першому слоті, решта як у новачка
     game::PlayerData withDoors(game::GameMode mode) {
-        auto data = game::newPlayer();
+        auto data = test::playerWithBlocks();
         data.mode = mode;
         data.inventory.clear(0);
         data.inventory.put(0, world::itemId("minecraft:wooden_door"), 5);
@@ -439,7 +440,7 @@ TEST_CASE("копання припиняється, коли гравець ві
 
 TEST_CASE("зміни блоків не йдуть гравцеві, який далеко") {
     Fixture f;
-    auto data = game::newPlayer();
+    auto data = test::playerWithBlocks();
     data.position.x = 500.f;
     f.store->put({{game::playerKey("2"), game::packPlayer(data)}});
     Client distant{"Далекий", "2"};
@@ -456,11 +457,11 @@ TEST_CASE("зміни блоків не йдуть гравцеві, який д
 }
 
 TEST_CASE("у повний інвентар предмет підбирається частково, решта лежить") {
-    auto full = game::newPlayer();
+    auto full = test::playerWithBlocks();
     for (int slot = 0; slot < game::Inventory::SLOTS; ++slot) {
         full.inventory.put(slot, 1, slot == 5 ? 62 : 64);
     }
-    auto rich = game::newPlayer();
+    auto rich = test::playerWithBlocks();
     rich.inventory.put(0, 1, 5);
     Fixture f;
     f.store->put({{game::playerKey("2"), game::packPlayer(full)}, {game::playerKey("3"), game::packPlayer(rich)}});
@@ -492,7 +493,7 @@ TEST_CASE("у творчості копання з PlayerAuthInput не врах
 }
 
 TEST_CASE("предмет із курсора повертається, коли інвентар закрили") {
-    auto data = game::newPlayer();
+    auto data = test::playerWithBlocks();
     data.inventory.put(game::Inventory::CURSOR, data.inventory.at(2).id, 5);  // такий самий предмет уже є в слоті 2
     Fixture f;
     f.player.session->setPlayer(data);
@@ -507,7 +508,7 @@ TEST_CASE("предмет із курсора повертається, коли
 }
 
 TEST_CASE("предмет із курсора не зникає, коли інвентар повний") {
-    auto data = game::newPlayer();
+    auto data = test::playerWithBlocks();
     data.mode = game::GameMode::SURVIVAL;
     for (int slot = 0; slot < game::Inventory::SLOTS; ++slot) {
         data.inventory.put(slot, 1, 64);

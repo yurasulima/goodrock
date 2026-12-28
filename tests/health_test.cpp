@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "Client.hpp"
+#include "StarterKit.hpp"
 #include "game/Falling.hpp"
 #include "game/PlayerData.hpp"
 #include "storage/MemoryStore.hpp"
@@ -26,7 +27,7 @@ namespace {
     // гравець у виживанні стоїть на землі, поруч глядач у творчості
     struct Fixture {
         explicit Fixture(int health = game::MAX_HEALTH) {
-            auto data = game::newPlayer();
+            auto data = test::playerWithBlocks();
             data.mode = game::GameMode::SURVIVAL;
             data.health = health;
             store = storeWith(data);

@@ -4,7 +4,7 @@
 #include <cmath>
 #include <map>
 #include <tuple>
-
+#include "Farming.hpp"
 #include "entity/Movement.hpp"
 #include "entity/Wander.hpp"
 #include "world/block/Blocks.hpp"
@@ -47,6 +47,9 @@ namespace gc::game {
         applyCommands();
 
         furnaces_.tick(blocks_);
+        for (const auto at : blocks_.pickRandomTicks(random_)) {
+            tickFarmland(blocks_, at);
+        }
         entity::wander(registry_, dt);
         entity::move(registry_, blocks_, dt);
         entity::moveItems(registry_, blocks_, dt);

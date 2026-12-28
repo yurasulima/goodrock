@@ -3,6 +3,7 @@
 #include <stdexcept>
 #include <thread>
 
+#include "StarterKit.hpp"
 #include "core/BinaryStream.hpp"
 #include "game/PlayerData.hpp"
 #include "server/PlayerStore.hpp"
@@ -50,7 +51,7 @@ namespace {
 }  // namespace
 
 TEST_CASE("дані гравця переживають запис і читання") {
-    auto player = game::newPlayer();
+    auto player = test::playerWithBlocks();
     player.position = {-100.5f, 40.f, 2000.25f};
     player.pitch = 12.f;
     player.yaw = -90.f;
@@ -68,7 +69,7 @@ TEST_CASE("дані гравця переживають запис і читан
 }
 
 TEST_CASE("режим гри зберігається, а старі записи читаються") {
-    auto player = game::newPlayer();
+    auto player = test::playerWithBlocks();
     player.mode = game::GameMode::SURVIVAL;
     auto data = game::packPlayer(player);
     CHECK(game::unpackPlayer(data).mode == game::GameMode::SURVIVAL);
@@ -82,7 +83,7 @@ TEST_CASE("режим гри зберігається, а старі запис�
 }
 
 TEST_CASE("здоров'я зберігається, а в старому записі воно повне") {
-    auto player = game::newPlayer();
+    auto player = test::playerWithBlocks();
     player.health = 7;
     CHECK(game::unpackPlayer(game::packPlayer(player)).health == 7);
     CHECK(game::unpackPlayer(oldRecord(player, 3)).health == 7);
@@ -90,7 +91,7 @@ TEST_CASE("здоров'я зберігається, а в старому зап
 }
 
 TEST_CASE("зношеність зберігається, а в старому записі інструмент цілий") {
-    auto player = game::newPlayer();
+    auto player = test::playerWithBlocks();
     player.inventory.put(5, world::itemId("minecraft:iron_pickaxe"), 1, 200);
     CHECK(game::unpackPlayer(game::packPlayer(player)).inventory.at(5).damage == 200);
 
@@ -100,7 +101,7 @@ TEST_CASE("зношеність зберігається, а в старому �
 }
 
 TEST_CASE("хто провалився під світ, з'явиться на спавні") {
-    auto player = game::newPlayer();
+    auto player = test::playerWithBlocks();
     player.position = {500.f, -200.f, 500.f};
     CHECK(game::unpackPlayer(game::packPlayer(player)).position.x == 8.f);
 }
@@ -110,7 +111,7 @@ TEST_CASE("PlayerStore віддає свіже й повторює невдал�
     tf::Executor executor{1};
     server::PlayerStore store{disk};
     auto player = store.load("1");
-    CHECK(player.inventory.at(0).id == 1);  // новий гравець
+    CHECK(player.inventory.at(0).empty());  // новий гравець приходить із порожніми руками
 
     player.position.x = 77.f;
     store.save("1", player);
