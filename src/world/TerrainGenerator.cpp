@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-
+#include "Random.hpp"
 #include "OreGenerator.hpp"
 #include "block/Blocks.hpp"
 
@@ -64,7 +64,40 @@ namespace gc::world {
             return randomAt(seed + 2, x, z) < patch * patch * 0.6f;
         }
     }  // namespace
+    std::vector<Tree> HillsGenerator::treesOf(int cx, int cz) const {
+        constexpr int ATTEMPTS = 10;  // стільки дерев у найгустішому лісі, решта чанків має менше
+        constexpr int GLADE = 12;     // біля спавну галявина, щоб ніхто не з'явився у стовбурі
 
+        std::vector<Tree> trees;
+        Random random{chunkSeed(cx, cz, seed_ + 3)};
+        for (int i = 0; i < ATTEMPTS; ++i) {
+            // числа беремо завжди однаково, навіть якщо дерево не приживеться
+            const int x = cx * Chunk::SIZE + static_cast<int>(random.between(0.f, Chunk::SIZE));
+            const int z = cz * Chunk::SIZE + static_cast<int>(random.between(0.f, Chunk::SIZE));
+            const float luck = random.unit();
+            const bool birch = random.unit() < 0.2f;
+            const int height = static_cast<int>(random.between(4.f, 7.f)) + (birch ? 1 : 0);
+
+            // ліс там, де шум великий; деінде зрідка стоїть одне дерево
+            const float forest = std::max((noise(seed_ + 4, x, z, 5) - 0.5f) * 2.5f, 0.02f);
+            const bool nearSpawn = std::abs(x - SPAWN) < GLADE && std::abs(z - SPAWN) < GLADE;
+            const bool crowded = std::ranges::any_of(
+                    trees, [&](const Tree& other) { return std::abs(other.x - x) < 3 && std::abs(other.z - z) < 3; });
+            if (luck >= forest || nearSpawn || crowded) {
+                continue;
+            }
+            const int top = surfaceHeight(x, z);
+            if (top > WATER_LEVEL + 1) {  // не на піску й не під водою
+                trees.push_back({.x = x,
+                                 .y = top + 1,
+                                 .z = z,
+                                 .height = height,
+                                 .log = birch ? blocks::BIRCH_LOG.hash : blocks::OAK_LOG.hash,
+                                 .leaves = birch ? blocks::BIRCH_LEAVES.hash : blocks::OAK_LEAVES.hash});
+            }
+        }
+        return trees;
+    }
     int HillsGenerator::surfaceHeight(int x, int z) const {
         const float hills = noise(seed_, x, z, 6);              // великі пагорби
         const float height = 8.f + hills * hills * 48.f  // квадрат: рівні долини, круті вершини
@@ -107,6 +140,14 @@ namespace gc::world {
             }
         }
         placeOres(chunk, cx, cz, seed_, ORES);
+        // крона сусіднього дерева може заходити до нас, тому проходимо і його чанк
+        for (int dx = -1; dx <= 1; ++dx) {
+            for (int dz = -1; dz <= 1; ++dz) {
+                for (const auto& tree : treesOf(cx + dx, cz + dz)) {
+                    placeTree(chunk, cx, cz, tree);
+                }
+            }
+        }
         return chunk;
     }
 }  // namespace gc::world

@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <stdexcept>
 #include <utility>
-
+#include <cstddef>
 namespace gc::world {
     namespace {
         // найменший дозволений розмір, у який влазить такий номер
@@ -81,12 +81,28 @@ namespace gc::world {
     }
 
     void PalettedStorage::resize(int bits) {
-        const PalettedStorage old = *this;
-        const int perWord = 32 / bits;
-        bits_ = bits;
-        words_.assign((VOLUME + perWord - 1) / perWord, 0);
-        for (int cell = 0; cell < VOLUME; ++cell) {
-            setIndex(cell, old.indexAt(cell));
+        const int oldBits = std::exchange(bits_, bits);
+        const auto oldWords = std::exchange(words_, std::vector<std::uint32_t>(wordCount(bits)));
+        if (oldBits == 0) {
+            return;  // куб був з одного блока, усі номери вже нулі
+        }
+
+        // переписуємо номери підряд, без ділення на кожному
+        const int oldPerWord = 32 / oldBits;
+        const std::uint32_t oldMask = (1u << oldBits) - 1;
+        std::size_t target = 0;  // слово, у яке зараз пишемо
+        int shift = 0;           // і місце в ньому
+        int cell = 0;
+        for (std::uint32_t word : oldWords) {
+            for (int i = 0; i < oldPerWord && cell < VOLUME; ++i, ++cell) {
+                words_[target] |= (word & oldMask) << shift;
+                word >>= oldBits;
+                shift += bits;
+                if (shift + bits > 32) {  // наступний номер сюди вже не влізе
+                    shift = 0;
+                    ++target;
+                }
+            }
         }
     }
 }  // namespace gc::world

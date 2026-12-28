@@ -1,7 +1,8 @@
 #pragma once
 
 #include <cstdint>
-
+#include <vector>
+#include "Trees.hpp"
 #include "Chunk.hpp"
 #include "gen/Generator.hpp"
 
@@ -18,6 +19,8 @@ namespace gc::world {
         }
 
     private:
+        // дерева, стовбури яких стоять у цьому чанку; крони можуть заходити до сусідів
+        std::vector<Tree> treesOf(int cx, int cz) const;
         std::uint32_t seed_;
     };
 }  // namespace gc::world
