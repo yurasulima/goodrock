@@ -243,7 +243,9 @@ namespace gc::world {
         registry.add("minecraft:netherite_hoe", 623, Category::EQUIPMENT, MaxStack{1},
                      Tool{ToolKind::HOE, ToolTier::DIAMOND, 9.f}, Durability{2031});
         registry.add("minecraft:grass_path", 198, Category::NATURE);
-        // мапа з картинкою; по одній у слоті, бо картинки різні
+        registry.add("minecraft:paper", 389, Category::ITEMS);
+        registry.add("minecraft:empty_map", 526, Category::EQUIPMENT);
+        // намальована мапа; по одній у слоті, бо всі вони різні
         registry.add("minecraft:filled_map", 423, Category::EQUIPMENT, MaxStack{1}, Hidden{});
 
         const auto blocks = vanillaBlocks();

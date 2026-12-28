@@ -64,6 +64,7 @@ namespace gc::protocol {
                 click_ = click;
             }
             usedItem_ = action == CLICK_AIR;
+            repeated_ = click.repeated;
         }
 
         // той самий клік усередині PlayerAuthInput: нам він не потрібен, але його треба пройти
@@ -104,6 +105,10 @@ namespace gc::protocol {
         // почав користуватися предметом у руці або щойно доїв
         bool usedItem() const {
             return usedItem_;
+        }
+        // кнопку не щойно натиснули, а тримають
+        bool repeated() const {
+            return repeated_;
         }
         // відпустив кнопку, не доївши
         bool releasedItem() const {
@@ -152,6 +157,7 @@ namespace gc::protocol {
         static constexpr std::uint64_t RELEASE_ITEM = 4;
         static constexpr std::int64_t CLICK_AIR = 1;
         bool usedItem_ = false;
+        bool repeated_ = false;
         bool releasedItem_ = false;
         // викидання це дві дії: у слоті стало менше, а у світі з'явився предмет
 

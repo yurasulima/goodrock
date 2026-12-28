@@ -432,7 +432,8 @@ std::vector<Stack *> pointersTo(Slots &slots) {
                     }
                     break;
                 case MAP_INFO_REQUEST:
-                    if (isInGame() && mapRequests_.size() < 64) {
+                    // інвентар клієнт отримує ще до появи у світі, тоді ж і питає про мапи, причому лише раз
+                    if ((state_ == State::SPAWNING || isInGame()) && mapRequests_.size() < 64) {
                         mapRequests_.push_back(packet.varint()); // далі точки від клієнта: вони нам не потрібні
                     }
                     break;
@@ -561,6 +562,9 @@ std::vector<Stack *> pointersTo(Slots &slots) {
         }
         if (transaction.usedItem() && player_.eatHeld(ticks_)) {
             sendInventory();
+        }
+        if (transaction.usedItem() && !transaction.repeated() && canAct()) {
+            clickedAir_ = true;
         }
         if (transaction.releasedItem()) {
             player_.stopEating();

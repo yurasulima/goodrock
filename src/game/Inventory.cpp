@@ -41,14 +41,14 @@ namespace gc::game {
             stack = {};  // зламався
         }
     }
-    void Inventory::replaceOne(int slot, std::int16_t id) {
+    void Inventory::replaceOne(int slot, std::int16_t id, std::int64_t map) {
         if (!remove(slot, 1)) {
             return;
         }
         if (at(slot).empty()) {
-            put(slot, id, 1);
-        } else if (add(id, 1) > 0) {
-            dropped_.push_back({.id = id, .count = 1, .stackId = world::nextStackId()});
+            put(slot, id, 1, 0, map);
+        } else if (add(id, 1, 0, map) > 0) {
+            dropped_.push_back({.id = id, .count = 1, .stackId = world::nextStackId(), .map = map});
         }
     }
 

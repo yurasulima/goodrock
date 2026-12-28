@@ -40,6 +40,14 @@ namespace gc::world {
                         },
                         {{'P', PLANKS}});
 
+            book.shaped({"minecraft:empty_map"},
+                        {
+                            "PPP",
+                            "PPP",
+                            "PPP"
+                        },
+                        {{'P', "minecraft:paper"}});
+
             book.shaped({"minecraft:stone_bricks", 4},
                         {
                             "SS",

@@ -10,6 +10,7 @@
 #include "entity/SpatialGrid.hpp"
 #include "world/BlockStorage.hpp"
 #include "Furnaces.hpp"
+#include "MapPainter.hpp"
 #include "Maps.hpp"
 #include "Water.hpp"
 #include "WorldTime.hpp"
@@ -49,6 +50,9 @@ namespace gc::game {
         Maps& maps() {
             return maps_;
         }
+        MapPainter& mapPainter() {
+            return mapPainter_;
+        }
         // котра година, у тіках від створення світу
         std::int64_t time() const {
             return time_;
@@ -74,6 +78,7 @@ namespace gc::game {
         Furnaces furnaces_;
         Water water_;
         Maps maps_;
+        MapPainter mapPainter_;
         world::ChunkSource source_;
         world::BlockStorage blocks_;
         entt::registry registry_;

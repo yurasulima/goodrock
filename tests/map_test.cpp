@@ -1,4 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
+#include <algorithm>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -6,6 +7,7 @@
 #include <goodrock/Mod.hpp>
 #include <memory>
 #include <optional>
+#include <random>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -13,6 +15,7 @@
 
 #include "BareHills.hpp"
 #include "Client.hpp"
+#include "game/MapPainter.hpp"
 #include "game/Maps.hpp"
 #include "game/PlayerData.hpp"
 #include "mod/LoadedMod.hpp"
@@ -23,6 +26,7 @@
 #include "world/BlockEntity.hpp"
 #include "world/ChunkCodec.hpp"
 #include "world/block/Blocks.hpp"
+#include "world/block/MapColors.hpp"
 #include "world/item/Items.hpp"
 
 using namespace gc;
@@ -63,6 +67,7 @@ namespace {
     struct ShownMap {
         std::int64_t id = 0;
         std::vector<std::uint8_t> pixels;
+        int width = 0, height = 0, x = 0, y = 0;
     };
 
     std::vector<ShownMap> shownMaps(const std::vector<Received>& packets) {
@@ -85,13 +90,14 @@ namespace {
             r.u8();  // масштаб
             CHECK_FALSE(r.boolean());
             CHECK_FALSE(r.boolean());
-            for (const int expected : {128, 128, 0, 0}) {
+            for (int* value : {&map.width, &map.height, &map.x, &map.y}) {
                 CHECK(r.boolean());
-                CHECK(r.varint() == expected);
+                *value = static_cast<int>(r.varint());
             }
             CHECK(r.boolean());
-            CHECK(r.varuint() == 128 * 128);
-            const auto pixels = r.bytes(128 * 128 * 4);
+            const auto count = static_cast<std::size_t>(map.width * map.height);
+            CHECK(r.varuint() == count);
+            const auto pixels = r.bytes(count * 4);
             map.pixels = {pixels.begin(), pixels.end()};
             CHECK(r.remaining() == 0);
             result.push_back(std::move(map));
@@ -104,6 +110,30 @@ namespace {
         w.varint(id);
         w.le(std::uint32_t{0});
         client.send(PacketId::MAP_INFO_REQUEST, w);
+    }
+
+    // права кнопка в повітрі
+    void useInAir(Client& client, bool repeated = false) {
+        BinaryWriter w;
+        w.varint(0);
+        w.boolean(false);
+        w.varuint(2);
+        w.varuint(0);
+        w.varint(1);  // не по блоку
+        w.u8(repeated ? 2 : 1);
+        w.blockPos(0, 0, 0);
+        w.u8(255);
+        w.varint(0);
+        w.u8(0);
+        w.le(std::uint16_t{0});
+        w.le(std::uint16_t{0});
+        w.varuint(0);
+        w.boolean(false);
+        w.varuint(0);
+        w.string("");
+        w.vec3({});
+        w.vec3({});
+        client.send(PacketId::INVENTORY_TRANSACTION, w);
     }
 
     const world::ItemStack& firstSlot(const Client& client) {
@@ -145,6 +175,8 @@ TEST_CASE("мапа: мод дає картинку, клієнт отримує
     CHECK(id > 0);
     CHECK(firstSlot(player).id == world::itemId("minecraft:filled_map"));
     CHECK(firstSlot(player).map == id);
+    CHECK(shownMaps(player.take()).size() == 1);  // мапа одразу в руці: сервер показує її, не чекаючи запиту
+    server.tick();
     CHECK(shownMaps(player.take()).empty());
 
     askMap(player, id);
@@ -247,6 +279,19 @@ TEST_CASE("мапа: картинка зберігається у світі й 
     REQUIRE(maps.size() == 1);
     CHECK(maps[0].pixels[0] == 200);
     CHECK(maps[0].pixels[3] == 255);
+}
+
+TEST_CASE("мапа: клієнт просить картинку ще до того, як з'явився у світі") {
+    const auto store = std::make_shared<storage::MemoryStore>();
+    server::Server server{store, std::make_shared<BareHills>()};
+    addMod(server, [](goodrock::Server& s) { s.setMap("test:red", filled({.red = 200})); });
+    Client player;
+    // мапа лежить в інвентарі з минулого разу: клієнт бачить її одразу і питає лише раз
+    player.beforeSpawn = [&] { askMap(player, game::Maps::idOf("test:red")); };
+    player.join(server);
+    const auto maps = shownMaps(player.take());
+    REQUIRE(maps.size() == 1);
+    CHECK(maps[0].pixels[0] == 200);
 }
 
 TEST_CASE("мапа: та сама картинка не пишеться вдруге, а зіпсована не заважає") {
@@ -362,4 +407,163 @@ TEST_CASE("дані предмета: зношеність і номер мап�
     CHECK(r.le<std::uint64_t>() == 0x1122334455667788);
     CHECK(r.u8() == 0);
     CHECK(r.remaining() == 8);
+}
+
+TEST_CASE("мапа місцевості: номер пам'ятає своє місце") {
+    using game::Maps;
+    for (const Maps::Region region : {Maps::Region{0, 0}, {-1, 1}, {5, -7}, {-200000, 200000}}) {
+        const auto map = Maps::terrainId(region, 0xffffffff);
+        CHECK(map > 0);
+        CHECK(Maps::regionOf(map) == region);
+        CHECK(Maps::regionOf(Maps::terrainId(region, 0)) == region);
+    }
+    CHECK_FALSE(Maps::regionOf(Maps::idOf("pictures:rainbow")));
+    CHECK_FALSE(Maps::regionOf(0));
+
+    Maps maps;
+    std::mt19937 random{1};
+    CHECK(Maps::regionOf(game::MapPainter::create(maps, 63, -64, random)) == Maps::Region{0, 0});
+    CHECK(Maps::regionOf(game::MapPainter::create(maps, 64, -65, random)) == Maps::Region{1, -1});
+}
+
+TEST_CASE("мапа місцевості: у кожного блока є колір, крім повітря і скла") {
+    const auto types = world::vanillaBlocks();
+    for (const auto& item : world::items().all()) {
+        const auto* block = types.find(world::items().blockOf(item.id));
+        if (block && item.name != "minecraft:glass") {
+            INFO(item.name);
+            CHECK(world::mapColor(types.get<world::BlockType>(*block)->name));
+        }
+    }
+    CHECK_FALSE(world::mapColor("minecraft:air"));
+    CHECK_FALSE(world::mapColor("minecraft:glass"));
+    CHECK(world::mapColor("minecraft:stripped_dark_oak_log") != world::mapColor("minecraft:oak_log"));
+}
+
+TEST_CASE("мапа місцевості: колір, схили, вода і скло") {
+    world::BlockStorage blocks{0};  // чанк (0, 0)
+    const auto put = [&](int x, int y, int z, std::string_view name) {
+        REQUIRE(blocks.setBlock(x, y, z, blocks.types().find(name)->hash));
+    };
+    for (int x = 0; x < 16; ++x) {
+        for (int z = 0; z < 16; ++z) {
+            put(x, 200, z, "minecraft:sand");
+        }
+    }
+    put(4, 201, 4, "minecraft:snow");
+    put(8, 210, 8, "minecraft:glass");
+    for (int y = 201; y <= 212; ++y) {
+        put(12, y, 12, "minecraft:water");
+    }
+
+    game::Maps maps;
+    game::MapPainter painter;
+    std::mt19937 random{1};
+    const auto map = game::MapPainter::create(maps, 0, 0, random);
+    for (std::uint64_t tick = 0; tick < 32; ++tick) {
+        painter.paint(blocks, maps, map, 0, 0, tick);
+    }
+    const auto at = [&](int x, int z) {
+        // (0, 0) світу це середина мапи
+        const auto* p = maps.find(map)->data() + ((z + 64) * 128 + x + 64) * 4;
+        return std::vector<int>{p[0], p[1], p[2], p[3]};
+    };
+    const std::vector sand{247 * 220 / 255, 233 * 220 / 255, 163 * 220 / 255, 255};
+    CHECK(at(2, 2) == sand);
+    CHECK(at(4, 4) == std::vector{255, 255, 255, 255});                                  // вище за північного сусіда
+    CHECK(at(4, 5) == std::vector{247 * 180 / 255, 233 * 180 / 255, 163 * 180 / 255, 255});  // нижче
+    CHECK(at(8, 8) == sand);                                                             // крізь скло
+    CHECK(at(12, 12) == std::vector{64 * 180 / 255, 64 * 180 / 255, 180, 255});          // глибока вода темна
+    CHECK(at(-1, 0) == std::vector{0, 0, 0, 0});                                         // чанк не завантажений
+
+    CHECK(maps.takeTiles().size() == 1);
+    painter.paint(blocks, maps, map, 0, 0, 18);  // нічого не змінилося: слати нічого
+    for (std::uint64_t tick = 0; tick < 32; ++tick) {
+        painter.paint(blocks, maps, map, 0, 0, tick);
+    }
+    CHECK(maps.takeTiles().empty());
+    for (std::uint64_t tick = 0; tick < 32; ++tick) {
+        put(1, 201, 1, tick % 2 == 0 ? "minecraft:snow" : "minecraft:air");
+        painter.paint(blocks, maps, map, 1000, 0, tick);  // гравець далеко від мапи
+    }
+    CHECK(maps.takeTiles().empty());
+}
+
+TEST_CASE("порожня мапа: правою кнопкою стає намальованою") {
+    const auto store = std::make_shared<storage::MemoryStore>();
+    const auto generator = std::make_shared<BareHills>();
+    const auto empty = world::itemId("minecraft:empty_map");
+    const auto filled = world::itemId("minecraft:filled_map");
+    std::int64_t map = 0;
+    {
+        server::Server server{store, generator};
+        Client player;
+        player.join(server);
+        auto& hero = player.session->player();
+        auto& inventory = hero.inventory();
+        hero.setMode(game::GameMode::SURVIVAL);
+        inventory.put(0, empty, 2);
+        player.hold(0);
+        useInAir(player, true);  // кнопку просто тримають
+        server.tick();
+        CHECK(inventory.at(0).count == 2);
+
+        useInAir(player);
+        server.tick();
+        CHECK(inventory.at(0).id == empty);
+        CHECK(inventory.at(0).count == 1);
+        int slot = 1;
+        while (slot < game::Inventory::SLOTS && inventory.at(slot).id != filled) {
+            ++slot;
+        }
+        REQUIRE(slot < game::Inventory::SLOTS);
+
+        useInAir(player);
+        server.tick();
+        REQUIRE(inventory.at(0).id == filled);
+        map = inventory.at(0).map;
+        CHECK(map != inventory.at(slot).map);  // те саме місце, але мапи різні
+        player.take();
+
+        askMap(player, map);
+        server.tick();
+        auto shown = shownMaps(player.take());
+        // на запит іде вся, далі шматками
+        CHECK(std::ranges::count(shown, 128, &ShownMap::width) == 1);
+        int tiles = 0;
+        for (int i = 0; i < 40; ++i) {
+            server.tick();
+            for (const auto& part : shownMaps(player.take())) {
+                CHECK(part.id == map);
+                CHECK(part.width == 16);
+                CHECK(part.height == 16);
+                CHECK(part.x % 16 == 0);
+                CHECK(part.y <= 112);
+                ++tiles;
+            }
+        }
+        CHECK(tiles > 10);
+        server.stop();
+    }
+
+    // після перезапуску намальоване лишається
+    server::MapStore saved{store};
+    const auto pixels = saved.load(map);
+    REQUIRE(pixels);
+    CHECK((*pixels)[(64 * 128 + 64) * 4 + 3] == 255);
+}
+
+TEST_CASE("порожня мапа: у творчості лишається в руці") {
+    server::Server server{std::make_shared<storage::MemoryStore>(), std::make_shared<BareHills>()};
+    Client player;
+    player.join(server);
+    auto& hero = player.session->player();
+    hero.setMode(game::GameMode::CREATIVE);
+    hero.inventory().put(0, world::itemId("minecraft:empty_map"), 1);
+    player.hold(0);
+    useInAir(player);
+    server.tick();
+    CHECK(hero.inventory().at(0).id == world::itemId("minecraft:empty_map"));
+    CHECK(hero.inventory().at(1).id == world::itemId("minecraft:filled_map"));
+    CHECK(game::Maps::regionOf(hero.inventory().at(1).map));
 }

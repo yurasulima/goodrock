@@ -125,6 +125,7 @@ namespace gc::server {
         // повідомлення й ефекти
         void relayChat(Session& session, const PlayerLink& link);
         void runCommands(Session& session, const PlayerLink& link);  // команди з модів
+        void useMap(Session& session, const PlayerLink& link);       // розгортає порожню мапу й малює ту, що в руці
         void sendMaps();                                             // картинки мап: кому треба і що змінилося
         void announce(const std::string& message);
         void changeTime(Session& session, const game::TimeChange& change);  // відповідь на /time

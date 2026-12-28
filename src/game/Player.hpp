@@ -87,6 +87,9 @@ namespace gc::game {
         const ItemStack& held() const {
             return inventory_.at(heldSlot_);
         }
+        int heldSlot() const {
+            return heldSlot_;
+        }
         // особисті предмети: ті самі в кожній ендер-скрині, після смерті лишаються
         EnderSlots& enderChest() {
             return enderChest_;

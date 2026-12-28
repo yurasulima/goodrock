@@ -11,9 +11,17 @@ namespace gc::protocol {
     public:
         static constexpr int SIZE = 128;
 
-        // pixels: SIZE * SIZE точок, на кожну байти R, G, B, A
+        // прямокутник на мапі, у точках
+        struct Area {
+            int x = 0, y = 0;
+            int width = SIZE, height = SIZE;
+        };
+
+        // pixels: width * height точок, на кожну байти R, G, B, A. Без area це вся мапа
         ClientboundMapItemDataPacket(std::int64_t map, std::span<const std::uint8_t> pixels)
-            : map_{map}, pixels_{pixels} {}
+            : ClientboundMapItemDataPacket{map, pixels, Area{}} {}
+        ClientboundMapItemDataPacket(std::int64_t map, std::span<const std::uint8_t> pixels, Area area)
+            : map_{map}, pixels_{pixels}, area_{area} {}
 
         PacketId id() const override {
             return PacketId::CLIENTBOUND_MAP_ITEM_DATA;
@@ -32,17 +40,18 @@ namespace gc::protocol {
             w.u8(0);
             w.boolean(false);                             // за ким стежити
             w.boolean(false);                             // позначки
-            for (const int value : {SIZE, SIZE, 0, 0}) {  // ширина, висота, відступи зліва і згори
+            for (const int value : {area_.width, area_.height, area_.x, area_.y}) {
                 w.boolean(true);
                 w.varint(value);
             }
             w.boolean(true);
-            w.varuint(SIZE * SIZE);
+            w.varuint(static_cast<std::uint64_t>(area_.width * area_.height));
             w.bytes(pixels_);
         }
 
     private:
         std::int64_t map_;
         std::span<const std::uint8_t> pixels_;
+        Area area_;
     };
 }  // namespace gc::protocol

@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <stdexcept>
@@ -124,9 +125,13 @@ namespace gc::test {
                 std::this_thread::sleep_for(std::chrono::milliseconds{1});  // чанки готує фоновий потік
                 server.tick();
             }
+            if (beforeSpawn) {
+                beforeSpawn();
+            }
             send(PacketId::SET_LOCAL_PLAYER_AS_INITIALIZED);
             server.tick();
         }
+        std::function<void()> beforeSpawn;  // що клієнт шле, коли світ уже отримав, але ще не з'явився
 
         // клієнт шле це щотіка: де стоїть, куди дивиться і що копає
         void move(protocol::Vec3 feet, const std::vector<BlockAction>& actions = {}, float pitch = 0.f, float yaw = 0.f,

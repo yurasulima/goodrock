@@ -147,6 +147,11 @@ namespace gc::server {
             return std::exchange(commands_, {});
         }
 
+        // чи натиснув гравець праву кнопку з предметом у руці, не цілячись у блок, з яким щось робиться
+        bool takeAirClick() {
+            return std::exchange(clickedAir_, false);
+        }
+
         // номери мап, картинки яких просить клієнт
         std::vector<std::int64_t> takeMapRequests() {
             return std::exchange(mapRequests_, {});
@@ -297,6 +302,7 @@ namespace gc::server {
         std::vector<std::string> chat_;
         std::vector<std::string> commands_;
         std::vector<std::int64_t> mapRequests_;
+        bool clickedAir_ = false;
         bool statusRequested_ = false; // гравець написав /os
         std::optional<game::TimeChange> timeChange_; // гравець написав /time
         bool respawnRequested_ = false;

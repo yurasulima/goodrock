@@ -210,6 +210,7 @@ namespace gc::server {
                     breakBlocks(*session);
                     digBlocks(*session);
                     useBlocks(*session);
+                    useMap(*session, link);
                     dropItems(*session, link);
                     pickUpItems(*session, link);
                     updateHealth(*session, link);  // останнім: смерть забирає інвентар
@@ -939,8 +940,33 @@ namespace gc::server {
         }
     }
 
+    void Server::useMap(Session& session, const PlayerLink& link) {
+        static const auto EMPTY = world::itemId("minecraft:empty_map");
+        static const auto FILLED = world::itemId("minecraft:filled_map");
+
+        const bool clicked = session.takeAirClick();
+        const auto& position = world_.registry().get<entity::Position>(link.entity);
+        const int x = static_cast<int>(std::floor(position.x));
+        const int z = static_cast<int>(std::floor(position.z));
+
+        auto& player = session.player();
+        if (clicked && !player.held().empty() && player.held().id == EMPTY) {
+            const auto map = game::MapPainter::create(world_.maps(), x, z, world_.random());
+            if (player.isCreative()) {
+                player.inventory().add(FILLED, 1, 0, map);  // порожня лишається в руці
+            } else {
+                player.inventory().replaceOne(player.heldSlot(), FILLED, map);
+            }
+            session.sendInventory();
+        }
+        if (player.held().map != 0) {
+            world_.mapPainter().paint(world_.blocks(), world_.maps(), player.held().map, x, z, tickCount_);
+        }
+    }
+
     void Server::sendMaps() {
         const auto changed = world_.maps().takeChanges();
+        const auto tiles = world_.maps().takeTiles();
         for (auto& [session, link] : players_) {
             const auto send = [&](std::int64_t map) {
                 if (const auto* pixels = world_.maps().find(map)) {
@@ -952,7 +978,19 @@ namespace gc::server {
                     send(map);
                 }
             }
-            for (const auto map : session->takeMapRequests()) {
+            for (const auto& [map, x, y, pixels] : tiles) {
+                constexpr int TILE = game::Maps::TILE;
+                if (link.maps.contains(map)) {
+                    session->sendPacket(protocol::ClientboundMapItemDataPacket{
+                            map, pixels, {.x = x * TILE, .y = y * TILE, .width = TILE, .height = TILE}});
+                }
+            }
+            auto wanted = session->takeMapRequests();
+            const auto held = session->player().held().map;
+            if (held != 0 && !link.maps.contains(held) && !std::ranges::contains(wanted, held)) {
+                wanted.push_back(held);  // узяв у руку, а запит не дійшов: показуємо самі
+            }
+            for (const auto map : wanted) {
                 link.maps.insert(map);  // навіть якщо картинки ще немає: мод може дати її пізніше
                 send(map);
             }
