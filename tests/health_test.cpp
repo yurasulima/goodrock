@@ -116,7 +116,7 @@ TEST_CASE("шкода від висоти: три блоки безкоштов�
         game::FallTracker fall;
         fall.update(height, false, false);
         fall.update(height / 2, false, false);
-        return fall.update(0.f, true, false);
+        return game::fallDamage(fall.update(0.f, true, false));
     };
     CHECK(damage(1.25f) == 0);  // стрибок
     CHECK(damage(3.f) == 0);
@@ -133,7 +133,7 @@ TEST_CASE("вода рятує, а сходинки не складаються 
 
     fall.update(10.f, true, false);
     for (float y = 9.f; y >= 0.f; y -= 1.f) {
-        CHECK(fall.update(y, true, false) == 0);
+        CHECK(game::fallDamage(fall.update(y, true, false)) == 0);
     }
 }
 

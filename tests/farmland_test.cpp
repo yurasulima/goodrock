@@ -109,3 +109,54 @@ TEST_CASE("світ сам сушить грядку") {
     }
     CHECK(ticks < 200'000);
 }
+
+
+namespace {
+    // одна грядка в повітрі, на ній можна посіяти пшеницю
+    struct Bed {
+        game::World world{1};
+
+        void restore(bool sown = false) {
+            auto& blocks = world.blocks();
+            blocks.setBlock(AT.x, AT.y, AT.z, farmland(7));
+            blocks.setBlock(AT.x, AT.y + 1, AT.z,
+                            sown ? world::blockHash("minecraft:wheat", {{"growth", 3}}) : world::airBlock());
+        }
+        bool land(float height, float x = 8.5f, float y = 101.f) {
+            game::trampleFarmland(world, {.x = x, .y = y, .z = 8.5f}, height);
+            return world.blocks().getBlock(AT.x, AT.y, AT.z) == world::blocks::DIRT.hash;
+        }
+        int trampled(float height) {
+            int count = 0;
+            for (int i = 0; i < 1000; ++i) {
+                restore();
+                count += land(height) ? 1 : 0;
+            }
+            return count;
+        }
+    };
+}  // namespace
+
+TEST_CASE("витоптування: що вище падіння, то певніше грядка стає землею") {
+    Bed bed;
+    CHECK(bed.trampled(0.f) == 0);  // просто йде
+    CHECK(bed.trampled(0.5f) == 0);
+    const int jumped = bed.trampled(1.25f);
+    CHECK(jumped > 700);
+    CHECK(jumped < 800);
+    CHECK(bed.trampled(1.5f) == 1000);
+    CHECK(bed.trampled(30.f) == 1000);
+}
+
+TEST_CASE("витоптування: пшениця випадає, а сусідня грядка ціла") {
+    Bed bed;
+    bed.restore(true);
+    CHECK_FALSE(bed.land(5.f, 9.5f));  // приземлився поруч
+    bed.world.commands().take();
+    bed.world.events().clear();
+
+    CHECK(bed.land(5.f, 8.5f, 100.9375f));  // клієнт вважає грядку трохи нижчою за блок
+    CHECK(bed.world.blocks().getBlock(AT.x, AT.y + 1, AT.z) == world::airBlock());
+    CHECK(bed.world.commands().take().size() == 1);  // молода: одна насінина
+    CHECK(bed.world.events().size() == 1);
+}

@@ -20,6 +20,7 @@
 #include "game/BlockBreak.hpp"
 #include "game/BlockUse.hpp"
 #include "game/Containers.hpp"
+#include "game/Farming.hpp"
 #include "protocol/packets/BlockActorDataPacket.hpp"
 #include "protocol/packets/BlockEventPacket.hpp"
 #include "protocol/packets/DisconnectPacket.hpp"
@@ -530,8 +531,10 @@ namespace gc::server {
         int damage = 0;
         for (const auto& move : moves) {  // кожна позиція, бо приземлення могло бути не останнім
             const entity::Position at{.x = move.x, .y = move.y, .z = move.z};
-            damage +=
+            const float height =
                     player.fall().update(at.y, game::isStanding(world_.blocks(), at), game::isInWater(world_.blocks(), at));
+            damage += game::fallDamage(height);
+            game::trampleFarmland(world_, at, height);
         }
         if (damage > 0) {
             link.hurtAt = tickCount_;

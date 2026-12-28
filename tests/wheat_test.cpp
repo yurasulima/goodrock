@@ -210,3 +210,23 @@ TEST_CASE("клієнт отримує ванільний опис насінн�
             "\002up\000\000\000"sv;
     CHECK(std::string_view{reinterpret_cast<const char*>(w.data().data()), w.data().size()} == EXPECTED);
 }
+
+
+TEST_CASE("гравець стрибнув на грядку й витоптав її, а ходою ні") {
+    const auto land = [](Farm& farm, float height) {
+        constexpr float X = Farm::X + 0.5f;
+        farm.player.move({X, 16.f + height, 8.5f});
+        farm.player.move({X, 16.f, 8.5f});
+        return shownBlocks(farm.tick());
+    };
+    const std::vector<ShownBlock> trampled{{Farm::X, 15, Farm::Z, world::blocks::DIRT.hash},
+                                           {Farm::X, 16, Farm::Z, world::airBlock()}};
+    Farm farm;
+    farm.sow();
+    CHECK(land(farm, 0.f).empty());
+    CHECK(land(farm, 2.f) == trampled);
+    CHECK(land(farm, 2.f).empty());  // тепер це звичайна земля
+
+    Farm creative{game::GameMode::CREATIVE};  // сервер ще не відрізняє політ від падіння
+    CHECK(land(creative, 2.f).empty());
+}

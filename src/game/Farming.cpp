@@ -1,5 +1,10 @@
 #include "Farming.hpp"
 
+#include <algorithm>
+#include <cmath>
+
+#include "BlockBreak.hpp"
+#include "World.hpp"
 #include "world/block/Blocks.hpp"
 
 namespace gc::game {
@@ -81,6 +86,25 @@ namespace gc::game {
         const int chances = static_cast<int>(25.f / growthSpeed(blocks, at, block->type));
         if (std::uniform_int_distribution{0, chances}(random) == 0) {
             blocks.setBlock(at.x, at.y, at.z, types.with(*block, {{.key = "growth", .value = block->index + 1}}));
+        }
+    }
+
+    void trampleFarmland(World& world, const entity::Position& feet, float height) {
+        constexpr float GAP = 0.1f;  // дивимось трохи нижче ніг: там сама грядка
+        auto& blocks = world.blocks();
+        const core::BlockPos at{static_cast<int>(std::floor(feet.x)), static_cast<int>(std::floor(feet.y - GAP)),
+                                static_cast<int>(std::floor(feet.z))};
+        const auto* block = blocks.types().find(blocks.getBlock(at.x, at.y, at.z));
+        if (!block || !blocks.types().has<world::Farmland>(*block)) {
+            return;
+        }
+        std::bernoulli_distribution tramples{std::clamp(height - 0.5f, 0.f, 1.f)};
+        if (!tramples(world.random())) {
+            return;
+        }
+        blocks.setBlock(at.x, at.y, at.z, world::blocks::DIRT.hash);
+        if (isCrop(blocks, at.x, at.y + 1, at.z)) {
+            washAway(world, {at.x, at.y + 1, at.z});
         }
     }
 
