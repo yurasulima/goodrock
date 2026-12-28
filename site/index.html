@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Goodrock: ядро сервера Minecraft Bedrock на C++23</title>
+<meta name="description" content="Ядро сервера Minecraft Bedrock, написане з нуля на C++23: власна генерація світу, виживання, багатопотоковий тік і моди. Відкритий код, ліцензія MIT.">
+<meta property="og:title" content="Goodrock">
+<meta property="og:description" content="Ядро сервера Minecraft Bedrock, написане з нуля на C++23">
+<meta name="theme-color" content="#a5d3ea">
+<link rel="alternate" hreflang="uk" href="https://yurasulima.github.io/goodrock/">
+<link rel="alternate" hreflang="en" href="https://yurasulima.github.io/goodrock/en/">
+<link rel="icon" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=JetBrains+Mono&family=Rubik:wght@600;700&family=Tektur:wght@700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="band sky">
+  <canvas id="world" tabindex="0" role="img" aria-label="Шматок світу Goodrock кубиками: пагорби, вода, дерева і зріз до бедроку. Стрілки рухають світ"></canvas>
+  <nav class="top" aria-label="Головна навігація">
+    <a class="brand" href="#top">Goodrock</a>
+    <a href="#features">Можливості</a>
+    <a href="#mods">Моди</a>
+    <a href="#speed">Швидкість</a>
+    <a href="#build">Збірка</a>
+    <a href="en/index.html" lang="en" hreflang="en">English</a>
+  </nav>
+  <div class="place">
+    <div id="intro">
+      <h1 id="top">Goodrock</h1>
+      <p class="lead">Ядро сервера Minecraft Bedrock, написане з нуля на C++23</p>
+      <p class="facts">Протокол 1.26.71, ліцензія MIT. Проєкт у розробці.</p>
+      <div class="actions">
+        <a class="button main" href="#build">Зібрати сервер</a>
+        <a class="button" href="https://github.com/yurasulima/goodrock">Код на GitHub</a>
+      </div>
+      <form id="seed-form">
+        <label for="seed">Сід світу</label>
+        <div class="row">
+          <input id="seed" inputmode="numeric" autocomplete="off" value="111" aria-describedby="seed-hint">
+          <button class="button" type="submit">Показати</button>
+          <button class="button" type="button" id="random">Випадковий</button>
+        </div>
+        <p class="hint" id="seed-hint">Це справжній рельєф: генератор <code>hills</code> із Goodrock, перенесений у браузер. Тягніть світ, щоб пройтися ним. <span id="where"></span></p>
+      </form>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="band grass" id="features">
+  <h2>На сервері вже можна виживати</h2>
+  <div class="groups">
+    <div>
+      <h3>Світ</h3>
+      <ul>
+        <li>Пагорби, озера, річки з водоспадами</li>
+        <li>Дубові й березові гаї</li>
+        <li>Вугілля та залізо жилами</li>
+        <li>Текуча вода</li>
+        <li>День, ніч і фази Місяця</li>
+        <li>Висота від −64 до 319</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Виживання</h3>
+      <ul>
+        <li>Копання з інструментами та їх зношуванням</li>
+        <li>Крафт у руках і на верстаку</li>
+        <li>Печі, скрині, ендер-скриня</li>
+        <li>Грядки й пшениця</li>
+        <li>Голод, здоров'я, шкода від падіння</li>
+        <li>Відра, двері, люки</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Гравці</h3>
+      <ul>
+        <li>Вхід через NetherNet (WebRTC)</li>
+        <li>Перевірка акаунта Microsoft</li>
+        <li>Чат і локатор-бар</li>
+        <li>Режими виживання та творчості</li>
+        <li>Креативне меню</li>
+        <li>Перевірка швидкості руху</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Сервер</h3>
+      <ul>
+        <li>Світ і гравці зберігаються в RocksDB</li>
+        <li>Збереження при зупинці</li>
+        <li>Налаштування в одному файлі</li>
+        <li>TPS, пам'ять і процесор у <code>/os</code></li>
+        <li>Моди на C++</li>
+        <li>Понад 360 тестів</li>
+      </ul>
+    </div>
+  </div>
+  <div class="missing">
+    <h3>Чого ще немає</h3>
+    <p>Біомів, печер, Незеру й Енду, редстоуну, бою, розумних мобів (зараз вони лише блукають), прав і вайтлиста. Повний перелік зробленого й запланованого лежить у <a href="https://github.com/yurasulima/goodrock/blob/master/GOALS.md">GOALS.md</a>.</p>
+  </div>
+</section>
+
+<section class="band dirt" id="mods">
+  <div class="split">
+    <div>
+      <h2>Мод може створити власний світ</h2>
+      <p>Мод це DLL на C++, яку сервер завантажує з папки <code>mods</code>. Йому потрібен один заголовок, <code>goodrock/Mod.hpp</code>, а збирається він окремо від ядра.</p>
+      <p>Острови на малюнку робить мод <a href="https://github.com/yurasulima/goodrock/blob/master/mods/islands/Islands.cpp"><code>islands</code></a> з репозиторію. Щоб отримати такий світ, вкажіть <code>"generator": "islands"</code> до першого запуску.</p>
+      <p>Зараз моди вміють додавати генератори, читати й ставити блоки, писати в лог і чат. Команди та події гравців уже описані в API, але сервер їх поки не викликає.</p>
+    </div>
+    <canvas id="islands" tabindex="0" role="img" aria-label="Летючі острови з мода islands. Стрілки рухають світ"></canvas>
+  </div>
+  <div class="code">
+<pre id="mod-code"><i>#include</i> &lt;goodrock/Mod.hpp&gt;
+<i>using namespace</i> goodrock;
+
+<i>class</i> Flat <i>final</i> : <i>public</i> Generator {
+<i>public</i>:
+    <i>explicit</i> Flat(BlockId grass) : grass_{grass} {}
+
+    <i>void</i> generate(Chunk&amp; chunk, <i>int</i>, <i>int</i>) <i>const override</i> {
+        <i>for</i> (<i>int</i> x = 0; x &lt; 16; ++x) {
+            <i>for</i> (<i>int</i> z = 0; z &lt; 16; ++z) {
+                chunk.fill(x, z, 0, 60, grass_);
+            }
+        }
+    }
+    <i>int</i> surfaceHeight(<i>int</i>, <i>int</i>) <i>const override</i> { <i>return</i> 60; }
+    Position spawn() <i>const override</i> { <i>return</i> {0, 61, 0}; }
+
+<i>private</i>:
+    BlockId grass_;
+};
+
+<i>class</i> FlatMod <i>final</i> : <i>public</i> Mod {
+<i>public</i>:
+    <i>void</i> onLoad(Registry&amp; registry) <i>override</i> {
+        <i>const auto</i> grass = registry.block("minecraft:grass_block");
+        registry.addGenerator("flat", [=](std::uint32_t) {
+            <i>return</i> std::make_unique&lt;Flat&gt;(grass);
+        });
+    }
+};
+
+GOODROCK_MOD(FlatMod)</pre>
+    <button class="copy" type="button" data-copy="mod-code" data-done="Скопійовано">Копіювати</button>
+  </div>
+</section>
+
+<section class="band stone" id="speed">
+  <h2>300 гравців займають до 8 мс із 50</h2>
+  <p>Сервер робить 20 тіків за секунду, тож на кожен має 50 мс. Ось скільки триває тік у бенчмарку, p99:</p>
+  <ul class="bars">
+    <li><span>Увесь тік</span><span class="track"><b class="full" style="--part:100%"><span>50 мс</span></b></span></li>
+    <li><span>300 гравців, розкиданих по світу</span><span class="track"><b class="out" style="--part:16%"><span>до 8 мс</span></b></span></li>
+    <li><span>100 гравців в одній купі, усі копають</span><span class="track"><b class="out" style="--part:12%"><span>до 6 мс</span></b></span></li>
+  </ul>
+  <p class="note">Бенчмарк без мобів і без справжньої мережі. Окремий замір: 2000 мобів, що блукають, і 5 гравців ідуть без падіння TPS.</p>
+  <div class="threads">
+    <div><h3>Мережеві потоки</h3><p>Приймають, розпаковують і розбирають пакети, поки гра рахує своє.</p></div>
+    <div><h3>Ігровий потік</h3><p>Задає порядок у тіку й один змінює світ.</p></div>
+    <div><h3>Пул тіка</h3><p>Ділить між ядрами те, що має встигнути до кінця тіка, як-от розсилку гравцям.</p></div>
+    <div><h3>Фоновий пул</h3><p>Генерує, завантажує й зберігає чанки. Тік на нього не чекає.</p></div>
+  </div>
+</section>
+
+<section class="band bedrock" id="build">
+  <h2>Збірка й запуск</h2>
+  <div class="split">
+    <div>
+      <h3>Зібрати</h3>
+      <p>Потрібні Windows, MSVC і <a href="https://xmake.io">xmake</a>. Готових збірок поки немає. Перша збірка довга, бо разом із сервером збирається RocksDB.</p>
+      <div class="code">
+<pre id="build-code">git clone https://github.com/yurasulima/goodrock.git
+cd goodrock
+xmake f -m release
+xmake build server
+xmake run server</pre>
+        <button class="copy" type="button" data-copy="build-code" data-done="Скопійовано">Копіювати</button>
+      </div>
+      <h3>Команди в грі</h3>
+      <table>
+        <tr><td><code>/gamemode</code></td><td><code>survival</code> або <code>creative</code></td></tr>
+        <tr><td><code>/time</code></td><td><code>set day</code>, <code>set night</code>, <code>set 6000</code>, <code>add 1000</code></td></tr>
+        <tr><td><code>/os</code></td><td>TPS, час тіка, процесор, пам'ять, чанки, моби</td></tr>
+      </table>
+      <p class="note">Прав ще немає, тому ці команди може виконати будь-який гравець.</p>
+    </div>
+    <div>
+      <h3>server.json</h3>
+      <p>Файл з'являється після першого запуску.</p>
+      <table class="settings">
+        <tr><th>Поле</th><th>Типово</th><th>Що це</th></tr>
+        <tr><td><code>world</code></td><td><code>world_data</code></td><td>Папка світу</td></tr>
+        <tr><td><code>generator</code></td><td><code>hills</code></td><td>Генератор, лише для нового світу</td></tr>
+        <tr><td><code>seed</code></td><td><code>111</code></td><td>Сід, лише для нового світу</td></tr>
+        <tr><td><code>mobs</code></td><td><code>0</code></td><td>Скільки мобів створити</td></tr>
+        <tr><td><code>port</code></td><td><code>10000</code></td><td>Порт</td></tr>
+        <tr><td><code>motd</code></td><td><code>goodcore</code></td><td>Назва в списку серверів</td></tr>
+        <tr><td><code>maxPlayers</code></td><td><code>10</code></td><td>Найбільше гравців</td></tr>
+      </table>
+    </div>
+  </div>
+  <footer>
+    <p>Неофіційний проєкт, не пов'язаний з Mojang чи Microsoft.</p>
+    <nav aria-label="Посилання внизу">
+      <a href="https://github.com/yurasulima/goodrock">GitHub</a>
+      <a href="https://github.com/yurasulima/goodrock/issues">Повідомити про помилку</a>
+      <a href="https://github.com/yurasulima/goodrock/blob/master/LICENSE">Ліцензія MIT</a>
+    </nav>
+  </footer>
+</section>
+</main>
+
+<script src="world.js"></script>
+<script src="scene.js"></script>
+</body>
+</html>

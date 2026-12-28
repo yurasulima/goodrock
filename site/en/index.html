@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Goodrock: a Minecraft Bedrock server core in C++23</title>
+<meta name="description" content="A Minecraft Bedrock server core written from scratch in C++23: its own world generation, survival, a multithreaded tick and mods. Open source, MIT license.">
+<meta property="og:title" content="Goodrock">
+<meta property="og:description" content="A Minecraft Bedrock server core written from scratch in C++23">
+<meta name="theme-color" content="#a5d3ea">
+<link rel="alternate" hreflang="uk" href="https://yurasulima.github.io/goodrock/">
+<link rel="alternate" hreflang="en" href="https://yurasulima.github.io/goodrock/en/">
+<link rel="icon" href="../favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=JetBrains+Mono&family=Rubik:wght@600;700&family=Tektur:wght@700;800&display=swap">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="band sky">
+  <canvas id="world" tabindex="0" role="img" aria-label="A piece of a Goodrock world in blocks: hills, water, trees and a cut down to bedrock. Arrow keys move the world"></canvas>
+  <nav class="top" aria-label="Main navigation">
+    <a class="brand" href="#top">Goodrock</a>
+    <a href="#features">Features</a>
+    <a href="#mods">Mods</a>
+    <a href="#speed">Speed</a>
+    <a href="#build">Build</a>
+    <a href="../index.html" lang="uk" hreflang="uk">Українська</a>
+  </nav>
+  <div class="place">
+    <div id="intro">
+      <h1 id="top">Goodrock</h1>
+      <p class="lead">A Minecraft Bedrock server core written from scratch in C++23</p>
+      <p class="facts">Protocol 1.26.71, MIT license. Work in progress.</p>
+      <div class="actions">
+        <a class="button main" href="#build">Build the server</a>
+        <a class="button" href="https://github.com/yurasulima/goodrock">Code on GitHub</a>
+      </div>
+      <form id="seed-form">
+        <label for="seed">World seed</label>
+        <div class="row">
+          <input id="seed" inputmode="numeric" autocomplete="off" value="111" aria-describedby="seed-hint">
+          <button class="button" type="submit">Show</button>
+          <button class="button" type="button" id="random">Random</button>
+        </div>
+        <p class="hint" id="seed-hint">This is real terrain: Goodrock's <code>hills</code> generator, ported to the browser. Drag the world to explore it. <span id="where"></span></p>
+      </form>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="band grass" id="features">
+  <h2>You can already play survival</h2>
+  <div class="groups">
+    <div>
+      <h3>World</h3>
+      <ul>
+        <li>Hills, lakes, rivers with waterfalls</li>
+        <li>Oak and birch groves</li>
+        <li>Coal and iron in veins</li>
+        <li>Flowing water</li>
+        <li>Day, night and moon phases</li>
+        <li>Height from −64 to 319</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Survival</h3>
+      <ul>
+        <li>Mining with tools that wear out</li>
+        <li>Crafting by hand and at a table</li>
+        <li>Furnaces, chests, ender chest</li>
+        <li>Farmland and wheat</li>
+        <li>Hunger, health, fall damage</li>
+        <li>Buckets, doors, trapdoors</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Players</h3>
+      <ul>
+        <li>Joining over NetherNet (WebRTC)</li>
+        <li>Microsoft account verification</li>
+        <li>Chat and locator bar</li>
+        <li>Survival and creative modes</li>
+        <li>Creative menu</li>
+        <li>Movement speed checks</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Server</h3>
+      <ul>
+        <li>World and players saved in RocksDB</li>
+        <li>Saving on shutdown</li>
+        <li>Settings in a single file</li>
+        <li>TPS, memory and CPU in <code>/os</code></li>
+        <li>Mods in C++</li>
+        <li>More than 360 tests</li>
+      </ul>
+    </div>
+  </div>
+  <div class="missing">
+    <h3>Not there yet</h3>
+    <p>Biomes, caves, the Nether and the End, redstone, combat, mob AI (mobs only wander for now), permissions and a whitelist. The full list of what is done and planned, in Ukrainian, is in <a href="https://github.com/yurasulima/goodrock/blob/master/GOALS.md">GOALS.md</a>.</p>
+  </div>
+</section>
+
+<section class="band dirt" id="mods">
+  <div class="split">
+    <div>
+      <h2>A mod can build its own world</h2>
+      <p>A mod is a C++ DLL that the server loads from the <code>mods</code> folder. It needs one header, <code>goodrock/Mod.hpp</code>, and builds separately from the core.</p>
+      <p>The islands in the picture come from the <a href="https://github.com/yurasulima/goodrock/blob/master/mods/islands/Islands.cpp"><code>islands</code></a> mod in the repository. To get a world like this, set <code>"generator": "islands"</code> before the first launch.</p>
+      <p>Today mods can add generators, read and place blocks, and write to the log and chat. Commands and player events are already described in the API, but the server does not call them yet.</p>
+    </div>
+    <canvas id="islands" tabindex="0" role="img" aria-label="Floating islands from the islands mod. Arrow keys move the world"></canvas>
+  </div>
+  <div class="code">
+<pre id="mod-code"><i>#include</i> &lt;goodrock/Mod.hpp&gt;
+<i>using namespace</i> goodrock;
+
+<i>class</i> Flat <i>final</i> : <i>public</i> Generator {
+<i>public</i>:
+    <i>explicit</i> Flat(BlockId grass) : grass_{grass} {}
+
+    <i>void</i> generate(Chunk&amp; chunk, <i>int</i>, <i>int</i>) <i>const override</i> {
+        <i>for</i> (<i>int</i> x = 0; x &lt; 16; ++x) {
+            <i>for</i> (<i>int</i> z = 0; z &lt; 16; ++z) {
+                chunk.fill(x, z, 0, 60, grass_);
+            }
+        }
+    }
+    <i>int</i> surfaceHeight(<i>int</i>, <i>int</i>) <i>const override</i> { <i>return</i> 60; }
+    Position spawn() <i>const override</i> { <i>return</i> {0, 61, 0}; }
+
+<i>private</i>:
+    BlockId grass_;
+};
+
+<i>class</i> FlatMod <i>final</i> : <i>public</i> Mod {
+<i>public</i>:
+    <i>void</i> onLoad(Registry&amp; registry) <i>override</i> {
+        <i>const auto</i> grass = registry.block("minecraft:grass_block");
+        registry.addGenerator("flat", [=](std::uint32_t) {
+            <i>return</i> std::make_unique&lt;Flat&gt;(grass);
+        });
+    }
+};
+
+GOODROCK_MOD(FlatMod)</pre>
+    <button class="copy" type="button" data-copy="mod-code" data-done="Copied">Copy</button>
+  </div>
+</section>
+
+<section class="band stone" id="speed">
+  <h2>300 players take up to 8 ms out of 50</h2>
+  <p>The server runs 20 ticks a second, so each one has 50 ms. This is how long a tick takes in the benchmark, p99:</p>
+  <ul class="bars">
+    <li><span>The whole tick</span><span class="track"><b class="full" style="--part:100%"><span>50 ms</span></b></span></li>
+    <li><span>300 players spread across the world</span><span class="track"><b class="out" style="--part:16%"><span>up to 8 ms</span></b></span></li>
+    <li><span>100 players in one spot, all digging</span><span class="track"><b class="out" style="--part:12%"><span>up to 6 ms</span></b></span></li>
+  </ul>
+  <p class="note">The benchmark has no mobs and no real network. Measured separately: 2000 wandering mobs and 5 players run with no TPS drop.</p>
+  <div class="threads">
+    <div><h3>Network threads</h3><p>Receive, decompress and parse packets while the game does its own work.</p></div>
+    <div><h3>Game thread</h3><p>Sets the order within a tick and is the only one to change the world.</p></div>
+    <div><h3>Tick pool</h3><p>Splits across cores the work that must finish within the tick, such as sending updates to players.</p></div>
+    <div><h3>Background pool</h3><p>Generates, loads and saves chunks. The tick does not wait for it.</p></div>
+  </div>
+</section>
+
+<section class="band bedrock" id="build">
+  <h2>Build and run</h2>
+  <div class="split">
+    <div>
+      <h3>Build</h3>
+      <p>You need Windows, MSVC and <a href="https://xmake.io">xmake</a>. There are no prebuilt releases yet. The first build takes a while because RocksDB is compiled along with the server.</p>
+      <div class="code">
+<pre id="build-code">git clone https://github.com/yurasulima/goodrock.git
+cd goodrock
+xmake f -m release
+xmake build server
+xmake run server</pre>
+        <button class="copy" type="button" data-copy="build-code" data-done="Copied">Copy</button>
+      </div>
+      <h3>In-game commands</h3>
+      <table>
+        <tr><td><code>/gamemode</code></td><td><code>survival</code> or <code>creative</code></td></tr>
+        <tr><td><code>/time</code></td><td><code>set day</code>, <code>set night</code>, <code>set 6000</code>, <code>add 1000</code></td></tr>
+        <tr><td><code>/os</code></td><td>TPS, tick time, CPU, memory, chunks, mobs</td></tr>
+      </table>
+      <p class="note">There are no permissions yet, so any player can run these commands.</p>
+    </div>
+    <div>
+      <h3>server.json</h3>
+      <p>The file appears after the first launch.</p>
+      <table class="settings">
+        <tr><th>Field</th><th>Default</th><th>Meaning</th></tr>
+        <tr><td><code>world</code></td><td><code>world_data</code></td><td>World folder</td></tr>
+        <tr><td><code>generator</code></td><td><code>hills</code></td><td>Generator, new worlds only</td></tr>
+        <tr><td><code>seed</code></td><td><code>111</code></td><td>Seed, new worlds only</td></tr>
+        <tr><td><code>mobs</code></td><td><code>0</code></td><td>How many mobs to spawn</td></tr>
+        <tr><td><code>port</code></td><td><code>10000</code></td><td>Port</td></tr>
+        <tr><td><code>motd</code></td><td><code>goodcore</code></td><td>Name in the server list</td></tr>
+        <tr><td><code>maxPlayers</code></td><td><code>10</code></td><td>Maximum players</td></tr>
+      </table>
+    </div>
+  </div>
+  <footer>
+    <p>An unofficial project, not affiliated with Mojang or Microsoft.</p>
+    <nav aria-label="Footer links">
+      <a href="https://github.com/yurasulima/goodrock">GitHub</a>
+      <a href="https://github.com/yurasulima/goodrock/issues">Report a bug</a>
+      <a href="https://github.com/yurasulima/goodrock/blob/master/LICENSE">MIT license</a>
+    </nav>
+  </footer>
+</section>
+</main>
+
+<script src="../world.js"></script>
+<script src="../scene.js"></script>
+</body>
+</html>
