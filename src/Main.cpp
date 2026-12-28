@@ -1,45 +1,116 @@
 #include <spdlog/async.h>
+#include <spdlog/pattern_formatter.h>
 #include <spdlog/sinks/stdout_color_sinks.h>
 #include <spdlog/spdlog.h>
 
-#include <cstdint>
+#include <chrono>
+#include <ctime>
 #include <exception>
+#include <filesystem>
 #include <memory>
-#include <string>
 #include <string_view>
+#include <utility>
 
+#include "game/PlayerData.hpp"
+#include "mod/LoadedMod.hpp"
 #include "net/Signaling.hpp"
+#include "protocol/Constants.hpp"
 #include "server/Server.hpp"
+#include "server/ServerSettings.hpp"
 #include "storage/RocksDbStore.hpp"
 #include "world/gen/Generator.hpp"
 
 namespace {
-    constexpr std::uint32_t SEED = 111;
+    // рівень великими літерами: сам spdlog уміє лише маленькими
+    class LevelName final : public spdlog::custom_flag_formatter {
+    public:
+        void format(const spdlog::details::log_msg& message, const std::tm&, spdlog::memory_buf_t& output) override {
+            const auto name = nameOf(message.level);
+            output.append(name.data(), name.data() + name.size());
+        }
+        std::unique_ptr<custom_flag_formatter> clone() const override {
+            return std::make_unique<LevelName>();
+        }
 
-    // Кожен генератор має свою папку, інакше на межі старих і нових чанків були б обриви.
-    // "hills" лишається у звичній world_data, де вже є збережений світ
-    std::string worldFolder(std::string_view generator) {
-        return generator == "hills" ? "world_data" : "world_data_" + std::string{generator};
+    private:
+        static std::string_view nameOf(spdlog::level::level_enum level) {
+            switch (level) {
+                case spdlog::level::trace:
+                    return "TRACE";
+                case spdlog::level::debug:
+                    return "DEBUG";
+                case spdlog::level::info:
+                    return "INFO";
+                case spdlog::level::warn:
+                    return "WARN";
+                case spdlog::level::err:
+                    return "ERROR";
+                case spdlog::level::critical:
+                    return "CRITICAL";
+                default:
+                    return "?";
+            }
+        }
+    };
+
+    // 02:35:48.314 INFO [Server] текст
+    void setupLogs() {
+        // друкує окремий потік, гра на консоль не чекає
+        spdlog::set_default_logger(spdlog::create_async_nb<spdlog::sinks::stdout_color_sink_mt>("Server"));
+        auto formatter = std::make_unique<spdlog::pattern_formatter>();
+        formatter->add_flag<LevelName>('*').set_pattern("%H:%M:%S.%e %^%*%$ [%n] %v");  // %^ і %$: межі кольору
+        spdlog::set_formatter(std::move(formatter));
+    }
+
+#ifdef NDEBUG
+    constexpr std::string_view CONFIGURATION = "Release";
+#else
+    constexpr std::string_view CONFIGURATION = "Debug";
+#endif
+
+    // той самий порядок рядків, що й у ванільного сервера
+    void describe(const gc::server::ServerSettings& settings, const gc::server::WorldInfo& world) {
+        const bool creative = gc::game::newPlayer().mode == gc::game::GameMode::CREATIVE;
+        spdlog::info("Світ: {}", settings.world);
+        spdlog::info("Генератор: {}", world.generator);
+        spdlog::info("Сід: {}", world.seed);
+        spdlog::info("Режим гри: {}", creative ? "творчість" : "виживання");
     }
 }  // namespace
 
-// Назву генератора можна дати першим параметром: server.exe hills
-int main(int argc, char** argv) {
-    // друкує окремий потік, гра на консоль не чекає
-    spdlog::set_default_logger(spdlog::create_async_nb<spdlog::sinks::stdout_color_sink_mt>("Server"));
+int main() {
+    using Clock = std::chrono::steady_clock;
+    const auto startedAt = Clock::now();
+    setupLogs();
+    spdlog::info("Запуск сервера");
+    spdlog::info("Версія: {}", gc::protocol::GAME_VERSION);
+    spdlog::info("Збірка: {}", CONFIGURATION);
 
     int code = 0;
     try {
-        const std::string_view name = argc > 1 ? argv[1] : "hills";
-        const auto generator = gc::world::makeGenerator(name, SEED);
-        spdlog::info("генератор {}, світ у папці {}", name, worldFolder(name));
+        const auto settings = gc::server::loadSettings("server.json");
+        const bool isNew = !std::filesystem::exists(settings.world);
+        if (isNew) {
+            // помилка в назві генератора має зупинити нас раніше, ніж з'явиться папка світу
+            gc::world::makeGenerator(settings.generator, settings.seed);
+        }
+        auto store = std::make_shared<gc::storage::RocksDbStore>(settings.world);
+        const auto info = gc::server::openWorld(*store, settings, isNew);
+        describe(settings, info);
 
-        gc::server::Server server{std::make_shared<gc::storage::RocksDbStore>(worldFolder(name)), generator};
-        server.spawnMobs(100);
+        gc::server::Server server{store, gc::world::makeGenerator(info.generator, info.seed)};
+        server.spawnMobs(settings.mobs);
+        for (auto& mod : gc::mod::loadMods("mods")) {
+            server.addMod(std::move(mod));
+        }
         server.start();
 
         gc::net::Signaling signaling{server, "server_key.pem"};
-        signaling.run(10000);
+        signaling.run(settings.port, [&] {
+            const std::chrono::duration<double> passed = Clock::now() - startedAt;
+            spdlog::info("Порт: {}", settings.port);
+            spdlog::info("Сервер запущено за {:.3f} с", passed.count());
+        });
     } catch (const std::exception& e) {
         spdlog::critical("сервер зупинено: {}", e.what());
         code = 1;

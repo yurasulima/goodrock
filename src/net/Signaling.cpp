@@ -78,12 +78,12 @@ namespace gc::net {
         finished_.wait(lock, [this] { return activeClients_ == 0; });
     }
 
-    void Signaling::run(std::uint16_t port) {
+    void Signaling::run(std::uint16_t port, const std::function<void()>& onListening) {
         using asio::ip::tcp;
 
         asio::io_context io;
         tcp::acceptor acceptor{io, {tcp::v4(), port}};
-        spdlog::info("goodcore: TCP {}", port);
+        onListening();
 
         const auto release = [this] {
             std::lock_guard lock{mutex_};
@@ -96,7 +96,7 @@ namespace gc::net {
             asio::error_code ec;
             acceptor.accept(client->socket, ec);
             if (ec) {
-                spdlog::warn("accept: {}", ec.message());
+                spdlog::warn("не вдалося прийняти з'єднання: {}", ec.message());
                 std::this_thread::sleep_for(std::chrono::milliseconds{100});
                 continue;
             }
@@ -170,7 +170,7 @@ namespace gc::net {
 
             join(socket, data.substr(headerLength, *length));
         } catch (const std::exception& e) {
-            spdlog::error("join: {}", e.what());
+            spdlog::error("не вдалося підключити гравця: {}", e.what());
         }
     }
 

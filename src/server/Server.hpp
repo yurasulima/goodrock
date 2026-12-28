@@ -14,7 +14,7 @@
 #include <unordered_set>
 #include <utility>
 #include <vector>
-
+#include "ModHost.hpp"
 #include "PlayerStore.hpp"
 #include "Replication.hpp"
 #include "Session.hpp"
@@ -66,6 +66,7 @@ namespace gc::server {
         void tick();
 
         void addSession(std::shared_ptr<Session> session);
+        void addMod(mod::LoadedMod mod);  // до start()
         void spawnMobs(int count) {
             world_.spawnMobs(count);
         }
@@ -142,6 +143,7 @@ namespace gc::server {
         tf::Executor background_{2};  // чанки й запис на диск
         game::World world_{protocol::CHUNK_RADIUS, source_};
         ChunkCache chunkCache_{world_.blocks()};
+        ModHost mods_{world_.blocks(), [this](const std::string& text) { announce(text); }};
         std::jthread thread_;  // останнім: знищується першим і чекає потік, поки решта полів ще жива
     };
 }  // namespace gc::server

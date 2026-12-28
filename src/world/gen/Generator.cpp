@@ -23,7 +23,11 @@ namespace gc::world {
     std::shared_ptr<const Generator> makeGenerator(std::string_view name, std::uint32_t seed) {
         const auto* found = std::ranges::find(GENERATORS, name, &Entry::name);
         if (found == std::end(GENERATORS)) {
-            throw std::invalid_argument("немає генератора " + std::string{name});
+            std::string message = "немає генератора " + std::string{name} + ", є:";
+            for (const auto known : generatorNames()) {
+                message += " " + std::string{known};
+            }
+            throw std::invalid_argument(message);
         }
         return found->make(seed);
     }

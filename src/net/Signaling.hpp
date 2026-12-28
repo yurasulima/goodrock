@@ -4,6 +4,7 @@
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -24,8 +25,8 @@ namespace gc::net {
         // чекає, поки завершаться потоки клієнтів
         ~Signaling();
 
-        // блокує потік і приймає з'єднання
-        void run(std::uint16_t port);
+        // блокує потік і приймає з'єднання; onListening викликає один раз, коли порт уже відкрито
+        void run(std::uint16_t port, const std::function<void()>& onListening);
 
     private:
         // свій io_context на клієнта, щоб обмежувати читання за часом

@@ -275,6 +275,11 @@ namespace gc::server {
         sessions_.push_back(std::move(session));
     }
 
+    void Server::addMod(mod::LoadedMod mod) {
+        std::lock_guard lock{mutex_};
+        mods_.add(std::move(mod));
+    }
+
     void Server::run(std::stop_token token) {
         constexpr std::chrono::milliseconds TICK_DURATION{50};
         auto nextTick = std::chrono::steady_clock::now();

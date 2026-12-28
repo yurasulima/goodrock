@@ -45,7 +45,7 @@ target("goodcore")
     add_includedirs("src", {public = true})
     add_packages("rocksdb", "nlohmann_json", "cpp-httplib")
     add_packages("entt", "taskflow", "tracy", "asio", "libdatachannel", "openssl3", "libdeflate", "spdlog", {public = true})
-
+    add_includedirs("src", "api", {public = true})
 
 target("server")
     set_kind("binary")
@@ -94,3 +94,16 @@ target("bench_furnaces")
     set_default(false)
     add_files("bench/Furnaces.cpp")
     add_deps("goodcore")
+
+-- мод: DLL, яка лягає в папку mods поруч із server.exe
+rule("mod")
+    on_load(function (target)
+        target:set("kind", "shared")
+        target:add("includedirs", "api")
+        target:set("targetdir", path.join(target:targetdir(), "mods"))
+    end)
+rule_end()
+
+target("hello")
+    add_rules("mod")
+    add_files("mods/hello/*.cpp")
