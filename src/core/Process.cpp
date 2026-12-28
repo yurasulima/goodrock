@@ -37,6 +37,10 @@ namespace gc::core {
 #endif
     }  // namespace
 
+    void requestShutdown() {
+        stopping = true;
+    }
+
     bool shutdownRequested() {
         return stopping;
     }

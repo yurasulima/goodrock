@@ -122,6 +122,7 @@ int main() {
         spdlog::info("Зупинка: зберігаю світ і гравців");
         server.stop();
         spdlog::info("Сервер зупинено");
+        code = server.crashed() ? 1 : 0;
     } catch (const std::exception& e) {
         spdlog::critical("сервер зупинено: {}", e.what());
         code = 1;

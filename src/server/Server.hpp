@@ -1,6 +1,7 @@
 #pragma once
 
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <mutex>
@@ -66,6 +67,11 @@ namespace gc::server {
         void stop();  // чекає кінця тіка й дописує все на диск
         void tick();
 
+        bool crashed() const {  // після stop(): чи зупинилися ми через помилку в тіку
+            return crashed_;
+        }
+        std::size_t playerCount();  // з будь-якого потоку
+
         void addSession(std::shared_ptr<Session> session);
         void addMod(mod::LoadedMod mod);  // до start()
         void spawnMobs(int count) {
@@ -130,6 +136,7 @@ namespace gc::server {
         std::unordered_map<Session*, PlayerLink> players_;  // лише ті, хто вже в грі
         std::uint64_t tickCount_ = 0;
         bool blocksChanged_ = false;
+        bool crashed_ = false;
         TickStats tickStats_;
         core::CpuMeter cpu_;
         std::chrono::steady_clock::time_point startedAt_ = std::chrono::steady_clock::now();

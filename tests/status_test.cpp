@@ -82,3 +82,22 @@ TEST_CASE("/os відповідає одним повідомленням лиш
     server.tick();
     CHECK(shownTexts(client.take()).empty());
 }
+
+TEST_CASE("playerCount рахує лише тих, хто вже в грі") {
+    server::Server server;
+    CHECK(server.playerCount() == 0);
+    Client client{"Перший", "1"};
+    client.join(server);
+    CHECK(server.playerCount() == 1);
+
+    client.session->close();
+    server.tick();
+    CHECK(server.playerCount() == 0);
+}
+
+TEST_CASE("справний сервер не вважає себе зламаним") {
+    server::Server server;
+    server.start();
+    server.stop();
+    CHECK_FALSE(server.crashed());
+}

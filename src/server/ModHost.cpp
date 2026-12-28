@@ -18,6 +18,7 @@ namespace gc::server {
     }
 
     void ModServer::addCommand(std::string_view name, goodrock::Command command) {
+        log_->warn("команда /{} поки не працюватиме: сервер ще не вміє виконувати команди модів", name);
         commands_.insert_or_assign(std::string{name}, std::move(command));
     }
 

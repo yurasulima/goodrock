@@ -6,6 +6,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
+#include <exception>
 #include <format>
 #include <numbers>
 #include <ranges>
@@ -237,7 +238,7 @@ namespace gc::server {
         } else {
             tf::Taskflow flow;
             flow.for_each(targets.begin(), targets.end(), replicateOne);
-            executor_.run(flow).wait();
+            executor_.run(flow).get();  // get, а не wait: якщо в задачі був виняток, він вилетить тут
         }
         const auto t3 = Clock::now();
 
@@ -254,7 +255,7 @@ namespace gc::server {
         } else {
             tf::Taskflow flow;
             flow.for_each(pending.begin(), pending.end(), [](Session* session) { session->flush(); });
-            executor_.run(flow).wait();
+            executor_.run(flow).get();
         }
         const auto t4 = Clock::now();
 
@@ -271,6 +272,11 @@ namespace gc::server {
         }
         tickStats_.add(times);
         FrameMark;
+    }
+
+    std::size_t Server::playerCount() {
+        std::lock_guard lock{mutex_};
+        return players_.size();
     }
 
     void Server::addSession(std::shared_ptr<Session> session) {
@@ -297,11 +303,26 @@ namespace gc::server {
 
     void Server::run(std::stop_token token) {
         constexpr std::chrono::milliseconds TICK_DURATION{50};
+        constexpr std::chrono::seconds MAX_LAG{1};
         auto nextTick = std::chrono::steady_clock::now();
 
         while (!token.stop_requested()) {
-            tick();
+            try {
+                tick();
+            } catch (const std::exception& e) {
+                spdlog::critical("тік {} зламався, зупиняю сервер: {}", tickCount_, e.what());
+                crashed_ = true;
+                core::requestShutdown();  // main збереже світ і завершиться
+                return;
+            }
+
             nextTick += TICK_DURATION;
+            const auto now = std::chrono::steady_clock::now();
+            if (now - nextTick > MAX_LAG) {  // надовго зависли: не наздоганяємо, а йдемо далі звідси
+                const std::chrono::duration<double> late = now - nextTick;
+                spdlog::warn("сервер відстав на {:.1f} с, пропускаю ці тіки", late.count());
+                nextTick = now;
+            }
             std::this_thread::sleep_until(nextTick);
         }
     }

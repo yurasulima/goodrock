@@ -23,9 +23,13 @@ namespace gc::net {
         constexpr std::size_t MAX_REQUEST = 64 * 1024;
         constexpr std::size_t MAX_CLIENTS = 64;
         constexpr std::chrono::seconds READ_TIMEOUT{5};  // на весь запит
-        const std::string STATUS = std::format(R"({{"name":"goodcore","protocol":{},"version":"{}",)"
-                                               R"("level":"world","players":0,"maxPlayers":10,"gameType":0}})",
-                                               protocol::PROTOCOL_VERSION, protocol::GAME_VERSION);
+
+        // що бачить гравець у списку серверів
+        std::string statusOf(std::size_t players) {
+            return std::format(R"({{"name":"goodcore","protocol":{},"version":"{}",)"
+                               R"("level":"world","players":{},"maxPlayers":10,"gameType":0}})",
+                               protocol::PROTOCOL_VERSION, protocol::GAME_VERSION, players);
+        }
 
         // 0, якщо заголовка немає; nullopt, якщо значення зіпсоване
         std::optional<std::size_t> contentLength(std::string headers) {
@@ -162,7 +166,7 @@ namespace gc::net {
             spdlog::info("запит: {}", data.substr(0, data.find('\r')));
 
             if (data.starts_with("GET /v1/join")) {
-                reply(socket, "application/json", STATUS);
+                reply(socket, "application/json", statusOf(server_.playerCount()));
                 return;
             }
             if (!data.starts_with("POST /v1/join/")) {
