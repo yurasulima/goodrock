@@ -68,7 +68,7 @@ namespace {
         };
 
         std::vector<ShownWaypoint> run() {
-            server::replicateWaypoints(players, 2, *client.session, sent);
+            server::replicateWaypoints(players, server::visibleIds(players), 2, *client.session, sent);
             client.session->flush();
             return shownWaypoints(client.take());
         }

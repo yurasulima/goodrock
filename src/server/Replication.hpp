@@ -44,7 +44,12 @@ namespace gc::server {
     void replicatePlayers(const std::vector<PlayerView>& players, std::uint64_t self, Session& session,
                           std::unordered_set<std::uint64_t>& known);
 
-    // позначки гравців на локатор-барі, хоч би як далеко вони були; sent: id гравця -> що клієнт уже має
-    void replicateWaypoints(const std::vector<PlayerView>& players, std::uint64_t self, Session& session,
+    // id гравців, яких зараз видно; спільний для всіх, тож складаємо його раз на тік
+    std::unordered_set<std::uint64_t> visibleIds(const std::vector<PlayerView>& players);
+
+    // позначки гравців на локатор-барі, хоч би як далеко вони були;
+    // visible: з visibleIds; sent: id гравця -> що клієнт уже має
+    void replicateWaypoints(const std::vector<PlayerView>& players, const std::unordered_set<std::uint64_t>& visible,
+                            std::uint64_t self, Session& session,
                             std::unordered_map<std::uint64_t, SentWaypoint>& sent);
 }  // namespace gc::server

@@ -242,13 +242,15 @@ namespace gc::server {
                              .visible = !fallen && tickCount_ != link.respawnedAt});
         }
 
-        const auto replicateOne = [this, &views](const std::pair<Session*, PlayerLink*>& target) {
+        const auto visible = visibleIds(views);
+
+        const auto replicateOne = [this, &views, &visible](const std::pair<Session*, PlayerLink*>& target) {
             replicate(world_.registry(), world_.grid(), world_.registry().get<entity::Position>(target.second->entity),
                       *target.first, target.second->known, tickCount_);
 
             const auto self = world_.registry().get<entity::NetworkActor>(target.second->entity).runtimeId;
             replicatePlayers(views, self, *target.first, target.second->knownPlayers);
-            replicateWaypoints(views, self, *target.first, target.second->waypoints);
+            replicateWaypoints(views, visible, self, *target.first, target.second->waypoints);
         };
         if (targets.size() < MIN_PARALLEL) {
             for (const auto& target : targets) {

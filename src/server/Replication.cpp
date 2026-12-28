@@ -145,7 +145,19 @@ namespace gc::server {
         known = std::move(seen);
     }
 
-    void replicateWaypoints(const std::vector<PlayerView>& players, std::uint64_t self, Session& session,
+    std::unordered_set<std::uint64_t> visibleIds(const std::vector<PlayerView>& players) {
+        std::unordered_set<std::uint64_t> ids;
+        ids.reserve(players.size());
+        for (const auto& p : players) {
+            if (p.visible) {
+                ids.insert(p.id);
+            }
+        }
+        return ids;
+    }
+
+    void replicateWaypoints(const std::vector<PlayerView>& players, const std::unordered_set<std::uint64_t>& visible,
+                            std::uint64_t self, Session& session,
                             std::unordered_map<std::uint64_t, SentWaypoint>& sent) {
         using Action = protocol::Waypoint::Action;
 
@@ -164,8 +176,7 @@ namespace gc::server {
 
         // хто вийшов або загинув, того прибираємо
         std::erase_if(sent, [&](const auto& entry) {
-            const auto it = std::ranges::find(players, entry.first, &PlayerView::id);
-            if (it != players.end() && it->visible) {
+            if (visible.contains(entry.first)) {
                 return false;
             }
             add(Action::REMOVE, entry.first, entry.second);
