@@ -63,7 +63,14 @@ namespace gc::server {
             std::vector<protocol::ItemEntry> entries;
             for (const auto &item: world::items().all()) {
                 const auto *seeds = world::items().get<world::Plants>(item);
-                entries.push_back({.name = item.name, .id = item.id, .crop = seeds ? seeds->crop : ""});;
+                const auto *food = world::items().get<world::Food>(item);
+                entries.push_back({
+                    .name = item.name,
+                    .id = item.id,
+                    .crop = seeds ? seeds->crop : "",
+                    .nutrition = food ? food->nutrition : 0,
+                    .saturation = food ? food->saturation : 0.f
+                });
             }
             return entries;
         }
@@ -171,6 +178,7 @@ namespace gc::server {
         inventory_ = player.inventory;
         mode_ = player.mode;
         health_ = player.health;
+        hunger_ = player.hunger;
     }
 
     game::PlayerData Session::player() const {
@@ -181,13 +189,14 @@ namespace gc::server {
             .yaw = look_.yaw,
             .inventory = inventory_,
             .mode = mode_,
-            .health = isDead() ? game::MAX_HEALTH : health_
+            .health = isDead() ? game::MAX_HEALTH : health_,
+            .hunger = isDead() ? game::Hunger{} : hunger_
         };
     }
 
     void Session::tick(ChunkCache &cache) {
         cache_ = &cache;
-
+        ++ticks_;
         std::vector<RawPacket> packets;
         {
             std::lock_guard lock{mutex_};
@@ -211,8 +220,45 @@ namespace gc::server {
         }
     }
 
+    void Session::tire(float points) {
+        if (isCreative()) {
+            return;
+        }
+        const int before = hunger_.food;
+        hunger_.tire(points);
+        if (hunger_.food != before) {
+            sendHealth();
+        }
+    }
+
+    void Session::useItem() {
+        constexpr std::uint64_t EATING = 32; // стільки тіків їдять
+        constexpr std::uint64_t EARLY = 4; // пакети приходять нерівно
+        constexpr std::uint64_t LATE = 20;
+
+        const auto *food = world::items().foodOf(held().id);
+        if (!food || isCreative() || hunger_.isFull()) {
+            eatingSince_.reset();
+            return;
+        }
+        const auto chewed = eatingSince_ ? ticks_ - *eatingSince_ : 0;
+        if (eatingSince_ && chewed < EATING - EARLY) {
+            return; // ще жує
+        }
+        // клієнт шле той самий пакет і на початку, і коли доїв
+        if (eatingSince_ && chewed <= EATING + LATE) {
+            consume(heldSlot_);
+            hunger_.eat(*food);
+            sendHealth();
+            sendInventory();
+        }
+        eatingSince_ = ticks_; // тримає кнопку далі: їсть наступний
+    }
+
     void Session::respawn(const protocol::Vec3 &feet) {
         health_ = game::MAX_HEALTH;
+        hunger_ = {};
+        eatingSince_.reset();
         setPosition(feet);
         staleMoves_ = 40; // дві секунди руху
         inventoryOpen_ = false; // екран смерті закрив його сам
@@ -311,7 +357,7 @@ namespace gc::server {
     }
 
     void Session::sendHealth() {
-        sendPacket(protocol::UpdateHealthPacket{health_, game::MAX_HEALTH});
+        sendPacket(protocol::UpdateHealthPacket{health_, hunger_.food});
     }
 
     void Session::sendGrid() {
@@ -419,6 +465,12 @@ namespace gc::server {
                             }
                             sendInventory(); // показуємо, що лишилося насправді
                         }
+                        if (transaction.usedItem()) {
+                            useItem();
+                        }
+                        if (transaction.releasedItem()) {
+                            eatingSince_.reset();
+                        }
                     }
                     break;
 
@@ -427,6 +479,9 @@ namespace gc::server {
                         protocol::MobEquipmentPacket equipment;
                         equipment.read(packet);
                         if (equipment.isInventory() && equipment.slot() < game::Inventory::HOTBAR) {
+                            if (heldSlot_ != equipment.slot()) {
+                                eatingSince_.reset(); // узяв інше, не доївши
+                            }
                             heldSlot_ = equipment.slot();
                         }
                     }
@@ -519,6 +574,10 @@ namespace gc::server {
         protocol::InputActions actions;
         actions.read(reader);
         sneaking_ = actions.sneaking;
+        sprinting_ = actions.sprinting;
+        if (actions.jumped) {
+            tire(sprinting_ ? 0.2f : 0.05f);
+        }
         for (const auto &action: actions.blocks) {
             if (blockActions_.size() < 64) {
                 blockActions_.push_back(action);
@@ -533,6 +592,11 @@ namespace gc::server {
         if (staleMoves_ > 0 && std::hypot(feet.x - position_->x, feet.y - position_->y, feet.z - position_->z) > 3.f) {
             staleMoves_ -= 1; // клієнт ще не отримав телепорт
             return;
+        }
+
+        if (sprinting_ && position_) {
+            const float distance = std::hypot(feet.x - position_->x, feet.z - position_->z);
+            tire(std::min(distance, 2.f) * 0.1f); // за один пакет далі двох блоків не пробіжиш
         }
         staleMoves_ = 0;
         position_ = feet;

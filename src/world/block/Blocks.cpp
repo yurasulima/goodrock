@@ -66,7 +66,11 @@ namespace gc::world {
     BlockRegistry vanillaBlocks() {
         BlockRegistry registry;
         registry.add("minecraft:wheat", {GROWTH}, Mineable{0.f}, Collision{false}, RandomTicks{},
-                     Crop{"minecraft:wheat_seeds"});
+                     Crop{"minecraft:wheat_seeds"}, NeedsGround{});
+
+        registry.add("minecraft:short_grass", Mineable{0.f}, Collision{false}, Replaceable{}, NeedsGround{},
+                     Loot{"minecraft:wheat_seeds", 0.125f});
+
         registry.add("minecraft:air", Collision{false}, Replaceable{});
         registry.add("minecraft:water", {LIQUID_DEPTH}, Collision{false}, Replaceable{});
         registry.add("minecraft:bedrock", {INFINIBURN_BIT});

@@ -56,6 +56,11 @@ namespace gc::world {
         return item ? get<Tool>(*item) : nullptr;
     }
 
+    const Food* ItemRegistry::foodOf(std::int16_t id) const {
+        const auto* item = find(id);
+        return item ? get<Food>(*item) : nullptr;
+    }
+
     int ItemRegistry::durabilityOf(std::int16_t id) const {
         const auto* item = find(id);
         const auto* durability = item ? get<Durability>(*item) : nullptr;

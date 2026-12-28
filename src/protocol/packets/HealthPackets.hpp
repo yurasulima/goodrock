@@ -7,31 +7,38 @@
 
 namespace gc::protocol {
     // скільки сердець показати; 0 відкриває екран смерті
+    // скільки сердець і ніжок показати; нуль сердець відкриває екран смерті
     class UpdateHealthPacket final : public OutboundPacket {
     public:
-        UpdateHealthPacket(int health, int max) : health_{health}, max_{max} {}
+        UpdateHealthPacket(int health, int food) : health_{health}, food_{food} {}
         PacketId id() const override {
             return PacketId::UPDATE_ATTRIBUTES;
         }
 
         void write(BinaryWriter& w) const override {
-            const auto max = static_cast<float>(max_);
             w.varuint(1);  // runtime id: сам гравець
-            w.varuint(1);  // один атрибут
-            w.f32(0.f);    // min
-            w.f32(max);
-            w.f32(static_cast<float>(health_));
-            w.f32(0.f);  // default min
-            w.f32(max);  // default max
-            w.f32(max);  // default
-            w.string("minecraft:health");
-            w.varuint(0);  // модифікатори
+            w.varuint(2);  // два атрибути
+            writeAttribute(w, "minecraft:health", health_);
+            writeAttribute(w, "minecraft:player.hunger", food_);
             w.varuint(0);  // tick
         }
 
     private:
+        static constexpr float MAX = 20.f;  // і сердець, і ніжок
+
+        static void writeAttribute(BinaryWriter& w, std::string_view name, int value) {
+            w.f32(0.f);  // min
+            w.f32(MAX);
+            w.f32(static_cast<float>(value));
+            w.f32(0.f);  // default min
+            w.f32(MAX);  // default max
+            w.f32(MAX);  // default
+            w.string(name);
+            w.varuint(0);  // модифікатори
+        }
+
         int health_;
-        int max_;
+        int food_;
     };
 
     // анімація сутності: блимнути червоним або впасти

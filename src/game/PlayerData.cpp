@@ -10,7 +10,7 @@
 
 namespace gc::game {
     namespace {
-        constexpr std::uint8_t VERSION = 4;  // збільшити, якщо зміниться формат
+        constexpr std::uint8_t VERSION = 5;  // збільшити, якщо зміниться формат
 
         bool isGood(const core::Vec3& p) {
             constexpr float LIMIT = 30'000'000.f;
@@ -45,6 +45,8 @@ namespace gc::game {
         }
         w.u8(static_cast<std::uint8_t>(player.mode));    // з'явилося у версії 2
         w.u8(static_cast<std::uint8_t>(player.health));  // у версії 3
+        w.u8(static_cast<std::uint8_t>(player.hunger.food));  // у версії 5
+        w.f32(player.hunger.saturation);
         return w.data();
     }
 
@@ -73,6 +75,10 @@ namespace gc::game {
         }
         if (version >= 3) {
             player.health = std::clamp<int>(r.u8(), 1, MAX_HEALTH);
+        }
+        if (version >= 5) {
+            player.hunger.food = std::min<int>(r.u8(), Hunger::MAX);
+            player.hunger.saturation = std::clamp(r.f32(), 0.f, static_cast<float>(player.hunger.food));
         }
         return player;
     }

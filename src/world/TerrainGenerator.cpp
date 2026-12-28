@@ -57,6 +57,12 @@ namespace gc::world {
             const float south = std::lerp(randomAt(seed, nodeX, nodeZ + 1), randomAt(seed, nodeX + 1, nodeZ + 1), tx);
             return std::lerp(north, south, tz);
         }
+
+        // Чи росте тут кущик трави. Трава стоїть острівцями: десь її багато, а десь майже немає
+        bool hasShortGrass(std::uint32_t seed, int x, int z) {
+            const float patch = noise(seed + 1, x, z, 4);
+            return randomAt(seed + 2, x, z) < patch * patch * 0.6f;
+        }
     }  // namespace
 
     int HillsGenerator::surfaceHeight(int x, int z) const {
@@ -77,7 +83,9 @@ namespace gc::world {
         Chunk chunk{airBlock()};
         for (int x = 0; x < Chunk::SIZE; ++x) {
             for (int z = 0; z < Chunk::SIZE; ++z) {
-                const int top = surfaceHeight(cx * Chunk::SIZE + x, cz * Chunk::SIZE + z);
+                const int worldX = cx * Chunk::SIZE + x;
+                const int worldZ = cz * Chunk::SIZE + z;
+                const int top = surfaceHeight(worldX, worldZ);
                 const bool beach = top <= WATER_LEVEL + 1;  // дно і берег
                 const auto& ground = beach ? blocks::SAND : blocks::DIRT;
                 const auto& surface = beach ? blocks::SAND : blocks::GRASS;
@@ -90,6 +98,9 @@ namespace gc::world {
                     chunk.setBlock(x, y, z, ground.hash);
                 }
                 chunk.setBlock(x, top, z, surface.hash);
+                if (!beach && hasShortGrass(seed_, worldX, worldZ)) {
+                    chunk.setBlock(x, top + 1, z, blocks::SHORT_GRASS.hash);
+                }
                 for (int y = top + 1; y <= WATER_LEVEL; ++y) {
                     chunk.setBlock(x, y, z, blocks::WATER.hash);
                 }

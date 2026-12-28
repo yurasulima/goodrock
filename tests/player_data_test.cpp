@@ -75,6 +75,7 @@ TEST_CASE("режим гри зберігається, а старі запис�
     CHECK(game::unpackPlayer(data).mode == game::GameMode::SURVIVAL);
 
     const auto old = game::unpackPlayer(oldRecord(player, 1));  // режиму там ще немає
+    CHECK(old.hunger.food == game::Hunger::MAX);
     CHECK(old.mode == game::GameMode::CREATIVE);
     CHECK(old.inventory.at(0).id == 1);
 

@@ -13,6 +13,8 @@ namespace gc::protocol {
         std::string_view name;
         std::int16_t id;
         std::string_view crop = {};  // що виростає з насіння; порожньо: це не насіння
+        int nutrition = 0;  // скільки голоду втамовує; 0: це не їжа
+        float saturation = 0.f;
     };
 
     // каже клієнту, який номер у якого предмета
@@ -25,6 +27,7 @@ namespace gc::protocol {
         void write(BinaryWriter& writer) const override;
 
     private:
+        static void writeFood(BinaryWriter& writer, int nutrition, float saturation);
         static void writeSeed(BinaryWriter& writer, std::string_view crop);
         std::vector<ItemEntry> items_;
     };

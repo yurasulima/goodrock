@@ -266,7 +266,7 @@ namespace gc::world {
                         },
                         {{'D', "minecraft:diamond"}, {'|', "minecraft:stick"}});
 
-
+            book.shaped({"minecraft:bread"}, {"WWW"}, {{'W', "minecraft:wheat"}});
             book.shapeless({"minecraft:iron_ingot", 9}, {"minecraft:iron_block"});
             // піч
             book.smelt({"minecraft:stone"}, "minecraft:cobblestone");

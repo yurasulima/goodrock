@@ -22,13 +22,20 @@ namespace gc::protocol {
     // хвіст PlayerAuthInput: усе, що йде після повороту голови
     struct InputActions {
         bool sneaking = false;
+        bool sprinting = false;
+        bool jumped = false;  // саме зараз відірвався від землі
         std::vector<BlockAction> blocks;
         std::optional<StackRequest> request;
 
         void read(BinaryReader& r) {
             for (auto flags = r.varuint(); flags > 0; --flags) {
                 constexpr std::int64_t SNEAKING = 8;
-                sneaking |= r.varint() == SNEAKING;  // решта: стрибок, біг тощо
+                constexpr std::int64_t SPRINTING = 20;
+                constexpr std::int64_t START_JUMPING = 31;
+                const auto flag = r.varint();
+                sneaking |= flag == SNEAKING;
+                sprinting |= flag == SPRINTING;
+                jumped |= flag == START_JUMPING;
             }
             r.varuint();  // миша, дотик чи геймпад
             r.varuint();  // режим екрана

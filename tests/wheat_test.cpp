@@ -6,6 +6,7 @@
 #include <string_view>
 #include <vector>
 
+#include "BareHills.hpp"
 #include "Client.hpp"
 #include "game/Farming.hpp"
 #include "game/PlayerData.hpp"
@@ -72,7 +73,7 @@ namespace {
             data.inventory.put(1, world::itemId("minecraft:iron_hoe"), 1);
             data.inventory.put(2, world::itemId("minecraft:wheat"), 3);
             store->put({{game::playerKey("1"), game::packPlayer(data)}});
-            server = std::make_unique<server::Server>(store);
+            server = std::make_unique<server::Server>(store, std::make_shared<BareHills>());
             player.join(*server);
             player.move(GROUND);
             player.hold(1);

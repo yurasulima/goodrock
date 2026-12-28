@@ -15,6 +15,11 @@ namespace gc::world {
     struct PlacesBlock {
         std::int32_t block;  // хеш стану
     };
+    // компонент: це їдять
+    struct Food {
+        int nutrition;     // скільки повертає шкалі голоду
+        float saturation;  // наскільки ситна: більше число, довший запас
+    };
     // компонент: насіння; на грядці з нього виростає цей блок
     struct Plants {
         std::string_view crop;
@@ -80,6 +85,7 @@ namespace gc::world {
         int maxStack(std::int16_t id) const;
         std::int32_t blockOf(std::int16_t id) const;  // 0, якщо це не блок
         const Tool* toolOf(std::int16_t id) const;  // nullptr, якщо це не інструмент
+        const Food* foodOf(std::int16_t id) const;  // nullptr, якщо це не їдять
         int durabilityOf(std::int16_t id) const;
         int burnTime(std::int16_t id) const;  // у тіках; 0, якщо не горить
     private:

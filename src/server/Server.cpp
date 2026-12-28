@@ -458,8 +458,14 @@ namespace gc::server {
             } else {
                 sendActorEvent(session, link, protocol::ActorEventPacket::Event::HURT);
             }
-        } else if ((tickCount_ - link.hurtAt) % REGENERATION == 0) {
-            session.heal(1);  // голоду ще немає, тож відновлюємо завжди
+        }          else if ((tickCount_ - link.hurtAt) % REGENERATION == 0) {
+            if (session.hunger().canHeal() && session.health() < game::MAX_HEALTH) {
+                session.heal(1);
+                session.tire(6.f);  // лікування теж потребує їжі
+            } else if (session.hunger().isStarving() && session.health() > 1) {
+                session.hurt(1);  // з голоду не помирають, але лишається пів серця
+                sendActorEvent(session, link, protocol::ActorEventPacket::Event::HURT);
+            }
         }
     }
 
@@ -551,7 +557,7 @@ namespace gc::server {
         const auto* block = blocks.types().find(above);
         const bool isDoor =
                 block && blocks.types().has<world::Door>(*block) && !blocks.types().isOn(*block, "upper_block_bit");
-        if (isDoor || game::isCrop(blocks, x, y + 1, z)) {
+        if (isDoor || (block && blocks.types().has<world::NeedsGround>(*block))) {
             removeBlock(x, y + 1, z);
             dropLoot(x, y + 1, z, above);
         }
@@ -572,7 +578,10 @@ namespace gc::server {
             }
         }
         const auto* item = state ? world::dropOf(types, *state, tool) : nullptr;
-        if (item) {
+        const auto* loot = state ? types.get<world::Loot>(*state) : nullptr;
+        // випадає true з імовірністю chance
+        std::bernoulli_distribution lucky{loot ? loot->chance : 1.f};
+        if (item && lucky(world_.random())) {
             spawnItem(x, y, z, {.id = item->id, .count = 1});
         }
     }
@@ -733,21 +742,27 @@ namespace gc::server {
         if (item == 0) {
             return;
         }
-        const auto side = SIDES[click.face];
+        auto& blocks = world_.blocks();
+        const auto& types = blocks.types();
+        // клік по траві ставить блок на її місце, а не поруч
+        const auto* clicked = types.find(blocks.getBlock(click.x, click.y, click.z));
+        const bool overGrass =
+                clicked && types.has<world::Replaceable>(*clicked) && types.has<world::NeedsGround>(*clicked);
+        // до повітря й води не чіпляють
+        const bool attached = overGrass || !game::isReplaceable(blocks, click.x, click.y, click.z);
+        const auto side = overGrass ? BlockPos{0, 0, 0} : SIDES[click.face];
         const int x = click.x + side.x;
         const int y = click.y + side.y;
         const int z = click.z + side.z;
 
-        auto& blocks = world_.blocks();
-        const auto& types = blocks.types();
         const auto* block = types.find(item);
         const bool isDoor = block && types.has<world::Door>(*block);
 
         bool placed = false;
         if (isDoor) {
-            placed = click.face == 1 && !game::isReplaceable(blocks, click.x, click.y, click.z) &&
+            placed = (overGrass || click.face == 1) && attached &&
                      game::placeDoor(blocks, x, y, z, *block, session.look().yaw);
-        } else if (!game::isReplaceable(blocks, click.x, click.y, click.z) && game::isReplaceable(blocks, x, y, z) &&
+        } else if (attached && game::isReplaceable(blocks, x, y, z) &&
                    !entity::isOccupied(world_.registry(), x, y, z)) {  // там ніхто не стоїть
             const game::Placement how{.face = click.face, .upperHalf = click.upperHalf, .yaw = session.look().yaw};
             placed = blocks.setBlock(x, y, z, game::placedState(types, item, how));
@@ -927,7 +942,7 @@ namespace gc::server {
             return;
         }
         dropLoot(x, y, z, hash, session.heldTool());
-
+        session.tire(0.005f);
         if (wears) {
             session.wearHeld();
         }

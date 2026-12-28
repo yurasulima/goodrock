@@ -111,7 +111,12 @@ namespace gc::server {
         bool isSneaking() const {
             return sneaking_;
         }
-
+        int health() const {
+            return health_;
+        }
+        const game::Hunger& hunger() const {
+            return hunger_;
+        }
         // що гравець зробив із минулого тіка
         std::vector<protocol::Vec3> takeMoves() {
             return std::exchange(moves_, {});
@@ -147,6 +152,7 @@ namespace gc::server {
         // здоров'я
         void hurt(int damage);
         void heal(int amount);
+        void tire(float points);  // рух і праця: у виживанні від них голоднішають
         void respawn(const protocol::Vec3& feet);  // повне здоров'я й телепорт
 
         // інвентар
@@ -220,6 +226,7 @@ namespace gc::server {
         void sendChunks(std::int32_t radius);
         void sendGameMode();
         void sendHealth();
+        void useItem();  // почав їсти або доїв
         void sendGrid();
         void sendStorage();
         std::vector<world::ItemStack*> storageSlots();  // порожньо, якщо нічого не відкрито
@@ -254,6 +261,10 @@ namespace gc::server {
         bool sneaking_ = false;
         game::GameMode mode_ = game::GameMode::CREATIVE;
         int health_ = game::MAX_HEALTH;
+        game::Hunger hunger_;
+        bool sprinting_ = false;
+        std::uint64_t ticks_ = 0;
+        std::optional<std::uint64_t> eatingSince_;  // тік, коли почав їсти
         game::Inventory inventory_;
         bool inventoryOpen_ = false;
         world::WindowType windowType_{};

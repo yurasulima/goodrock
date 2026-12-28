@@ -4,7 +4,7 @@
 #include <span>
 #include <string>
 #include <vector>
-
+#include "Hunger.hpp"
 #include "GameMode.hpp"
 #include "Inventory.hpp"
 #include "core/Types.hpp"
@@ -21,6 +21,7 @@ namespace gc::game {
         Inventory inventory;
         GameMode mode = GameMode::CREATIVE;
         int health = MAX_HEALTH;
+        Hunger hunger;
     };
 
     PlayerData newPlayer();  // хто зайшов уперше

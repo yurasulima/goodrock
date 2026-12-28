@@ -43,6 +43,7 @@ namespace gc::protocol {
             if (type == NORMAL && thrown.count > 0) {
                 thrown_ = thrown;
             }
+            releasedItem_ = type == RELEASE_ITEM;
             if (type != USE_ITEM) {
                 return;
             }
@@ -61,6 +62,7 @@ namespace gc::protocol {
             if (action == CLICK_BLOCK) {
                 click_ = click;
             }
+            usedItem_ = action == CLICK_AIR;
         }
 
         // той самий клік усередині PlayerAuthInput: нам він не потрібен, але його треба пройти
@@ -98,7 +100,14 @@ namespace gc::protocol {
         const std::optional<ItemThrow>& thrown() const {
             return thrown_;
         }
-
+        // почав користуватися предметом у руці або щойно доїв
+        bool usedItem() const {
+            return usedItem_;
+        }
+        // відпустив кнопку, не доївши
+        bool releasedItem() const {
+            return releasedItem_;
+        }
         static int readCount(BinaryReader& r) {
             r.le<std::uint16_t>();  // id
             const int count = r.le<std::uint16_t>();
@@ -137,7 +146,10 @@ namespace gc::protocol {
         // звідки зміна
         static constexpr std::uint64_t CONTAINER = 0;
         static constexpr std::uint64_t WORLD = 2;
-
+        static constexpr std::uint64_t RELEASE_ITEM = 4;
+        static constexpr std::int64_t CLICK_AIR = 1;
+        bool usedItem_ = false;
+        bool releasedItem_ = false;
         // викидання це дві дії: у слоті стало менше, а у світі з'явився предмет
 
         // з усього стака нам потрібна лише кількість

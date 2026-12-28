@@ -78,6 +78,7 @@ namespace gc::world {
     }
 
     namespace blocks {
+        inline constexpr BlockId SHORT_GRASS = blockId("minecraft:short_grass");
         inline constexpr BlockId AIR = blockId("minecraft:air");
         inline constexpr BlockId BEDROCK = blockId("minecraft:bedrock", {{.key = "infiniburn_bit", .value = false}});
         inline constexpr BlockId WATER = blockId("minecraft:water", {{.key = "liquid_depth", .value = 0}});

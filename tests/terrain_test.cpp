@@ -11,7 +11,8 @@ TEST_CASE("чанк збігається з висотою поверхні") {
         for (int z = 0; z < 16; ++z) {
             const int top = HillsGenerator{}.surfaceHeight(-20 * 16 + x, 13 * 16 + z);
             CHECK(chunk.getBlock(x, top, z) != airBlock());
-            CHECK(chunk.getBlock(x, top + 1, z) == airBlock());
+            const auto above = chunk.getBlock(x, top + 1, z);
+            CHECK((above == airBlock() || above == blocks::SHORT_GRASS.hash));
         }
     }
 }

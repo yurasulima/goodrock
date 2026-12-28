@@ -8,6 +8,7 @@
 #include <thread>
 #include <vector>
 
+#include "BareHills.hpp"
 #include "Client.hpp"
 #include "StarterKit.hpp"
 #include "game/PlayerData.hpp"
@@ -31,7 +32,7 @@ namespace {
         explicit Fixture(game::GameMode mode = game::GameMode::CREATIVE) : Fixture{playerIn(mode)} {}
         explicit Fixture(const game::PlayerData& data) {
             store->put({{game::playerKey("1"), game::packPlayer(data)}});
-            server = std::make_unique<server::Server>(store);
+            server = std::make_unique<server::Server>(store, std::make_shared<BareHills>());
             player.join(*server);
             player.move(GROUND);
             server->tick();
