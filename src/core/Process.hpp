@@ -13,6 +13,11 @@ namespace gc::core {
 
     ProcessUsage processUsage();
 
+    // Ловить Ctrl+C і закриття вікна: процес не вмирає одразу, а встигає зберегтися.
+    // Викликати один раз, на початку main
+    void catchShutdown();
+    bool shutdownRequested();  // true, коли сервер попросили зупинитися
+
     // навантаження на процесор між двома викликами update
     class CpuMeter {
     public:

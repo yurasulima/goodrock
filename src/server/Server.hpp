@@ -59,10 +59,11 @@ namespace gc::server {
     public:
         // без аргументу світ живе лише в пам'яті
         explicit Server(std::shared_ptr<storage::KeyValueStore> store = std::make_shared<storage::MemoryStore>(),
-                        std::shared_ptr<const world::Generator> generator = world::makeGenerator("hills", 111));
+                        std::shared_ptr<const world::Generator> generator = world::makeGenerator("hills", 111),
+                        std::uint32_t randomSeed = 1);
 
         void start();
-        void stop();
+        void stop();  // чекає кінця тіка й дописує все на диск
         void tick();
 
         void addSession(std::shared_ptr<Session> session);
@@ -143,7 +144,7 @@ namespace gc::server {
         PlayerStore playerStore_;
         tf::Executor executor_;       // паралельна робота всередині тіка
         tf::Executor background_{2};  // чанки й запис на диск
-        game::World world_{protocol::CHUNK_RADIUS, source_};
+        game::World world_;
         ChunkCache chunkCache_{world_.blocks()};
         ModHost mods_{world_.blocks(), [this](const std::string& text) { announce(text); }};
         std::jthread thread_;  // останнім: знищується першим і чекає потік, поки решта полів ще жива

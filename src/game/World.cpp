@@ -15,7 +15,8 @@ namespace gc::game {
         constexpr float ITEM_LIFETIME = 300.f;  // 5 хвилин
     }
 
-    World::World(int radius, const world::ChunkSource& source) : source_{source}, blocks_{radius, source} {}
+    World::World(int radius, const world::ChunkSource& source, std::uint32_t randomSeed)
+        : source_{source}, blocks_{radius, source}, random_{randomSeed} {}
 
     entt::entity World::addPlayer(entity::Position position) {
         const auto e = registry_.create();

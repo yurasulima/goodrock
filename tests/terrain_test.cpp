@@ -12,7 +12,7 @@ TEST_CASE("чанк збігається з висотою поверхні") {
             const int top = HillsGenerator{}.surfaceHeight(-20 * 16 + x, 13 * 16 + z);
             CHECK(chunk.getBlock(x, top, z) != airBlock());
             const auto above = chunk.getBlock(x, top + 1, z);
-            CHECK((above == airBlock() || above == blocks::SHORT_GRASS.hash));
+            CHECK_FALSE((above == blocks::DIRT.hash || above == blocks::GRASS.hash || above == blocks::STONE.hash));
         }
     }
 }

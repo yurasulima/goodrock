@@ -1,6 +1,7 @@
 #include "Process.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <thread>
 
 #ifdef _WIN32
@@ -14,11 +15,37 @@
 #include <sys/resource.h>
 #include <unistd.h>
 
+#include <csignal>
 #include <fstream>
 #endif
 
 namespace gc::core {
+    namespace {
+        std::atomic<bool> stopping = false;
+
 #ifdef _WIN32
+        // Windows викликає це в окремому потоці
+        BOOL WINAPI onConsoleEvent(DWORD event) {
+            stopping = true;
+            if (event != CTRL_C_EVENT && event != CTRL_BREAK_EVENT) {
+                // Вікно закривають: щойно ми повернемося, Windows уб'є процес.
+                // Тож спимо, поки main збереже світ і завершиться сам. На це є близько 5 секунд
+                Sleep(INFINITE);
+            }
+            return TRUE;
+        }
+#endif
+    }  // namespace
+
+    bool shutdownRequested() {
+        return stopping;
+    }
+
+#ifdef _WIN32
+    void catchShutdown() {
+        SetConsoleCtrlHandler(onConsoleEvent, TRUE);
+    }
+
     ProcessUsage processUsage() {
         ProcessUsage usage;
         PROCESS_MEMORY_COUNTERS memory{};
@@ -52,6 +79,11 @@ namespace gc::core {
             usage.cpuSeconds = seconds(times.ru_utime) + seconds(times.ru_stime);
         }
         return usage;
+    }
+
+    void catchShutdown() {
+        std::signal(SIGINT, [](int) { stopping = true; });
+        std::signal(SIGTERM, [](int) { stopping = true; });
     }
 #endif
 

@@ -1,7 +1,11 @@
 #pragma once
 
+#include <spdlog/spdlog.h>
+
 #include <cstddef>
+#include <exception>
 #include <mutex>
+#include <optional>
 #include <set>
 #include <taskflow/core/executor.hpp>
 #include <utility>
@@ -17,13 +21,19 @@ namespace gc::world {
         explicit ChunkLoader(ChunkSource source) : source_{std::move(source)} {}
 
         void request(tf::Executor& executor, const BlockStorage& blocks, int cx, int cz) {
-            if (pending_.size() >= MAX_PENDING || blocks.chunk(cx, cz) || !pending_.emplace(cx, cz).second) {
+            if (pending_.size() >= MAX_PENDING || blocks.chunk(cx, cz) || failed_.contains({cx, cz}) ||
+                !pending_.emplace(cx, cz).second) {
                 return;
             }
             executor.silent_async([this, cx, cz] {
-                const auto chunk = source_.load(cx, cz);
+                std::optional<Chunk> chunk;  // порожній, якщо база не віддала чанк
+                try {
+                    chunk = source_.load(cx, cz);
+                } catch (const std::exception& e) {
+                    spdlog::error("чанк {} {} не завантажився, до перезапуску його не буде: {}", cx, cz, e.what());
+                }
                 std::lock_guard lock{mutex_};
-                ready_.push_back({cx, cz, chunk});
+                ready_.push_back({cx, cz, std::move(chunk)});
             });
         }
 
@@ -34,7 +44,11 @@ namespace gc::world {
                 ready.swap(ready_);
             }
             for (const auto& [cx, cz, chunk] : ready) {
-                blocks.insert(cx, cz, chunk);
+                if (chunk) {
+                    blocks.insert(cx, cz, *chunk);
+                } else {
+                    failed_.emplace(cx, cz);
+                }
                 pending_.erase({cx, cz});
             }
         }
@@ -48,11 +62,12 @@ namespace gc::world {
 
         struct Ready {
             int cx, cz;
-            Chunk chunk;
+            std::optional<Chunk> chunk;
         };
 
         ChunkSource source_;
         std::set<std::pair<int, int>> pending_;
+        std::set<std::pair<int, int>> failed_;  // не питаємо знову, щоб не сипати помилками щотіка
         std::mutex mutex_;
         std::vector<Ready> ready_;
     };

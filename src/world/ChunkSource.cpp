@@ -8,13 +8,13 @@
 
 namespace gc::world {
     Chunk ChunkSource::load(int cx, int cz) const {
-        if (store_) {
+        const auto data = store_ ? store_->get(chunkKey(cx, cz)) : std::nullopt;
+        if (data) {
             try {
-                if (const auto data = store_->get(chunkKey(cx, cz))) {
-                    return unpackChunk(*data);
-                }
+                return unpackChunk(*data);
             } catch (const std::exception& e) {
-                spdlog::error("чанк {} {} не прочитався, генерую новий: {}", cx, cz, e.what());
+                store_->put({{.key = "broken:" + chunkKey(cx, cz), .value = *data}});
+                spdlog::error("чанк {} {} не прочитався, копія лежить під ключем broken: {}", cx, cz, e.what());
             }
         }
         return generator_->generate(cx, cz);

@@ -8,9 +8,11 @@
 #include <exception>
 #include <filesystem>
 #include <memory>
+#include <random>
 #include <string_view>
 #include <utility>
 
+#include "core/Process.hpp"
 #include "game/PlayerData.hpp"
 #include "mod/LoadedMod.hpp"
 #include "mod/ModRegistry.hpp"
@@ -83,6 +85,7 @@ int main() {
     using Clock = std::chrono::steady_clock;
     const auto startedAt = Clock::now();
     setupLogs();
+    gc::core::catchShutdown();
     spdlog::info("Запуск сервера");
     spdlog::info("Версія: {}", gc::protocol::GAME_VERSION);
     spdlog::info("Збірка: {}", CONFIGURATION);
@@ -101,7 +104,8 @@ int main() {
         const auto info = gc::server::openWorld(*store, settings, isNew);
         describe(settings, info);
 
-        gc::server::Server server{store, generators.make(info.generator, info.seed)};
+        gc::server::Server server{store, generators.make(info.generator, info.seed),
+                                  std::random_device{}()};
         server.spawnMobs(settings.mobs);
         for (auto& mod : mods) {
             server.addMod(std::move(mod));
@@ -114,6 +118,10 @@ int main() {
             spdlog::info("Порт: {}", settings.port);
             spdlog::info("Сервер запущено за {:.3f} с", passed.count());
         });
+
+        spdlog::info("Зупинка: зберігаю світ і гравців");
+        server.stop();
+        spdlog::info("Сервер зупинено");
     } catch (const std::exception& e) {
         spdlog::critical("сервер зупинено: {}", e.what());
         code = 1;

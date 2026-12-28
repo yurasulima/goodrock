@@ -14,6 +14,7 @@
 #include <thread>
 #include <utility>
 
+#include "core/Process.hpp"
 #include "protocol/Constants.hpp"
 
 namespace gc::net {
@@ -97,8 +98,17 @@ namespace gc::net {
 
         for (;;) {
             auto client = std::make_unique<Client>();
-            asio::error_code ec;
-            acceptor.accept(client->socket, ec);
+            asio::error_code ec = asio::error::would_block;  // ще ніхто не підключився
+            acceptor.async_accept(client->socket, [&ec](const asio::error_code& result) { ec = result; });
+            io.restart();
+            while (ec == asio::error::would_block) {
+                io.run_for(std::chrono::milliseconds{200});
+                if (core::shutdownRequested()) {
+                    acceptor.close();
+                    io.run();  // дочекатися скасованого handler
+                    return;
+                }
+            }
             if (ec) {
                 spdlog::warn("не вдалося прийняти з'єднання: {}", ec.message());
                 std::this_thread::sleep_for(std::chrono::milliseconds{100});

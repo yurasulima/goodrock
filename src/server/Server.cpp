@@ -62,11 +62,13 @@ namespace gc::server {
         }
     }  // namespace
 
-    Server::Server(std::shared_ptr<storage::KeyValueStore> store, std::shared_ptr<const world::Generator> generator)
+    Server::Server(std::shared_ptr<storage::KeyValueStore> store, std::shared_ptr<const world::Generator> generator,
+                   std::uint32_t randomSeed)
         : source_{store, std::move(generator)},
           spawn_{spawnPoint(source_.generator())},
           saver_{store},
-          playerStore_{store, spawn_} {}
+          playerStore_{store, spawn_},
+          world_{protocol::CHUNK_RADIUS, source_, randomSeed} {}
 
     void Server::start() {
         thread_ = std::jthread([this](std::stop_token token) { run(token); });
@@ -74,6 +76,19 @@ namespace gc::server {
 
     void Server::stop() {
         thread_.request_stop();
+        if (thread_.joinable()) {
+            thread_.join();  // поточний тік має закінчитися, інакше він міняв би світ під час запису
+        }
+
+        std::lock_guard lock{mutex_};
+        background_.wait_for_all();  // запис, що вже почався
+        for (const auto& session : sessions_) {
+            session->returnItems();  // що було на курсорі, повертається в інвентар
+            savePlayer(*session);
+        }
+        saver_.update(background_, world_.blocks());
+        playerStore_.update(background_);
+        background_.wait_for_all();
     }
 
     void Server::tick() {
