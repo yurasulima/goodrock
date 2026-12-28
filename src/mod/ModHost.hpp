@@ -22,7 +22,7 @@ namespace gc::mod {
     // гравець очима модів
     class ModPlayer final : public goodrock::Player {
     public:
-        ModPlayer(server::Session& session, const game::Maps& maps, std::uint64_t id)
+        ModPlayer(server::Session& session, game::Maps& maps, std::uint64_t id)
             : session_{session}, maps_{maps}, id_{id} {}
 
         std::uint64_t id() const override {
@@ -41,7 +41,7 @@ namespace gc::mod {
 
     private:
         server::Session& session_;
-        const game::Maps& maps_;
+        game::Maps& maps_;
         std::uint64_t id_;
     };
 

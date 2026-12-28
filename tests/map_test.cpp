@@ -5,6 +5,7 @@
 #include <functional>
 #include <goodrock/Mod.hpp>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -17,6 +18,7 @@
 #include "mod/LoadedMod.hpp"
 #include "mod/Picture.hpp"
 #include "protocol/ItemStack.hpp"
+#include "server/MapStore.hpp"
 #include "storage/MemoryStore.hpp"
 #include "world/BlockEntity.hpp"
 #include "world/ChunkCodec.hpp"
@@ -220,6 +222,87 @@ TEST_CASE("мапа: дві різні картинки не складають�
         server.tick();
     }
     CHECK(inventory.at(1).map == game::Maps::idOf("test:b"));
+}
+
+TEST_CASE("мапа: картинка зберігається у світі й лишається без мода") {
+    const auto store = std::make_shared<storage::MemoryStore>();
+    const auto generator = std::make_shared<BareHills>();
+    const auto id = game::Maps::idOf("test:red");
+    {
+        server::Server server{store, generator};
+        addMod(server, [](goodrock::Server& s) { s.setMap("test:red", filled({.red = 200})); });
+        server.stop();
+    }
+
+    server::Server server{store, generator};
+    addMod(server, giveOnCommand);  // картинку вже ніхто не дає
+    Client player;
+    player.join(server);
+    player.take();
+    player.command("/give test:red");
+    askMap(player, id);
+    server.tick();
+    CHECK(firstSlot(player).map == id);
+    const auto maps = shownMaps(player.take());
+    REQUIRE(maps.size() == 1);
+    CHECK(maps[0].pixels[0] == 200);
+    CHECK(maps[0].pixels[3] == 255);
+}
+
+TEST_CASE("мапа: та сама картинка не пишеться вдруге, а зіпсована не заважає") {
+    game::Maps::Pixels red(game::Maps::BYTES, 1);
+    const auto store = std::make_shared<storage::MemoryStore>();
+    server::MapStore saved{store};
+    tf::Executor executor{1};
+    game::Maps maps;
+    maps.set(5, red);
+    saved.update(executor, maps);
+    executor.wait_for_all();
+    CHECK(saved.load(5) == red);
+    CHECK_FALSE(saved.load(6));
+
+    game::Maps again;
+    again.setSource([&](std::int64_t id) { return saved.load(id); });
+    again.set(5, red);
+    CHECK(again.takeUnsaved().empty());
+    CHECK(again.takeChanges().empty());
+    again.set(5, game::Maps::Pixels(game::Maps::BYTES, 2));
+    CHECK(again.takeUnsaved().size() == 1);
+
+    store->put({{.key = "map:7", .value = {1, 2, 3}}});
+    CHECK_FALSE(saved.load(7));
+    again.set(7, red);
+    CHECK(again.takeUnsaved().size() == 1);
+}
+
+TEST_CASE("мапа: якщо запис не вдався, картинка пишеться ще раз") {
+    class BrokenOnce final : public storage::KeyValueStore {
+    public:
+        std::optional<storage::Bytes> get(const std::string& key) const override {
+            return store_.get(key);
+        }
+        void put(const std::vector<storage::Record>& records) override {
+            if (std::exchange(broken_, false)) {
+                throw std::runtime_error("диск");
+            }
+            store_.put(records);
+        }
+
+    private:
+        storage::MemoryStore store_;
+        bool broken_ = true;
+    };
+    const game::Maps::Pixels red(game::Maps::BYTES, 1);
+    server::MapStore saved{std::make_shared<BrokenOnce>()};
+    tf::Executor executor{1};
+    game::Maps maps;
+    maps.set(5, red);
+    saved.update(executor, maps);
+    executor.wait_for_all();
+    CHECK_FALSE(saved.load(5));
+    saved.update(executor, maps);
+    executor.wait_for_all();
+    CHECK(saved.load(5) == red);
 }
 
 TEST_CASE("мапа: зберігається з гравцем і в скрині") {

@@ -2,6 +2,8 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
+#include <optional>
 #include <string_view>
 #include <unordered_map>
 #include <unordered_set>
@@ -9,7 +11,7 @@
 #include <vector>
 
 namespace gc::game {
-    // Картинки мап. Самі картинки на диск не пишуться: мод дає їх щоразу, коли вмикається
+    // Картинки мап. Ті, що вже є у світі, читаються з бази, коли вперше знадобляться
     class Maps {
     public:
         static constexpr int SIZE = 128;  // мапа завжди 128×128 точок
@@ -17,6 +19,7 @@ namespace gc::game {
 
         // рядок за рядком згори, на кожну точку чотири байти: червоний, зелений, синій, непрозорість
         using Pixels = std::vector<std::uint8_t>;
+        using Load = std::function<std::optional<Pixels>(std::int64_t id)>;
 
         // Номер мапи за назвою картинки (хеш FNV-1a). Він завжди той самий, тому предмет в інвентарі
         // впізнає свою картинку й після перезапуску
@@ -29,25 +32,44 @@ namespace gc::game {
             return static_cast<std::int64_t>((hash >> 2) | (std::uint64_t{1} << 62));
         }
 
-        // нова картинка або заміна старої; pixels має бути рівно BYTES
+        // звідки брати картинки, збережені раніше
+        void setSource(Load load) {
+            load_ = std::move(load);
+        }
+
+        // Нова картинка або заміна старої; pixels має бути рівно BYTES.
+        // Моди дають ті самі картинки щоразу, коли вмикаються: тоді ні писати, ні показувати нічого
         void set(std::int64_t id, Pixels pixels) {
+            if (const auto* old = find(id); old && *old == pixels) {
+                return;
+            }
             pictures_.insert_or_assign(id, std::move(pixels));
             changed_.insert(id);
+            unsaved_.insert(id);
         }
 
         // nullptr, якщо такої картинки немає
-        const Pixels* find(std::int64_t id) const {
-            const auto it = pictures_.find(id);
-            return it == pictures_.end() ? nullptr : &it->second;
+        const Pixels* find(std::int64_t id) {
+            if (const auto it = pictures_.find(id); it != pictures_.end()) {
+                return &it->second;
+            }
+            auto saved = load_ ? load_(id) : std::nullopt;
+            return saved ? &pictures_.emplace(id, std::move(*saved)).first->second : nullptr;
         }
 
         // що змінилося з минулого виклику
         std::unordered_set<std::int64_t> takeChanges() {
             return std::exchange(changed_, {});
         }
+        // що треба записати у світ
+        std::unordered_set<std::int64_t> takeUnsaved() {
+            return std::exchange(unsaved_, {});
+        }
 
     private:
+        Load load_;
         std::unordered_map<std::int64_t, Pixels> pictures_;
         std::unordered_set<std::int64_t> changed_;
+        std::unordered_set<std::int64_t> unsaved_;
     };
 }  // namespace gc::game

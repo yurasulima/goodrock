@@ -17,6 +17,7 @@
 #include <utility>
 #include <vector>
 #include "LevelStore.hpp"
+#include "MapStore.hpp"
 #include "PlayerStore.hpp"
 #include "Replication.hpp"
 #include "Session.hpp"
@@ -155,6 +156,7 @@ namespace gc::server {
         world::ChunkSaver saver_;
         PlayerStore playerStore_;
         LevelStore levelStore_;
+        MapStore mapStore_;
         tf::Executor executor_;       // паралельна робота всередині тіка
         tf::Executor background_{2};  // чанки й запис на диск
         game::World world_;

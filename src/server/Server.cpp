@@ -96,8 +96,10 @@ namespace gc::server {
           saver_{store},
           playerStore_{store, spawn_},
           levelStore_{store},
+          mapStore_{store},
           world_{protocol::CHUNK_RADIUS, source_, randomSeed} {
         world_.setTime(levelStore_.load().time);
+        world_.maps().setSource([this](std::int64_t id) { return mapStore_.load(id); });
     }
 
     void Server::start() {
@@ -119,6 +121,7 @@ namespace gc::server {
         saver_.update(background_, world_.blocks());
         playerStore_.update(background_);
         levelStore_.save(background_, {.time = world_.time()});
+        mapStore_.update(background_, world_.maps());
         background_.wait_for_all();
     }
 
@@ -233,6 +236,7 @@ namespace gc::server {
                 savePlayer(*session);
             }
             levelStore_.save(background_, {.time = world_.time()});
+            mapStore_.update(background_, world_.maps());
             unloadChunks();
             cpu_.update();
         }
