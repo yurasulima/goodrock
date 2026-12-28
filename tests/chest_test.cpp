@@ -57,7 +57,7 @@ namespace {
 
     void enter(server::Server& server, Client& client) {
         client.join(server);
-        auto player = client.session->player();
+        auto player = client.session->savedPlayer();
         player.mode = game::GameMode::SURVIVAL;
         player.inventory = {};
         client.session->setPlayer(player);
@@ -112,17 +112,17 @@ TEST_CASE("предмети ходять між скринею та інвент
     request(client, 1, 4, {IN_CHEST, 3}, {IN_INVENTORY, 10});
     server.tick();
     CHECK(accepted(client.take()));
-    CHECK(client.session->inventory().at(10).count == 4);
+    CHECK(client.session->player().inventory().at(10).count == 4);
 
     request(client, 1, 1, {IN_CHEST, 20}, {IN_INVENTORY, 11});
     server.tick();
     CHECK(accepted(client.take()));
-    CHECK(client.session->inventory().at(11).damage == 7);  // зношеність не губиться
+    CHECK(client.session->player().inventory().at(11).damage == 7);  // зношеність не губиться
 
     request(client, 2, 0, {IN_INVENTORY, 11}, {IN_CHEST, 3});  // поміняти місцями
     server.tick();
     CHECK(accepted(client.take()));
-    CHECK(client.session->inventory().at(11).count == 5);
+    CHECK(client.session->player().inventory().at(11).count == 5);
 
     request(client, 1, 1, {IN_CHEST, 3}, {IN_CHEST, 27});  // такого слота немає
     server.tick();
@@ -150,7 +150,7 @@ TEST_CASE("без відкритої скрині її слоти недосту
     request(client, 1, 4, {IN_CHEST, 3}, {IN_INVENTORY, 10});
     server.tick();
     server.tick();
-    CHECK(client.session->inventory().at(10).empty());
+    CHECK(client.session->player().inventory().at(10).empty());
 }
 
 TEST_CASE("двоє бачать одну скриню") {
@@ -171,7 +171,7 @@ TEST_CASE("двоє бачать одну скриню") {
     const auto seen = second.take();
     CHECK(accepted(first.take()));
     CHECK_FALSE(accepted(seen));
-    CHECK(first.session->inventory().at(0).count + second.session->inventory().at(0).count == 9);
+    CHECK(first.session->player().inventory().at(0).count + second.session->player().inventory().at(0).count == 9);
     bool updated = false;
     for (const auto& packet : seen) {
         auto r = packet.reader();
@@ -193,7 +193,7 @@ TEST_CASE("стаки в одному вікні мають різні номе�
     Client first{"Перший"}, second{"Другий"};
     for (auto* client : {&first, &second}) {
         enter(server, *client);
-        auto player = client->session->player();
+        auto player = client->session->savedPlayer();
         player.inventory.put(0, STICK, 5);
         client->session->setPlayer(player);
         open(server, *client);
@@ -202,7 +202,7 @@ TEST_CASE("стаки в одному вікні мають різні номе�
     request(second, 1, 2, {IN_INVENTORY, 0}, {IN_CHEST, 1});
     request(second, 1, 1, {IN_CHEST, 0}, {IN_INVENTORY, 5});
     server.tick();
-    const auto& inventory = second.session->inventory();
+    const auto& inventory = second.session->player().inventory();
     REQUIRE(inventory.at(5).count == 1);
     CHECK(inventory.at(0).stackId != inventory.at(5).stackId);
 }
@@ -217,7 +217,7 @@ TEST_CASE("зламана скриня закриває вікно всім") {
     server.tick();
     first.take();
 
-    auto player = second.session->player();
+    auto player = second.session->savedPlayer();
     player.mode = game::GameMode::CREATIVE;
     second.session->setPlayer(player);
     second.breakBlock(X, Y, Z);
@@ -234,7 +234,7 @@ TEST_CASE("зламана скриня закриває вікно всім") {
     }
     CHECK(closed);
     CHECK_FALSE(first.session->container());
-    CHECK(first.session->inventory().at(0).count == 2);  // з курсора повернулося
+    CHECK(first.session->player().inventory().at(0).count == 2);  // з курсора повернулося
 
     request(first, 1, 7, {IN_CHEST, 3}, {IN_INVENTORY, 5});  // подвоїти речі не можна
     server.tick();
@@ -393,7 +393,7 @@ TEST_CASE("велика скриня на сервері: 54 слоти, пот�
     Client client, watcher{"Глядач"};
     enter(server, client);
     enter(server, watcher);
-    auto player = client.session->player();
+    auto player = client.session->savedPlayer();
     player.inventory.put(0, world::itemId("minecraft:chest"), 2);
     client.session->setPlayer(player);
 
@@ -436,7 +436,7 @@ TEST_CASE("велика скриня на сервері: 54 слоти, пот�
     CHECK(countOf(watcher.take(), PacketId::INVENTORY_SLOT) == 2);
 
     // ламаємо праву половину: випадає лише її вміст, ліва лишається зі своїм
-    player = client.session->player();
+    player = client.session->savedPlayer();
     player.mode = game::GameMode::CREATIVE;
     client.session->setPlayer(player);
     client.breakBlock(X + 1, Y, Z);
@@ -459,7 +459,7 @@ TEST_CASE("навпочіпки скриня лишається окремою")
     server::Server server{worldWithChest()};
     Client client;
     enter(server, client);
-    auto player = client.session->player();
+    auto player = client.session->savedPlayer();
     player.inventory.put(0, world::itemId("minecraft:chest"), 1);
     client.session->setPlayer(player);
     client.move({8.5f, 16.f, 8.5f}, {}, 0.f, 180.f, true);
@@ -469,4 +469,19 @@ TEST_CASE("навпочіпки скриня лишається окремою")
     const auto packets = client.take();
     CHECK(shownBlocks(packets).size() == 1);
     CHECK_FALSE(shownPair(packets, {X + 1, Y, Z}));
+}
+
+TEST_CASE("скриня: подивитися не означає змінити") {
+    // чанк, який лише переглянули, не треба переписувати на диск
+    game::World world{1};
+    REQUIRE(world.blocks().setBlock(X, Y, Z, world.blocks().types().find("minecraft:chest")->hash));
+    world.blocks().beginSave();
+    world.blocks().endSave(true);
+    REQUIRE(world.blocks().beginSave().empty());
+    world.blocks().endSave(true);
+
+    server::Session session;
+    session.openContainer(world::WindowType::CHEST, world.blocks(), {.left = {X, Y, Z}, .right = {}});
+    session.sendContainerSlot(3);
+    CHECK(world.blocks().beginSave().empty());
 }

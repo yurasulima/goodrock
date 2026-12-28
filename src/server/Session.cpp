@@ -115,6 +115,27 @@ namespace gc::server {
                 .damage = stack.damage
             };
         }
+
+        // Слоти відкритого блока підряд; порожньо, якщо нічого не відкрито або половину скрині вже зламали.
+        // find(at) дістає дані блока: лише для читання або для зміни
+        template<class Stack, class Find>
+        std::vector<Stack *> slotsOf(const std::optional<game::ContainerBlocks> &container, Find find) {
+            std::vector<Stack *> slots;
+            const auto add = [&](const BlockPos &at) {
+                auto *entity = find(at);
+                if (!entity) {
+                    return false;
+                }
+                for (auto &stack: world::slotsOf(*entity)) {
+                    slots.push_back(&stack);
+                }
+                return true;
+            };
+            if (!container || !add(container->left) || (container->right && !add(*container->right))) {
+                return {};
+            }
+            return slots;
+        }
     } // namespace
 
     void Session::push(std::vector<std::byte> batch) {
@@ -172,26 +193,17 @@ namespace gc::server {
         close();
     }
 
-    void Session::setPlayer(const game::PlayerData &player) {
-        spawn_ = player.position;
-        look_ = {.pitch = player.pitch, .yaw = player.yaw, .headYaw = player.yaw};
-        inventory_ = player.inventory;
-        mode_ = player.mode;
-        health_ = player.health;
-        hunger_ = player.hunger;
+    void Session::setPlayer(const game::PlayerData &data) {
+        spawn_ = data.position;
+        player_ = game::Player{data};
     }
 
-    game::PlayerData Session::player() const {
-        // хто вийшов з екрана смерті, наступного разу з'явиться на спавні
-        return {
-            .position = isDead() ? game::SPAWN : position_.value_or(spawn_),
-            .pitch = look_.pitch,
-            .yaw = look_.yaw,
-            .inventory = inventory_,
-            .mode = mode_,
-            .health = isDead() ? game::MAX_HEALTH : health_,
-            .hunger = isDead() ? game::Hunger{} : hunger_
-        };
+    game::PlayerData Session::savedPlayer() const {
+        auto data = player_.data();
+        if (!player_.isDead()) { // хто вийшов з екрана смерті, наступного разу з'явиться на спавні
+            data.position = position_.value_or(spawn_);
+        }
+        return data;
     }
 
     void Session::tick(ChunkCache &cache) {
@@ -208,57 +220,8 @@ namespace gc::server {
         }
     }
 
-    void Session::hurt(int damage) {
-        health_ = std::max(health_ - damage, 0);
-        sendHealth();
-    }
-
-    void Session::heal(int amount) {
-        if (health_ < game::MAX_HEALTH) {
-            health_ = std::min(health_ + amount, game::MAX_HEALTH);
-            sendHealth();
-        }
-    }
-
-    void Session::tire(float points) {
-        if (isCreative()) {
-            return;
-        }
-        const int before = hunger_.food;
-        hunger_.tire(points);
-        if (hunger_.food != before) {
-            sendHealth();
-        }
-    }
-
-    void Session::useItem() {
-        constexpr std::uint64_t EATING = 32; // стільки тіків їдять
-        constexpr std::uint64_t EARLY = 4; // пакети приходять нерівно
-        constexpr std::uint64_t LATE = 20;
-
-        const auto *food = world::items().foodOf(held().id);
-        if (!food || isCreative() || hunger_.isFull()) {
-            eatingSince_.reset();
-            return;
-        }
-        const auto chewed = eatingSince_ ? ticks_ - *eatingSince_ : 0;
-        if (eatingSince_ && chewed < EATING - EARLY) {
-            return; // ще жує
-        }
-        // клієнт шле той самий пакет і на початку, і коли доїв
-        if (eatingSince_ && chewed <= EATING + LATE) {
-            consume(heldSlot_);
-            hunger_.eat(*food);
-            sendHealth();
-            sendInventory();
-        }
-        eatingSince_ = ticks_; // тримає кнопку далі: їсть наступний
-    }
-
     void Session::respawn(const protocol::Vec3 &feet) {
-        health_ = game::MAX_HEALTH;
-        hunger_ = {};
-        eatingSince_.reset();
+        player_.revive();
         setPosition(feet);
         staleMoves_ = 40; // дві секунди руху
         inventoryOpen_ = false; // екран смерті закрив його сам
@@ -266,7 +229,8 @@ namespace gc::server {
         sendHealth();
         sendPacket(protocol::SetPlayerFlagsPacket{});
         sendPacket(protocol::UpdateMovementPacket{});
-        sendPacket(protocol::MovePlayerPacket{feet, look_.pitch, look_.yaw, look_.headYaw});
+        const auto &look = player_.look();
+        sendPacket(protocol::MovePlayerPacket{feet, look.pitch, look.yaw, look.headYaw});
         sendPacket(protocol::RespawnPacket{feet});
         sendInventory();
     }
@@ -306,7 +270,7 @@ namespace gc::server {
     void Session::sendInventory() {
         std::vector<protocol::ItemStack> slots;
         for (int slot = 0; slot < game::Inventory::SLOTS; ++slot) {
-            slots.push_back(shown(inventory_.at(slot)));
+            slots.push_back(shown(player_.inventory().at(slot)));
         }
         sendPacket(protocol::InventoryContentPacket{std::move(slots)});
     }
@@ -352,18 +316,26 @@ namespace gc::server {
     }
 
     void Session::sendGameMode() {
-        sendPacket(protocol::SetPlayerGameTypePacket{static_cast<int>(mode_)});
-        sendPacket(protocol::UpdateAbilitiesPacket{isCreative()});
+        sendPacket(protocol::SetPlayerGameTypePacket{static_cast<int>(player_.mode())});
+        sendPacket(protocol::UpdateAbilitiesPacket{player_.isCreative()});
     }
 
     void Session::sendHealth() {
-        sendPacket(protocol::UpdateHealthPacket{health_, hunger_.food});
+        shownHealth_ = player_.health();
+        shownFood_ = player_.hunger().food;
+        sendPacket(protocol::UpdateHealthPacket{shownHealth_, shownFood_});
+    }
+
+    void Session::showHealth() {
+        if (player_.health() != shownHealth_ || player_.hunger().food != shownFood_) {
+            sendHealth();
+        }
     }
 
     void Session::sendGrid() {
         constexpr std::uint32_t FIRST = 28; // так ці слоти нумерує клієнт
         for (std::uint32_t i = 0; i < game::Inventory::GRID_SLOTS; ++i) {
-            const auto &stack = inventory_.at(game::Inventory::GRID + static_cast<int>(i));
+            const auto &stack = player_.inventory().at(game::Inventory::GRID + static_cast<int>(i));
             sendPacket(protocol::InventorySlotPacket{protocol::InventorySlotPacket::UI, FIRST + i, shown(stack)});
         }
     }
@@ -443,7 +415,7 @@ namespace gc::server {
                     }
                     break;
                 case RESPAWN:
-                    if (isInGame() && isDead()) {
+                    if (isInGame() && player_.isDead()) {
                         handleRespawn(packet);
                     }
                     break;
@@ -484,7 +456,9 @@ namespace gc::server {
         } else if (response.status() == Status::COMPLETED) {
             sendPacket(protocol::JigsawStructureDataPacket{});
             sendPacket(protocol::VoxelShapesPacket{});
-            sendPacket(protocol::StartGamePacket{spawn_, look_.pitch, look_.yaw, static_cast<int>(mode_), GAME_RULES});
+            sendPacket(protocol::StartGamePacket{
+                spawn_, player_.look().pitch, player_.look().yaw, static_cast<int>(player_.mode()), GAME_RULES
+            });
             sendPacket(protocol::ItemRegistryPacket{itemEntries()});
             state_ = State::SPAWNING;
         }
@@ -512,7 +486,7 @@ namespace gc::server {
         reader.f32(); // move vector z
         const float headYaw = reader.f32();
         if (std::isfinite(pitch) && std::isfinite(yaw) && std::isfinite(headYaw)) {
-            look_ = {.pitch = pitch, .yaw = yaw, .headYaw = headYaw};
+            player_.setLook({.pitch = pitch, .yaw = yaw, .headYaw = headYaw});
         }
         handleInputActions(reader);
     }
@@ -541,10 +515,10 @@ namespace gc::server {
         const int y = static_cast<int>(reader.varint());
         const int z = static_cast<int>(reader.varint());
         spdlog::info("дія {} над блоком {} {} {}", action, x, y, z);
-        if (action == RESPAWN && isDead()) {
+        if (action == RESPAWN && player_.isDead()) {
             respawnRequested_ = true;
         }
-        if (action == CREATIVE_DESTROY && canAct() && isCreative() && breaks_.size() < 64) {
+        if (action == CREATIVE_DESTROY && canAct() && player_.isCreative() && breaks_.size() < 64) {
             breaks_.push_back({.x = x, .y = y, .z = z});
         }
     }
@@ -557,28 +531,24 @@ namespace gc::server {
         }
         if (const auto &thrown = transaction.thrown()) {
             if (thrown->slot < game::Inventory::SLOTS) {
-                inventory_.drop(thrown->slot, thrown->count);
+                player_.inventory().drop(thrown->slot, thrown->count);
             }
             sendInventory(); // показуємо, що лишилося насправді
         }
-        if (transaction.usedItem()) {
-            useItem();
+        if (transaction.usedItem() && player_.eatHeld(ticks_)) {
+            sendInventory();
         }
         if (transaction.releasedItem()) {
-            eatingSince_.reset();
+            player_.stopEating();
         }
     }
 
     void Session::handleMobEquipment(protocol::BinaryReader &reader) {
         protocol::MobEquipmentPacket equipment;
         equipment.read(reader);
-        if (!equipment.isInventory() || equipment.slot() >= game::Inventory::HOTBAR) {
-            return;
+        if (equipment.isInventory() && equipment.slot() < game::Inventory::HOTBAR) {
+            player_.hold(equipment.slot());
         }
-        if (heldSlot_ != equipment.slot()) {
-            eatingSince_.reset(); // узяв інше, не доївши
-        }
-        heldSlot_ = equipment.slot();
     }
 
     void Session::handleRespawn(protocol::BinaryReader &reader) {
@@ -599,10 +569,10 @@ namespace gc::server {
     void Session::handleInputActions(protocol::BinaryReader &reader) {
         protocol::InputActions actions;
         actions.read(reader);
-        sneaking_ = actions.sneaking;
-        sprinting_ = actions.sprinting;
+        player_.setSneaking(actions.sneaking);
+        player_.setSprinting(actions.sprinting);
         if (actions.jumped) {
-            tire(sprinting_ ? 0.2f : 0.05f);
+            player_.tire(player_.isSprinting() ? 0.2f : 0.05f);
         }
         for (const auto &action: actions.blocks) {
             if (blockActions_.size() < 64) {
@@ -620,9 +590,9 @@ namespace gc::server {
             return;
         }
 
-        if (sprinting_ && position_) {
+        if (player_.isSprinting() && position_) {
             const float distance = std::hypot(feet.x - position_->x, feet.z - position_->z);
-            tire(std::min(distance, 2.f) * 0.1f); // за один пакет далі двох блоків не пробіжиш
+            player_.tire(std::min(distance, 2.f) * 0.1f); // за один пакет далі двох блоків не пробіжиш
         }
         staleMoves_ = 0;
         position_ = feet;
@@ -633,9 +603,9 @@ namespace gc::server {
 
     void Session::handleStackRequests(std::span<const protocol::StackRequest> requests) {
         bool rejected = false;
-        const auto slots = containerSlots();
+        const auto slots = editContainerSlots();
         for (const auto &request: requests) {
-            const auto response = applyRequest(inventory_, request, isCreative(), slots);
+            const auto response = applyRequest(player_.inventory(), request, player_.isCreative(), slots);
             rejected |= !response.ok;
             for (const auto &[container, changed]: response.changed) {
                 if (!isStorage(container)) {
@@ -697,23 +667,16 @@ namespace gc::server {
         forgetWindow();
     }
 
-    std::vector<world::ItemStack *> Session::containerSlots() {
-        std::vector<world::ItemStack *> slots;
-        // false, якщо цю половину вже зламали
-        const auto add = [&](BlockPos at) {
-            auto *entity = blocks_->editEntity(at.x, at.y, at.z);
-            if (!entity) {
-                return false;
-            }
-            for (auto &stack: world::slotsOf(*entity)) {
-                slots.push_back(&stack);
-            }
-            return true;
-        };
-        if (!container_ || !add(container_->left) || (container_->right && !add(*container_->right))) {
-            return {};
-        }
-        return slots;
+    std::vector<const world::ItemStack *> Session::containerSlots() const {
+        return slotsOf<const world::ItemStack>(container_, [this](const BlockPos &at) {
+            return std::as_const(*blocks_).entity(at.x, at.y, at.z);
+        });
+    }
+
+    std::vector<world::ItemStack *> Session::editContainerSlots() {
+        return slotsOf<world::ItemStack>(container_, [this](const BlockPos &at) {
+            return blocks_->editEntity(at.x, at.y, at.z);
+        });
     }
 
     void Session::sendContainer() {
@@ -769,7 +732,7 @@ namespace gc::server {
     void Session::forgetWindow() {
         inventoryOpen_ = false;
         container_.reset();
-        if (inventory_.returnItems()) {
+        if (player_.inventory().returnItems()) {
             sendInventory();
             sendGrid();
         }
@@ -800,9 +763,9 @@ namespace gc::server {
             sendPacket(protocol::SystemTextPacket{"§cЄ лише /gamemode survival, /gamemode creative та /os"});
             return;
         }
-        mode_ = *mode;
+        player_.setMode(*mode);
         sendGameMode();
         sendInventory();
-        sendPacket(protocol::SystemTextPacket{isCreative() ? "Режим: творчість" : "Режим: виживання"});
+        sendPacket(protocol::SystemTextPacket{player_.isCreative() ? "Режим: творчість" : "Режим: виживання"});
     }
 } // namespace gc::server

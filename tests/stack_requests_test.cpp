@@ -121,8 +121,8 @@ TEST_CASE("клієнт бере предмет із меню, а обман с�
     auto packets = client.take();
     CHECK(countOf(packets, PacketId::ITEM_STACK_RESPONSE) == 1);
     CHECK_FALSE(has(packets, PacketId::INVENTORY_CONTENT));
-    CHECK(client.session->inventory().at(20).id == world::items().all()[1].id);
-    CHECK(client.session->inventory().at(20).count == 64);
+    CHECK(client.session->player().inventory().at(20).id == world::items().all()[1].id);
+    CHECK(client.session->player().inventory().at(20).count == 64);
 
     BinaryWriter leftover;  // з меню взяли, але нікуди не поклали
     leftover.varuint(1);
@@ -135,7 +135,7 @@ TEST_CASE("клієнт бере предмет із меню, а обман с�
     client.send(PacketId::ITEM_STACK_REQUEST, leftover);
     server.tick();
     client.take();
-    CHECK(client.session->inventory().at(game::Inventory::CREATED).empty());
+    CHECK(client.session->player().inventory().at(game::Inventory::CREATED).empty());
 
     BinaryWriter cheat;
     cheat.varuint(1);
@@ -151,7 +151,7 @@ TEST_CASE("клієнт бере предмет із меню, а обман с�
     packets = client.take();
     CHECK(countOf(packets, PacketId::ITEM_STACK_RESPONSE) == 1);
     CHECK(has(packets, PacketId::INVENTORY_CONTENT));  // показали, як є насправді
-    CHECK(client.session->inventory().at(20).count == 64);
+    CHECK(client.session->player().inventory().at(20).count == 64);
 }
 
 TEST_CASE("запит інвентаря й копання в одному пакеті руху читаються разом") {

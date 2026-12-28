@@ -12,8 +12,8 @@ namespace gc::protocol {
         w.vec3({.x = position_.x, .y = position_.y + EYE_HEIGHT, .z = position_.z});  // клієнт рахує від очей
         w.f32(pitch_);
         w.f32(yaw_);
-        w.le(std::uint64_t{111});  // TODO: seed
-        w.le(std::uint16_t{0});    // TODO: spawn biome type
+        w.le(std::uint64_t{0});  // сід: чанки робить сервер, а справжнього краще не видавати, бо за ним шукають руду
+        w.le(std::uint16_t{0});  // TODO: spawn biome type
         w.string("plains");
         w.varint(0);                                  // TODO: dimension: overworld
         w.varint(2);                                  // TODO: generator: flat

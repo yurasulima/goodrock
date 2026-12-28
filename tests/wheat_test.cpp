@@ -103,7 +103,7 @@ namespace {
         int count(std::string_view name) {
             int total = 0;
             for (int slot = 0; slot < 36; ++slot) {
-                const auto& stack = player.session->inventory().at(slot);
+                const auto& stack = player.session->player().inventory().at(slot);
                 total += stack.id == world::itemId(name) ? stack.count : 0;
             }
             return total;
@@ -177,9 +177,9 @@ TEST_CASE("молода пшениця віддає одну насінину й
     farm.sow();
     farm.player.hold(1);
     farm.tick();
-    const auto wear = farm.player.session->inventory().at(1).damage;
+    const auto wear = farm.player.session->player().inventory().at(1).damage;
     CHECK(shownBlocks(farm.dig(16, 0)) == std::vector<ShownBlock>{{Farm::X, 16, Farm::Z, world::airBlock()}});
-    CHECK(farm.player.session->inventory().at(1).damage == wear);
+    CHECK(farm.player.session->player().inventory().at(1).damage == wear);
     farm.player.move({10.5f, 16.f, 8.5f});
     farm.tick(40);
     CHECK(farm.count("minecraft:wheat_seeds") == 5);

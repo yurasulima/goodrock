@@ -103,7 +103,7 @@ namespace {
 
     bool emptyInventory(const server::Session& session) {
         for (int slot = 0; slot < game::Inventory::SLOTS; ++slot) {
-            if (!session.inventory().at(slot).empty()) {
+            if (!session.player().inventory().at(slot).empty()) {
                 return false;
             }
         }
@@ -143,8 +143,8 @@ TEST_CASE("падіння забирає серця, і всі бачать уд
     CHECK(shownHealth(packets) == 13);
     CHECK(sawEvent(packets, HURT));
     CHECK(sawEvent(f.viewer.take(), HURT));
-    CHECK_FALSE(f.player.session->isDead());
-    CHECK(f.player.session->player().health == 13);
+    CHECK_FALSE(f.player.session->player().isDead());
+    CHECK(f.player.session->savedPlayer().health == 13);
 
     CHECK_FALSE(shownHealth(f.fall(2.f)).has_value());  // невисоко
 }
@@ -209,7 +209,7 @@ TEST_CASE("здоров'я потроху відновлюється") {
 TEST_CASE("смерть: екран, речі на землі, і мертвий нічого не робить") {
     Fixture f;
     const auto packets = f.fall(30.f);
-    CHECK(f.player.session->isDead());
+    CHECK(f.player.session->player().isDead());
     CHECK(shownHealth(packets) == 0);
     CHECK(sawEvent(packets, DEATH));
     CHECK(has(packets, PacketId::DEATH_INFO));
@@ -253,8 +253,8 @@ TEST_CASE("відродження: спавн, повне здоров'я, ін�
     // приземлився зі спавну: шкоди немає
     f.player.move(GROUND);
     f.server->tick();
-    CHECK_FALSE(f.player.session->isDead());
-    CHECK(f.player.session->player().health == game::MAX_HEALTH);
+    CHECK_FALSE(f.player.session->player().isDead());
+    CHECK(f.player.session->savedPlayer().health == game::MAX_HEALTH);
 }
 
 TEST_CASE("старі позиції після телепорту не повертають гравця назад") {
@@ -264,7 +264,7 @@ TEST_CASE("старі позиції після телепорту не пове
     f.server->tick();
     f.player.move(away);
     f.server->tick();
-    REQUIRE(f.player.session->isDead());
+    REQUIRE(f.player.session->player().isDead());
 
     f.pressRespawn();
     f.player.move(away);
@@ -290,7 +290,7 @@ TEST_CASE("під світом гравець гине, а речі зникаю
     f.viewer.take();
     f.player.move({8.5f, -90.f, 8.5f});
     f.server->tick();
-    CHECK(f.player.session->isDead());
+    CHECK(f.player.session->player().isDead());
     f.server->tick();
     CHECK_FALSE(has(f.viewer.take(), PacketId::ADD_ITEM_ACTOR));
 }
@@ -298,7 +298,7 @@ TEST_CASE("під світом гравець гине, а речі зникаю
 TEST_CASE("хто вийшов з екрана смерті, заходить живим на спавні") {
     Fixture f;
     f.fall(30.f);
-    const auto saved = f.player.session->player();
+    const auto saved = f.player.session->savedPlayer();
     CHECK(saved.position.x == game::SPAWN.x);
     CHECK(saved.health == game::MAX_HEALTH);
 }

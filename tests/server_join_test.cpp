@@ -95,7 +95,7 @@ TEST_CASE("до входу в гру дії не працюють") {
     server.tick();
     CHECK(client.take().empty());
     CHECK(client.session->radius() == 0);
-    CHECK(client.session->isCreative());
+    CHECK(client.session->player().isCreative());
     CHECK(client.session->takeBreaks().empty());
 }
 
@@ -173,9 +173,9 @@ TEST_CASE("гравець і світ переживають перезапус�
     Client client{"Гравець", "42"};
     client.join(server);
     CHECK(client.session->spawn().x == 10.5f);
-    CHECK(client.session->look().yaw == 90.f);
-    CHECK_FALSE(client.session->isCreative());
-    CHECK(client.session->inventory().at(7).empty());  // єдине скло вже стоїть у світі
+    CHECK(client.session->player().look().yaw == 90.f);
+    CHECK_FALSE(client.session->player().isCreative());
+    CHECK(client.session->player().inventory().at(7).empty());  // єдине скло вже стоїть у світі
 
     client.take();
     client.move({10.5f, 16.f, 8.5f});

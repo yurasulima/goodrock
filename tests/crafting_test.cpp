@@ -247,7 +247,7 @@ TEST_CASE("при вході приходять рецепти, а паличк�
     CHECK(has(client.take(), PacketId::CRAFTING_DATA));
 
     CHECK(world::items().blockOf(STICK) == 0);
-    auto player = client.session->player();
+    auto player = client.session->savedPlayer();
     player.inventory.put(0, STICK, 1);
     client.session->setPlayer(player);
     client.move({8.5f, 16.f, 8.5f});
@@ -262,7 +262,7 @@ TEST_CASE("клік по верстаку показує вікно, і двер
     server::Server server;
     Client client;
     client.join(server);
-    auto player = client.session->player();
+    auto player = client.session->savedPlayer();
     player.inventory.put(0, TABLE, 1);
     player.inventory.put(1, PLANKS, 6);
     client.session->setPlayer(player);

@@ -127,7 +127,7 @@ TEST_CASE("скриня стає лицем до гравця") {
     server::Server server;
     Client client;
     client.join(server);
-    auto player = client.session->player();
+    auto player = client.session->savedPlayer();
     player.inventory.put(0, world::itemId("minecraft:chest"), 1);
     client.session->setPlayer(player);
     client.move({8.5f, 16.f, 8.5f});  // дивиться на південь

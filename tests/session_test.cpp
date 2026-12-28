@@ -53,10 +53,10 @@ TEST_CASE("дані гравця повертаються такими, яким
     data.inventory.put(4, 1, 12);
     session.setPlayer(data);
 
-    CHECK(session.player().position.x == 1.f);  // клієнт ще не рухався: беремо спавн
-    CHECK(session.player().yaw == 20.f);
-    CHECK(session.player().mode == game::GameMode::SURVIVAL);
-    CHECK(session.player().inventory.at(4).count == 12);
+    CHECK(session.savedPlayer().position.x == 1.f);  // клієнт ще не рухався: беремо спавн
+    CHECK(session.savedPlayer().yaw == 20.f);
+    CHECK(session.savedPlayer().mode == game::GameMode::SURVIVAL);
+    CHECK(session.savedPlayer().inventory.at(4).count == 12);
     session.setPosition({5.f, 16.f, 5.f});
-    CHECK(session.player().position.x == 5.f);
+    CHECK(session.savedPlayer().position.x == 5.f);
 }

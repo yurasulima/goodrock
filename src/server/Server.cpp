@@ -102,7 +102,7 @@ namespace gc::server {
         std::lock_guard lock{mutex_};
         background_.wait_for_all();  // запис, що вже почався
         for (const auto& session : sessions_) {
-            session->returnItems();  // що було на курсорі, повертається в інвентар
+            session->player().inventory().returnItems();  // що було на курсорі, повертається в інвентар
             savePlayer(*session);
         }
         saver_.update(background_, world_.blocks());
@@ -125,12 +125,12 @@ namespace gc::server {
                 return false;
             }
             if (const auto it = players_.find(session.get()); it != players_.end()) {
-                session->returnItems();
+                session->player().inventory().returnItems();
                 dropItems(*session, it->second);  // що було на курсорі й не влізло
             }
             savePlayer(*session);
             if (const auto it = players_.find(session.get()); it != players_.end()) {
-                stopDigging(it->second);  // щоб тріщини не лишилися в інших
+                stopDigging(*session);  // щоб тріщини не лишилися в інших
                 const auto id = world_.registry().get<entity::NetworkActor>(it->second.entity).runtimeId;
                 world_.commands().push(game::Despawn{it->second.entity});
                 const auto name = std::move(it->second.name);
@@ -188,15 +188,16 @@ namespace gc::server {
                 if (session->takeRespawnRequest()) {
                     respawnPlayer(*session, link);
                 }
-                if (!session->isDead()) {
+                if (!session->player().isDead()) {
                     movePlayer(*session, link);
                     breakBlocks(*session);
-                    digBlocks(*session, link);
+                    digBlocks(*session);
                     useBlocks(*session);
                     dropItems(*session, link);
                     pickUpItems(*session, link);
                     updateHealth(*session, link);  // останнім: смерть забирає інвентар
                 }
+                session->showHealth();  // хоч би хто його змінив
                 watchContainer(*session, link);
                 sendReady(*session, link);
                 relayChat(*session, link);
@@ -232,12 +233,12 @@ namespace gc::server {
             const auto id = world_.registry().get<entity::NetworkActor>(link.entity).runtimeId;
             const auto& pos = world_.registry().get<entity::Position>(link.entity);
             // мертвого ховаємо, коли анімація падіння скінчилася, а після відродження показуємо наново
-            const bool fallen = session->isDead() && tickCount_ >= link.diedAt + 20;
+            const bool fallen = session->player().isDead() && tickCount_ >= link.diedAt + 20;
             views.push_back({.id = id,
                              .name = link.name,
                              .position = {.x = pos.x, .y = pos.y, .z = pos.z},
-                             .look = session->look(),
-                             .mode = session->mode(),
+                             .look = session->player().look(),
+                             .mode = session->player().mode(),
                              .visible = !fallen && tickCount_ != link.respawnedAt});
         }
 
@@ -362,8 +363,8 @@ namespace gc::server {
 
     void Server::savePlayer(const Session& session) {
         if (!session.identity().xuid.empty()) {
-            auto player = session.player();
-            if (session.isDead()) {
+            auto player = session.savedPlayer();
+            if (session.player().isDead()) {
                 player.position = spawn_;  // хто вийшов з екрана смерті, наступного разу з'явиться на спавні
             }
             playerStore_.save(session.identity().xuid, player);
@@ -390,7 +391,7 @@ namespace gc::server {
         link.nextCorrection = tickCount_ + 20;
         spdlog::warn("{} рухається неможливо швидко: ({:.1f} {:.1f} {:.1f}) -> ({:.1f} {:.1f} {:.1f}), повертаємо",
                      link.name, from.x, from.y, from.z, to.x, to.y, to.z);
-        const auto& look = session.look();
+        const auto& look = session.player().look();
         session.sendPacket(protocol::MovePlayerPacket{back, look.pitch, look.yaw, look.headYaw});
     }
 
@@ -487,14 +488,15 @@ namespace gc::server {
         constexpr float VOID_Y = -80.f;   // світ закінчується на -64
         constexpr int REGENERATION = 80;  // тіків на пів серця
 
+        auto& player = session.player();
         const auto moves = session.takeMoves();
-        if (session.isCreative()) {
-            link.fall = {};  // щоб після /gamemode survival падіння рахувалося з нуля
+        if (player.isCreative()) {
+            player.fall() = {};  // щоб після /gamemode survival падіння рахувалося з нуля
             return;
         }
         const auto feet = world_.registry().get<entity::Position>(link.entity);
         if (feet.y < VOID_Y) {
-            session.hurt(game::MAX_HEALTH);
+            player.hurt(game::MAX_HEALTH);
             killPlayer(session, link, true);
             return;
         }
@@ -502,22 +504,22 @@ namespace gc::server {
         for (const auto& move : moves) {  // кожна позиція, бо приземлення могло бути не останнім
             const entity::Position at{.x = move.x, .y = move.y, .z = move.z};
             damage +=
-                    link.fall.update(at.y, game::isStanding(world_.blocks(), at), game::isInWater(world_.blocks(), at));
+                    player.fall().update(at.y, game::isStanding(world_.blocks(), at), game::isInWater(world_.blocks(), at));
         }
         if (damage > 0) {
             link.hurtAt = tickCount_;
-            session.hurt(damage);
-            if (session.isDead()) {
+            player.hurt(damage);
+            if (player.isDead()) {
                 killPlayer(session, link, false);
             } else {
                 sendActorEvent(session, link, protocol::ActorEventPacket::Event::HURT);
             }
-        }          else if ((tickCount_ - link.hurtAt) % REGENERATION == 0) {
-            if (session.hunger().canHeal() && session.health() < game::MAX_HEALTH) {
-                session.heal(1);
-                session.tire(6.f);  // лікування теж потребує їжі
-            } else if (session.hunger().isStarving() && session.health() > 1) {
-                session.hurt(1);  // з голоду не помирають, але лишається пів серця
+        } else if ((tickCount_ - link.hurtAt) % REGENERATION == 0) {
+            if (player.hunger().canHeal() && player.health() < game::MAX_HEALTH) {
+                player.heal(1);
+                player.tire(6.f);  // лікування теж потребує їжі
+            } else if (player.hunger().isStarving() && player.health() > 1) {
+                player.hurt(1);  // з голоду не помирають, але лишається пів серця
                 sendActorEvent(session, link, protocol::ActorEventPacket::Event::HURT);
             }
         }
@@ -525,14 +527,14 @@ namespace gc::server {
 
     void Server::killPlayer(Session& session, PlayerLink& link, bool inVoid) {
         link.diedAt = tickCount_;
-        stopDigging(link);
+        stopDigging(session);
         sendActorEvent(session, link, protocol::ActorEventPacket::Event::DEATH);
         session.sendPacket(
                 protocol::DeathInfoPacket{inVoid ? "death.attack.outOfWorld" : "death.attack.fall", link.name});
         announce("§e" + link.name + (inVoid ? " падає за межі світу" : " розбивається об землю"));
 
-        session.dropInventory();
-        const auto stacks = session.takeDropped();
+        session.player().inventory().dropAll();
+        const auto stacks = session.player().inventory().takeDropped();
         session.sendInventory();
         if (inVoid) {
             return;  // речі зникають разом із гравцем
@@ -558,13 +560,13 @@ namespace gc::server {
         }
 
         world_.setPosition(link.entity, {.x = feet.x, .y = feet.y, .z = feet.z});
-        link.fall = {};
         link.respawnedAt = tickCount_;
         streamChunks(session, link, feet);
         session.respawn(feet);
     }
 
     void Server::sendActorEvent(Session& session, const PlayerLink& link, protocol::ActorEventPacket::Event event) {
+        session.showHealth();  // клієнт має знати здоров'я ще до анімації
         const auto id = world_.registry().get<entity::NetworkActor>(link.entity).runtimeId;
         session.sendPacket(protocol::ActorEventPacket{1, event});  // сам для себе гравець завжди має номер 1
         for (const auto& [other, otherLink] : players_) {
@@ -596,14 +598,14 @@ namespace gc::server {
     void Server::useBlock(Session& session, const protocol::BlockClick& click) {
         using enum game::UseResult;
         const BlockPos at{click.x, click.y, click.z};
-        const auto& stack = session.inventory().at(click.slot);
+        const auto& stack = session.player().inventory().at(click.slot);
         const auto [result, restore] = game::useBlock(world_, {.at = at,
                                                                .face = click.face,
                                                                .upperHalf = click.upperHalf,
                                                                .item = stack.empty() ? std::int16_t{0} : stack.id,
-                                                               .tool = session.heldTool(),
-                                                               .yaw = session.look().yaw,
-                                                               .sneaking = session.isSneaking()});
+                                                               .tool = session.player().heldTool(),
+                                                               .yaw = session.player().look().yaw,
+                                                               .sneaking = session.player().isSneaking()});
         sendEvents();
         for (const auto& pos : restore) {
             sendBlock(session, pos);
@@ -611,11 +613,13 @@ namespace gc::server {
         if (result == WINDOW) {
             openWindow(session, at);
         } else if (result == TOOL_WORN) {
-            session.wearHeld();
+            if (session.player().wearHeld()) {
+                session.sendInventory();
+            }
         } else if (result == ITEM_SPENT) {
-            session.consume(click.slot);
+            session.player().consume(click.slot);
         }
-        if ((result == ITEM_SPENT || result == REFUSED) && !session.isCreative()) {
+        if ((result == ITEM_SPENT || result == REFUSED) && !session.player().isCreative()) {
             session.sendInventory();  // клієнт теж відняв предмет: звіряємось
         }
     }
@@ -692,30 +696,30 @@ namespace gc::server {
         }
     }
 
-    void Server::digBlocks(Session& session, PlayerLink& link) {
+    void Server::digBlocks(Session& session) {
+        auto& digging = session.player().digging();
         using protocol::BlockAction;
         for (const auto& action : session.takeBlockActions()) {
-            if (session.isCreative()) {
+            if (session.player().isCreative()) {
                 continue;  // творчість ламає одразу, через breakBlocks
             }
-            const bool same = link.digging && link.digging->x == action.x && link.digging->y == action.y &&
-                              link.digging->z == action.z;
+            const bool same = digging && digging->x == action.x && digging->y == action.y &&
+                              digging->z == action.z;
             if ((action.action == BlockAction::START || action.action == BlockAction::CONTINUE) && !same) {
-                startDigging(session, link, action);
+                startDigging(session, action);
             } else if (action.action == BlockAction::ABORT && same) {
-
-                stopDigging(link);
+                stopDigging(session);
             } else if (action.action == BlockAction::DESTROY) {
-                finishDigging(session, link, action);
+                finishDigging(session, action);
             }
         }
 
-        if (!link.digging) {
+        if (!digging) {
             return;
         }
-        const auto d = *link.digging;
-        if (session.isCreative() || !inReach(session, d.x, d.y, d.z)) {
-            stopDigging(link);
+        const auto d = *digging;
+        if (session.player().isCreative() || !inReach(session, d.x, d.y, d.z)) {
+            stopDigging(session);
             return;
         }
         sendNearby(d.x, d.z,
@@ -723,29 +727,31 @@ namespace gc::server {
                                               centerOf(d.x, d.y, d.z), d.block});
     }
 
-    void Server::startDigging(const Session& session, PlayerLink& link, const protocol::BlockAction& target) {
-        stopDigging(link);
+    void Server::startDigging(Session& session, const protocol::BlockAction& target) {
+        stopDigging(session);
         if (!inReach(session, target.x, target.y, target.z) || target.face < 0 || target.face > 5) {
             return;
         }
-        link.digging = game::startDigging(world_.blocks(), {target.x, target.y, target.z}, target.face,
-                                          session.heldTool(), tickCount_);
-        if (!link.digging) {
+        auto& digging = session.player().digging();
+        digging = game::startDigging(world_.blocks(), {target.x, target.y, target.z}, target.face,
+                                      session.player().heldTool(), tickCount_);
+        if (!digging) {
             return;
         }
         sendNearby(target.x, target.z,
                    protocol::LevelEventPacket{
                            protocol::LevelEventPacket::START_CRACKS,
                            {static_cast<float>(target.x), static_cast<float>(target.y), static_cast<float>(target.z)},
-                           65535 / std::max(link.digging->ticks, 1)});
+                           65535 / std::max(digging->ticks, 1)});
     }
 
-    void Server::stopDigging(PlayerLink& link) {
-        if (!link.digging) {
+    void Server::stopDigging(Session& session) {
+        auto& digging = session.player().digging();
+        if (!digging) {
             return;
         }
-        const auto d = *link.digging;
-        link.digging.reset();
+        const auto d = *digging;
+        digging.reset();
         sendNearby(
                 d.x, d.z,
                 protocol::LevelEventPacket{protocol::LevelEventPacket::STOP_CRACKS,
@@ -753,23 +759,23 @@ namespace gc::server {
                                            0});
     }
 
-    void Server::finishDigging(Session& session, PlayerLink& link, const protocol::BlockAction& target) {
+    void Server::finishDigging(Session& session, const protocol::BlockAction& target) {
         const BlockPos at{target.x, target.y, target.z};
         const auto block = world_.blocks().getBlock(at.x, at.y, at.z);
-        const auto& d = link.digging;
+        const auto& d = session.player().digging();
         const bool ready = d && d->x == at.x && d->y == at.y && d->z == at.z && inReach(session, at.x, at.y, at.z) &&
                            game::isDug(world_.blocks(), *d, tickCount_);
         const bool wears = ready && d->ticks > 0;
-        stopDigging(link);
+        stopDigging(session);
         if (!ready || !game::removeBlock(world_, at)) {
             sendBlock(session, at);  // зарано: повертаємо блок
             return;
         }
         sendEvents();
-        game::dropLoot(world_, at, block, session.heldTool());
-        session.tire(0.005f);
-        if (wears) {
-            session.wearHeld();
+        game::dropLoot(world_, at, block, session.player().heldTool());
+        session.player().tire(0.005f);
+        if (wears && session.player().wearHeld()) {
+            session.sendInventory();
         }
     }
 
@@ -808,10 +814,10 @@ namespace gc::server {
         constexpr float SPEED = 8.f;  // блоків за секунду
         constexpr float RADIANS = std::numbers::pi_v<float> / 180.f;
         const auto feet = world_.registry().get<entity::Position>(link.entity);
-        const float pitch = session.look().pitch * RADIANS;
-        const float yaw = session.look().yaw * RADIANS;
+        const float pitch = session.player().look().pitch * RADIANS;
+        const float yaw = session.player().look().yaw * RADIANS;
 
-        for (const auto& stack : session.takeDropped()) {
+        for (const auto& stack : session.player().inventory().takeDropped()) {
             world_.commands().push(game::SpawnItem{
                     .position = {.x = feet.x, .y = feet.y + 1.4f, .z = feet.z},  // трохи нижче очей
                     .velocity = {.x = -std::sin(yaw) * std::cos(pitch) * SPEED,
@@ -839,7 +845,7 @@ namespace gc::server {
                 return;  // не дотягнутися
             }
             const auto item = *found;  // копія: removeItem обнулить кількість
-            const int left = session.collect(item.id, item.count, item.damage);
+            const int left = session.player().inventory().add(item.id, item.count, item.damage);
             if (left == item.count) {
                 return;  // інвентар повний
             }

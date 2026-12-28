@@ -81,18 +81,18 @@ TEST_CASE("команда перемикає режим, а невідома п�
     Fixture f;
     f.player.command("/gamemode survival");
     const auto packets = f.tick();
-    CHECK_FALSE(f.player.session->isCreative());
+    CHECK_FALSE(f.player.session->player().isCreative());
     CHECK(has(packets, PacketId::SET_PLAYER_GAME_TYPE));
     CHECK(has(packets, PacketId::UPDATE_ABILITIES));
 
     f.player.command("/gamemode щось");
     f.player.command("/stop");
     CHECK(shownTexts(f.tick()).size() == 2);
-    CHECK_FALSE(f.player.session->isCreative());
+    CHECK_FALSE(f.player.session->player().isCreative());
 
     f.player.command("/gamemode 1");
     f.tick();
-    CHECK(f.player.session->isCreative());
+    CHECK(f.player.session->player().isCreative());
 }
 
 TEST_CASE("творчість: зламаний блок бачать усі") {
@@ -134,7 +134,7 @@ TEST_CASE("копання: зарано не можна, вчасно можна
     f.player.move(GROUND, {action(BlockAction::DESTROY)});
     CHECK(shownBlocks(f.tick()) == std::vector<ShownBlock>{{9, 15, 8, GRASS.hash}});
 
-    const int dirtBefore = f.player.session->inventory().at(2).count;  // земля лежить у слоті 2
+    const int dirtBefore = f.player.session->player().inventory().at(2).count;  // земля лежить у слоті 2
     f.player.move(GROUND, {action(BlockAction::START)});
     f.tick(GRASS_TICKS);
     f.player.move(GROUND, {action(BlockAction::DESTROY)});
@@ -143,7 +143,7 @@ TEST_CASE("копання: зарано не можна, вчасно можна
     // предмет лежить на дні ямки: треба зійти до нього
     f.player.move({9.5f, 15.f, 8.5f});
     CHECK(has(f.tick(40), PacketId::TAKE_ITEM_ACTOR));
-    CHECK(f.player.session->inventory().at(2).count == dirtBefore + 1);  // із трави падає земля
+    CHECK(f.player.session->player().inventory().at(2).count == dirtBefore + 1);  // із трави падає земля
 }
 
 TEST_CASE("копання: покинутий блок не можна доламати") {
@@ -213,13 +213,13 @@ TEST_CASE("клік відкриває люк, а навпочіпки з бло
 
     f.player.click(11, 15, 8, 1, 0);
     CHECK(shownBlocks(f.tick()) == std::vector<ShownBlock>{{11, 16, 8, trapdoor(false)}});
-    CHECK(f.player.session->inventory().at(0).count == 4);
+    CHECK(f.player.session->player().inventory().at(0).count == 4);
 
     f.player.click(11, 16, 8, 1, 0);
     const auto opened = f.tick();
     CHECK(shownBlocks(opened) == std::vector<ShownBlock>{{11, 16, 8, trapdoor(true)}});
     CHECK(has(opened, PacketId::LEVEL_SOUND));
-    CHECK(f.player.session->inventory().at(0).count == 4);  // нічого не поставили
+    CHECK(f.player.session->player().inventory().at(0).count == 4);  // нічого не поставили
 
     f.player.click(11, 16, 8, 1, 8);  // порожньою рукою теж
     CHECK(shownBlocks(f.tick()) == std::vector<ShownBlock>{{11, 16, 8, trapdoor(false)}});
@@ -258,7 +258,7 @@ namespace {
     int doorsIn(const Fixture& f) {
         int count = 0;
         for (int slot = 0; slot < game::Inventory::SLOTS; ++slot) {
-            const auto& stack = f.player.session->inventory().at(slot);
+            const auto& stack = f.player.session->player().inventory().at(slot);
             count += stack.id == world::itemId("minecraft:wooden_door") ? stack.count : 0;
         }
         return count;
@@ -306,7 +306,7 @@ TEST_CASE("двері не стають на стіну й під низьку �
     f.player.click(11, 16, 8, 3, 0);  // збоку
     CHECK(shownBlocks(f.tick()) ==
           std::vector<ShownBlock>{{11, 16, 9, world::airBlock()}, {11, 17, 9, world::airBlock()}});
-    CHECK(f.player.session->inventory().at(0).count == 5);
+    CHECK(f.player.session->player().inventory().at(0).count == 5);
 }
 
 TEST_CASE("двері без підлоги випадають одним предметом") {
@@ -349,14 +349,14 @@ TEST_CASE("поставлений блок витрачається лише у 
     Fixture creative;
     creative.player.click(11, 15, 8, 1, 0);
     CHECK(shownBlocks(creative.tick()) == std::vector<ShownBlock>{{11, 16, 8, STONE.hash}});
-    CHECK(creative.player.session->inventory().at(0).count == 1);
+    CHECK(creative.player.session->player().inventory().at(0).count == 1);
 
     Fixture survival{game::GameMode::SURVIVAL};
     survival.player.click(11, 15, 8, 1, 0);
     const auto packets = survival.tick();
     CHECK(shownBlocks(packets) == std::vector<ShownBlock>{{11, 16, 8, STONE.hash}});
     CHECK(has(packets, PacketId::INVENTORY_CONTENT));
-    CHECK(survival.player.session->inventory().at(0).empty());
+    CHECK(survival.player.session->player().inventory().at(0).empty());
 }
 
 TEST_CASE("телепорт клієнта сервер скасовує, але не засипає його пакетами") {
@@ -404,7 +404,7 @@ TEST_CASE("викинутий клавішею предмет бачить су�
 
     f.player.drop(0, 1, 1);
     CHECK(has(f.tick(2), PacketId::INVENTORY_CONTENT));
-    CHECK(f.player.session->inventory().at(0).empty());
+    CHECK(f.player.session->player().inventory().at(0).empty());
     CHECK(has(other.take(), PacketId::ADD_ITEM_ACTOR));
 }
 
@@ -479,12 +479,12 @@ TEST_CASE("у повний інвентар предмет підбираєть�
     f.tick();
     giver.move({12.5f, 16.f, 8.5f});
     f.tick(60);
-    CHECK(taker.session->inventory().at(5).count == 64);
+    CHECK(taker.session->player().inventory().at(5).count == 64);
 
     taker.move({4.5f, 16.f, 8.5f});
     giver.move({9.5f, 16.f, 8.5f});
     f.tick(5);
-    CHECK(giver.session->inventory().at(0).count == 3);  // решту забрав назад
+    CHECK(giver.session->player().inventory().at(0).count == 3);  // решту забрав назад
 }
 
 TEST_CASE("у творчості копання з PlayerAuthInput не враховується") {
@@ -504,8 +504,8 @@ TEST_CASE("предмет із курсора повертається, коли
     close.boolean(false);
     f.player.send(PacketId::CONTAINER_CLOSE, close);
     CHECK(has(f.tick(), PacketId::INVENTORY_CONTENT));
-    CHECK(f.player.session->inventory().at(game::Inventory::CURSOR).empty());
-    CHECK(f.player.session->inventory().at(2).count == 6);
+    CHECK(f.player.session->player().inventory().at(game::Inventory::CURSOR).empty());
+    CHECK(f.player.session->player().inventory().at(2).count == 6);
 }
 
 TEST_CASE("предмет із курсора не зникає, коли інвентар повний") {
@@ -532,7 +532,7 @@ TEST_CASE("предмет із курсора не зникає, коли інв
         f.player.session->close();
     }
     f.tick(2);
-    CHECK(f.player.session->inventory().at(game::Inventory::CURSOR).empty());
+    CHECK(f.player.session->player().inventory().at(game::Inventory::CURSOR).empty());
     CHECK(countOf(watcher.take(), PacketId::ADD_ITEM_ACTOR) == 1);  // лежить на землі
 }
 
@@ -566,7 +566,7 @@ TEST_CASE("кайло в руці: камінь копається швидко,
     CHECK(has(f.tick(40), PacketId::TAKE_ITEM_ACTOR));
     int cobblestone = 0;
     for (int slot = 0; slot < game::Inventory::SLOTS; ++slot) {
-        const auto& stack = f.player.session->inventory().at(slot);
+        const auto& stack = f.player.session->player().inventory().at(slot);
         cobblestone += stack.id == world::itemId("minecraft:cobblestone") ? stack.count : 0;
     }
     CHECK(cobblestone == 1);  // стартовий кругляк замінило кайло
@@ -577,7 +577,7 @@ TEST_CASE("кайло зношується, не лікується від ви�
     auto data = Fixture::playerIn(game::GameMode::SURVIVAL);
     data.inventory.put(0, PICKAXE, 1, 247);
     Fixture f{data};
-    const auto held = [&] { return f.player.session->inventory().at(0); };
+    const auto held = [&] { return f.player.session->player().inventory().at(0); };
     const auto dig = [&](int x) {
         const auto action = [x](int kind) { return BlockAction{.action = kind, .x = x, .y = 15, .z = 8, .face = 1}; };
         f.player.move(GROUND, {action(BlockAction::START)});
@@ -627,11 +627,11 @@ TEST_CASE("сокира обтісує колоду, не повертаючи �
     const auto packets = f.tick();
     CHECK(shownBlocks(packets) == std::vector<ShownBlock>{{11, 16, 8, log("minecraft:stripped_oak_log")}});
     CHECK(has(packets, PacketId::LEVEL_SOUND));
-    CHECK(f.player.session->inventory().at(1).damage == 1);
+    CHECK(f.player.session->player().inventory().at(1).damage == 1);
 
     f.player.click(11, 16, 8, 1, 1);  // удруге вже нема чого
     CHECK(shownBlocks(f.tick()).empty());
-    CHECK(f.player.session->inventory().at(1).damage == 1);
+    CHECK(f.player.session->player().inventory().at(1).damage == 1);
 }
 
 TEST_CASE("лопата робить стежку, якщо зверху вільно") {
@@ -652,11 +652,11 @@ TEST_CASE("лопата робить стежку, якщо зверху віл�
     const auto packets = f.tick();
     CHECK(shownBlocks(packets) == std::vector<ShownBlock>{{11, 15, 8, path}});
     CHECK(has(packets, PacketId::LEVEL_SOUND));
-    CHECK(f.player.session->inventory().at(1).damage == 1);
+    CHECK(f.player.session->player().inventory().at(1).damage == 1);
 
     f.player.click(11, 15, 8, 1, 1);  // стежка вже є
     CHECK(shownBlocks(f.tick()).empty());
-    CHECK(f.player.session->inventory().at(1).damage == 1);
+    CHECK(f.player.session->player().inventory().at(1).damage == 1);
 }
 
 TEST_CASE("мотика робить грядку, якщо зверху вільно") {
@@ -680,11 +680,11 @@ TEST_CASE("мотика робить грядку, якщо зверху віл�
     const auto packets = f.tick();
     CHECK(shownBlocks(packets) == std::vector<ShownBlock>{{11, 15, 8, farmland}});
     CHECK(has(packets, PacketId::LEVEL_SOUND));
-    CHECK(f.player.session->inventory().at(1).damage == 1);
+    CHECK(f.player.session->player().inventory().at(1).damage == 1);
 
     f.player.click(11, 15, 8, 1, 1);  // грядка вже є
     CHECK(shownBlocks(f.tick()).empty());
-    CHECK(f.player.session->inventory().at(1).damage == 1);
+    CHECK(f.player.session->player().inventory().at(1).damage == 1);
 
     f.player.hold(2);
     f.player.click(12, 15, 8, 1, 2);  // стежка лопатою

@@ -123,10 +123,10 @@ namespace {
             player.send(PacketId::PLAYER_AUTH_INPUT, w);
         }
         int bread() const {
-            return player.session->inventory().at(0).count;
+            return player.session->player().inventory().at(0).count;
         }
         const game::Hunger& hunger() const {
-            return player.session->hunger();
+            return player.session->player().hunger();
         }
 
         std::optional<int> shownAtJoin;
@@ -257,16 +257,16 @@ TEST_CASE("біг і стрибки втомлюють, хода ні") {
 TEST_CASE("здоров'я повертається лише в ситого, і це коштує їжі") {
     Fixture fed{{.food = 18, .saturation = 0.f}, 10};
     fed.tick(80);
-    CHECK(fed.player.session->health() == 11);
+    CHECK(fed.player.session->player().health() == 11);
     CHECK(fed.hunger().food == 17);  // шість утоми: мінус одиниця, два лишилося
     fed.tick(160);
-    CHECK(fed.player.session->health() == 11);  // уже не ситий
+    CHECK(fed.player.session->player().health() == 11);  // уже не ситий
 
     Fixture starving{{.food = 0, .saturation = 0.f}, 3};
     starving.tick(80);
-    CHECK(starving.player.session->health() == 2);
+    CHECK(starving.player.session->player().health() == 2);
     starving.tick(320);
-    CHECK(starving.player.session->health() == 1);  // але не помирає
+    CHECK(starving.player.session->player().health() == 1);  // але не помирає
 }
 
 TEST_CASE("голод зберігається, показується при вході й зникає після смерті") {
@@ -278,8 +278,8 @@ TEST_CASE("голод зберігається, показується при в
 
     Fixture f{{.food = 7, .saturation = 2.5f}};
     CHECK(f.shownAtJoin == 7);
-    CHECK(f.player.session->hunger().food == 7);
-    CHECK(f.player.session->player().hunger.food == 7);
+    CHECK(f.player.session->player().hunger().food == 7);
+    CHECK(f.player.session->savedPlayer().hunger.food == 7);
     f.player.session->respawn(GROUND);
     CHECK(shownFood(f.tick()) == 20);
 }

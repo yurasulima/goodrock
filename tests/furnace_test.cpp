@@ -202,7 +202,7 @@ TEST_CASE("піч на сервері: поставити, розпалити, �
     server::Server server;
     Client client;
     client.join(server);
-    auto player = client.session->player();
+    auto player = client.session->savedPlayer();
     player.mode = game::GameMode::SURVIVAL;
     player.inventory = {};
     player.inventory.put(0, world::itemId("minecraft:furnace"), 1);
@@ -259,12 +259,12 @@ TEST_CASE("піч на сервері: поставити, розпалити, �
     request(client, 1, 1, {OUTPUT_SLOT, 2}, {IN_INVENTORY, 8});
     server.tick();
     CHECK(accepted(client.take()));
-    CHECK(client.session->inventory().at(8).id == GLASS);
+    CHECK(client.session->player().inventory().at(8).id == GLASS);
 
     // двоє дивляться в одну піч, один її ламає: вікно закривається, усе випадає
     Client second{"Другий"};
     second.join(server);
-    auto other = second.session->player();
+    auto other = second.session->savedPlayer();
     other.mode = game::GameMode::CREATIVE;
     second.session->setPlayer(other);
     second.move({8.5f, 16.f, 8.5f});

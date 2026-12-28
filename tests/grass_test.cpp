@@ -107,7 +107,7 @@ TEST_CASE("блок стає на місце трави, а не поруч") {
     Fixture f;
     f.player.click(10, 16, 8, 1, 0);  // клац по самій траві
     CHECK(shownBlocks(f.tick()) == std::vector<ShownBlock>{{10, 16, 8, world::blocks::STONE.hash}});
-    CHECK(f.player.session->inventory().at(0).empty());
+    CHECK(f.player.session->player().inventory().at(0).empty());
 
     f.player.click(11, 15, 8, 1, 2);  // і по землі під травою
     CHECK(shownBlocks(f.tick()) == std::vector<ShownBlock>{{11, 16, 8, world::blocks::DIRT.hash}});
@@ -115,7 +115,7 @@ TEST_CASE("блок стає на місце трави, а не поруч") {
     f.player.click(9, 16, 10, 4, 1);  // двері теж, навіть якщо влучили збоку
     const auto door = shownBlocks(f.tick());
     CHECK(std::ranges::count(door, 9, &ShownBlock::x) == 2);
-    CHECK(f.player.session->inventory().at(1).empty());
+    CHECK(f.player.session->player().inventory().at(1).empty());
 
     f.player.click(8, 16, 8, 1, 3);  // у траву, де стоїть сам гравець, не можна
     CHECK(shownBlocks(f.tick()) == std::vector<ShownBlock>{{8, 16, 8, SHORT_GRASS.hash}});
@@ -147,7 +147,7 @@ TEST_CASE("із трави насіння випадає приблизно ра
         }
     }
     for (int slot = 0; slot < 36; ++slot) {
-        const auto& stack = f.player.session->inventory().at(slot);
+        const auto& stack = f.player.session->player().inventory().at(slot);
         seeds += stack.id == world::itemId("minecraft:wheat_seeds") ? stack.count : 0;
     }
     CHECK(tufts == 81);

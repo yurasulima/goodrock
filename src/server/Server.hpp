@@ -20,8 +20,6 @@
 #include "Session.hpp"
 #include "TickStats.hpp"
 #include "core/Process.hpp"
-#include "game/Digging.hpp"
-#include "game/FallDamage.hpp"
 #include "game/MovementLimit.hpp"
 #include "game/World.hpp"
 #include "mod/ModHost.hpp"
@@ -47,10 +45,8 @@ namespace gc::server {
 
         game::MovementLimit limit;
         std::uint64_t nextCorrection = 0;  // тік, з якого знову можна повертати гравця
-        std::optional<game::Digging> digging;
         std::optional<game::ContainerBlocks> container;  // скриня, кришку якої він тримає відкритою
 
-        game::FallTracker fall;
         std::uint64_t hurtAt = 0;
         std::uint64_t diedAt = 0;
         std::uint64_t respawnedAt = 0;
@@ -105,10 +101,10 @@ namespace gc::server {
         void shareContainer(Session& session);                    // показує зміни в скрині решті глядачів
         void watchContainer(Session& session, PlayerLink& link);  // стежить, хто відкрив і хто закрив
         void moveLid(const game::ContainerBlocks& container, bool open);
-        void digBlocks(Session& session, PlayerLink& link);
-        void startDigging(const Session& session, PlayerLink& link, const protocol::BlockAction& target);
-        void stopDigging(PlayerLink& link);
-        void finishDigging(Session& session, PlayerLink& link, const protocol::BlockAction& target);
+        void digBlocks(Session& session);
+        void startDigging(Session& session, const protocol::BlockAction& target);
+        void stopDigging(Session& session);
+        void finishDigging(Session& session, const protocol::BlockAction& target);
         void sendBlockChanges();
 
         // предмети
