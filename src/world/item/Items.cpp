@@ -176,7 +176,8 @@ namespace gc::world {
         registry.add("minecraft:raw_gold", 517, Category::ITEMS);
         registry.add("minecraft:gold_ingot", 308, Category::ITEMS);
         registry.add("minecraft:diamond", 306, Category::ITEMS);
-
+        registry.add("minecraft:wheat_seeds", 291, Category::NATURE, Plants{"minecraft:wheat"});
+        registry.add("minecraft:wheat", 337, Category::NATURE);
         registry.add("minecraft:iron_sword", 309, Category::EQUIPMENT, MaxStack{1});
         registry.add("minecraft:iron_pickaxe", 299, Category::EQUIPMENT, MaxStack{1},
                      Tool{ToolKind::PICKAXE, ToolTier::IRON, 6.f}, Durability{250});
@@ -243,7 +244,7 @@ namespace gc::world {
         const auto blocks = vanillaBlocks();
         for (const auto& item : registry.all()) {
             // предмет з іменем блока ставить цей блок
-            if (const auto* block = blocks.find(item.name)) {
+            if (const auto* block = blocks.find(item.name); block && !blocks.has<Crop>(*block)) {
                 registry.set(item.name, PlacesBlock{block->hash});
             }
             // колоди й кора, зокрема обтесані; стовбури з Незеру не горять

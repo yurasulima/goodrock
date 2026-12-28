@@ -1,7 +1,7 @@
 #include "BlockStorage.hpp"
 
 #include <utility>
-
+#include <algorithm>
 #include "block/Blocks.hpp"
 
 namespace gc::world {
@@ -62,7 +62,9 @@ namespace gc::world {
             growing_[key(cx, cz)] = cubes;
         }
     }
-
+    namespace {
+        constexpr int RANDOM_TICKS = 3;  // скільки блоків куба пробуємо щотіка
+    }
     std::vector<core::BlockPos> BlockStorage::pickRandomTicks(std::mt19937& random) {
         std::vector<core::BlockPos> picked;
         for (auto it = growing_.begin(); it != growing_.end();) {
@@ -78,12 +80,14 @@ namespace gc::world {
                 if ((cubes >> i & 1) == 0) {
                     continue;
                 }
-                const auto number = random();
-                const int x = number & 15;
-                const int y = number >> 4 & 15;
-                const int z = number >> 8 & 15;
-                if (hasRandomTicks(found->second.subChunks()[i].get(x, y, z))) {
-                    picked.push_back({.x = cx * Chunk::SIZE + x, .y = Chunk::MIN_Y + i * Chunk::SIZE + y, .z = cz * Chunk::SIZE + z});
+                for (int attempt = 0; attempt < RANDOM_TICKS; ++attempt) {
+                    const auto number = random();
+                    const int x = number & 15;
+                    const int y = number >> 4 & 15;
+                    const int z = number >> 8 & 15;
+                    if (hasRandomTicks(found->second.subChunks()[i].get(x, y, z))) {
+                        picked.push_back({.x = cx * Chunk::SIZE + x, .y = Chunk::MIN_Y + i * Chunk::SIZE + y, .z = cz * Chunk::SIZE + z});
+                    }
                 }
             }
             ++it;

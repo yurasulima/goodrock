@@ -20,6 +20,10 @@ namespace gc::world {
         constexpr auto UPPER_BLOCK_BIT = flag("upper_block_bit");
         constexpr auto UPSIDE_DOWN_BIT = flag("upside_down_bit");
         constexpr auto MOISTURIZED_AMOUNT = number("moisturized_amount", 7);
+
+        constexpr auto GROWTH = number("growth", 7);
+
+
         // двері й люки всіх видів мають однакові властивості
         constexpr std::initializer_list<BlockProperty> DOOR{
             DOOR_HINGE_BIT, CARDINAL_DIRECTION, OPEN_BIT,
@@ -61,7 +65,8 @@ namespace gc::world {
     // Решта ванільних блоків з їхніми властивостями чекає в data/blocks.json
     BlockRegistry vanillaBlocks() {
         BlockRegistry registry;
-
+        registry.add("minecraft:wheat", {GROWTH}, Mineable{0.f}, Collision{false}, RandomTicks{},
+                     Crop{"minecraft:wheat_seeds"});
         registry.add("minecraft:air", Collision{false}, Replaceable{});
         registry.add("minecraft:water", {LIQUID_DEPTH}, Collision{false}, Replaceable{});
         registry.add("minecraft:bedrock", {INFINIBURN_BIT});

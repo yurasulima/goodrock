@@ -8,9 +8,11 @@
 #include "Packet.hpp"
 
 namespace gc::protocol {
+
     struct ItemEntry {
         std::string_view name;
         std::int16_t id;
+        std::string_view crop = {};  // що виростає з насіння; порожньо: це не насіння
     };
 
     // каже клієнту, який номер у якого предмета
@@ -23,6 +25,7 @@ namespace gc::protocol {
         void write(BinaryWriter& writer) const override;
 
     private:
+        static void writeSeed(BinaryWriter& writer, std::string_view crop);
         std::vector<ItemEntry> items_;
     };
 }  // namespace gc::protocol

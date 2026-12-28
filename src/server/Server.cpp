@@ -1,7 +1,7 @@
 #include "Server.hpp"
 
 #include <spdlog/spdlog.h>
-
+#include "game/Farming.hpp"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -548,8 +548,10 @@ namespace gc::server {
 
         // двері без підлоги випадають предметом, хто б її не зламав
         const auto above = blocks.getBlock(x, y + 1, z);
-        const auto* door = blocks.types().find(above);
-        if (door && blocks.types().has<world::Door>(*door) && !blocks.types().isOn(*door, "upper_block_bit")) {
+        const auto* block = blocks.types().find(above);
+        const bool isDoor =
+                block && blocks.types().has<world::Door>(*block) && !blocks.types().isOn(*block, "upper_block_bit");
+        if (isDoor || game::isCrop(blocks, x, y + 1, z)) {
             removeBlock(x, y + 1, z);
             dropLoot(x, y + 1, z, above);
         }
@@ -559,6 +561,16 @@ namespace gc::server {
     void Server::dropLoot(int x, int y, int z, std::int32_t block, const world::Tool* tool) {
         const auto& types = world_.blocks().types();
         const auto* state = types.find(block);
+        const auto* crop = state ? types.get<world::Crop>(*state) : nullptr;
+        if (crop) {
+            const bool ripe = game::isRipe(*state);
+            // у стиглої від 0 до 3 насінин, у молодої завжди одна
+            const int seeds = ripe ? std::uniform_int_distribution{0, 3}(world_.random()) : 1;
+            spawnItem(x, y, z, {.id = world::itemId(crop->seeds), .count = static_cast<std::uint8_t>(seeds)});
+            if (!ripe) {
+                return;  // врожаю ще немає
+            }
+        }
         const auto* item = state ? world::dropOf(types, *state, tool) : nullptr;
         if (item) {
             spawnItem(x, y, z, {.id = item->id, .count = 1});
@@ -585,12 +597,38 @@ namespace gc::server {
             }
             // спершу взаємодія, і лише якщо її немає, ставимо блок
             if (!openBlock(session, click) && !stripBlock(session, click) && !makePath(session, click) &&
-               !tillBlock(session, click)) {
+            !tillBlock(session, click) && !plantSeeds(session, click)) {
                 placeBlock(session, click);
                }
         }
     }
-
+    bool Server::plantSeeds(Session& session, const protocol::BlockClick& click) {
+        const auto* item = world::items().find(session.inventory().at(click.slot).id);
+        const auto* seeds = item ? world::items().get<world::Plants>(*item) : nullptr;
+        if (!seeds) {
+            return false;
+        }
+        auto& blocks = world_.blocks();
+        const auto& types = blocks.types();
+        const auto* ground = types.find(blocks.getBlock(click.x, click.y, click.z));
+        const int y = click.y + 1;
+        // сіють лише згори, на грядку, над якою порожньо
+        if (click.face == 1 && ground && types.has<world::Farmland>(*ground) &&
+            blocks.getBlock(click.x, y, click.z) == world::airBlock()) {
+            const auto crop = types.find(seeds->crop)->hash;  // перший стан: щойно посіяна
+            blocks.setBlock(click.x, y, click.z, crop);
+            sendNearby(click.x, click.z,
+                       protocol::LevelSoundPacket{protocol::LevelSoundPacket::ITEM_USE_ON, centerOf(click.x, y, click.z), crop});
+            session.consume(click.slot);
+            } else {
+                // відмова: клієнт міг уже намалювати паросток
+                session.sendPacket(protocol::UpdateBlockPacket{click.x, y, click.z, blocks.getBlock(click.x, y, click.z)});
+            }
+        if (!session.isCreative()) {
+            session.sendInventory();
+        }
+        return true;
+    }
     bool Server::openBlock(Session& session, const protocol::BlockClick& click) {
         auto& blocks = world_.blocks();
         const auto* block = blocks.types().find(blocks.getBlock(click.x, click.y, click.z));
@@ -815,6 +853,7 @@ namespace gc::server {
             if ((action.action == BlockAction::START || action.action == BlockAction::CONTINUE) && !same) {
                 startDigging(session, link, action);
             } else if (action.action == BlockAction::ABORT && same) {
+
                 stopDigging(link);
             } else if (action.action == BlockAction::DESTROY) {
                 finishDigging(session, link, action);
@@ -881,6 +920,7 @@ namespace gc::server {
         const auto& d = link.digging;
         const bool ready = d && d->x == x && d->y == y && d->z == z && d->block == hash && inReach(session, x, y, z) &&
                            tickCount_ + TOLERANCE >= d->started + static_cast<std::uint64_t>(d->ticks);
+        const bool wears = ready && d->ticks > 0;
         stopDigging(link);
         if (!ready || !removeBlock(x, y, z)) {
             session.sendPacket(protocol::UpdateBlockPacket{x, y, z, hash});  // зарано: повертаємо блок
@@ -888,7 +928,9 @@ namespace gc::server {
         }
         dropLoot(x, y, z, hash, session.heldTool());
 
-        session.wearHeld();
+        if (wears) {
+            session.wearHeld();
+        }
     }
 
     void Server::sendBlockChanges() {

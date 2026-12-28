@@ -49,6 +49,7 @@ namespace gc::game {
         furnaces_.tick(blocks_);
         for (const auto at : blocks_.pickRandomTicks(random_)) {
             tickFarmland(blocks_, at);
+            tickCrop(blocks_, at, random_);
         }
         entity::wander(registry_, dt);
         entity::move(registry_, blocks_, dt);

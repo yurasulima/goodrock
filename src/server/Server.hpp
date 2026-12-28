@@ -101,6 +101,7 @@ namespace gc::server {
         bool stripBlock(Session& session, const protocol::BlockClick& click);
         bool makePath(Session& session, const protocol::BlockClick& click);  // лопатою по землі
         bool tillBlock(Session& session, const protocol::BlockClick& click);  // мотикою по землі
+        bool plantSeeds(Session& session, const protocol::BlockClick& click);  // насінням по грядці
         void changeBlock(Session& session, const protocol::BlockClick& click, std::int32_t block);
         void digBlocks(Session& session, PlayerLink& link);
         void startDigging(const Session& session, PlayerLink& link, const protocol::BlockAction& target);

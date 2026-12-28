@@ -36,7 +36,11 @@ namespace gc::world {
     struct Loot {
         std::string_view item;
     };
-
+    // компонент: росте на грядці; потребує єдиної властивості growth. Достигла дає врожай і насіння,
+    // молода лише одну насінину
+    struct Crop {
+        std::string_view seeds;
+    };
     // компонент: блок лягає вздовж осі тієї грані, по якій клацнули; потребує властивості pillar_axis
     struct Pillar {};
 

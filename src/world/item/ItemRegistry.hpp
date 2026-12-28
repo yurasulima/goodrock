@@ -15,7 +15,10 @@ namespace gc::world {
     struct PlacesBlock {
         std::int32_t block;  // хеш стану
     };
-
+    // компонент: насіння; на грядці з нього виростає цей блок
+    struct Plants {
+        std::string_view crop;
+    };
     // компонент: скільки штук влазить в один слот; без нього DEFAULT_STACK
     struct MaxStack {
         int count;

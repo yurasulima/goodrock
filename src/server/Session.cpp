@@ -62,7 +62,8 @@ namespace gc::server {
         std::vector<protocol::ItemEntry> itemEntries() {
             std::vector<protocol::ItemEntry> entries;
             for (const auto &item: world::items().all()) {
-                entries.push_back({.name = item.name, .id = item.id});
+                const auto *seeds = world::items().get<world::Plants>(item);
+                entries.push_back({.name = item.name, .id = item.id, .crop = seeds ? seeds->crop : ""});;
             }
             return entries;
         }

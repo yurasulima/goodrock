@@ -27,6 +27,9 @@ namespace gc::game {
         CommandBuffer& commands() {
             return commands_;
         }
+        std::mt19937& random() {
+            return random_;
+        }
         Furnaces& furnaces() {
             return furnaces_;
         }
