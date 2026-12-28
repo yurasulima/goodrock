@@ -3,6 +3,8 @@
 #include <cstdint>
 #include <entt/entity/registry.hpp>
 #include <random>
+#include <vector>
+#include "BlockEvents.hpp"
 #include "CommandBuffer.hpp"
 #include "entity/SpatialGrid.hpp"
 #include "world/BlockStorage.hpp"
@@ -28,6 +30,10 @@ namespace gc::game {
         CommandBuffer& commands() {
             return commands_;
         }
+        // що сталося з блоками: правила дописують, Server забирає й показує гравцям
+        std::vector<BlockEvent>& events() {
+            return events_;
+        }
         std::mt19937& random() {
             return random_;
         }
@@ -52,6 +58,7 @@ namespace gc::game {
         entt::registry registry_;
         entity::SpatialGrid grid_;
         CommandBuffer commands_;
+        std::vector<BlockEvent> events_;
         std::uint64_t nextId_ = 2;  // 1: кожен гравець для самого себе
         int ticks_ = 0;
         std::mt19937 random_;  // для випадкових тіків блоків

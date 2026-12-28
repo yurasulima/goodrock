@@ -1,7 +1,6 @@
 #include "Server.hpp"
 
 #include <spdlog/spdlog.h>
-#include "game/Farming.hpp"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -13,13 +12,14 @@
 #include <tracy/Tracy.hpp>
 #include <utility>
 #include <string>
+#include <string_view>
+#include <variant>
 #include "ChunkEncoder.hpp"
 #include "Replication.hpp"
-#include "entity/Bounds.hpp"
 #include "entity/Components.hpp"
+#include "game/BlockBreak.hpp"
+#include "game/BlockUse.hpp"
 #include "game/Containers.hpp"
-#include "game/Doors.hpp"
-#include "game/Placement.hpp"
 #include "protocol/packets/BlockActorDataPacket.hpp"
 #include "protocol/packets/BlockEventPacket.hpp"
 #include "protocol/packets/DisconnectPacket.hpp"
@@ -60,6 +60,24 @@ namespace gc::server {
 
         protocol::Vec3 centerOf(int x, int y, int z) {
             return {static_cast<float>(x) + 0.5f, static_cast<float>(y) + 0.5f, static_cast<float>(z) + 0.5f};
+        }
+
+        // як цей звук зветься в протоколі
+        std::string_view soundName(game::Sound sound) {
+            using Packet = protocol::LevelSoundPacket;
+            switch (sound) {
+                case game::Sound::DOOR_OPEN:
+                    return Packet::DOOR_OPEN;
+                case game::Sound::DOOR_CLOSE:
+                    return Packet::DOOR_CLOSE;
+                case game::Sound::TRAPDOOR_OPEN:
+                    return Packet::TRAPDOOR_OPEN;
+                case game::Sound::TRAPDOOR_CLOSE:
+                    return Packet::TRAPDOOR_CLOSE;
+                case game::Sound::ITEM_USED:
+                    return Packet::ITEM_USE_ON;
+            }
+            return {};
         }
     }  // namespace
 
@@ -557,159 +575,63 @@ namespace gc::server {
     }
 
     void Server::breakBlocks(Session& session) {
-        for (const auto [x, y, z] : session.takeBreaks()) {
-            const auto block = world_.blocks().getBlock(x, y, z);
-            // той, хто ламає у творчості, частинки вже намалював сам
-            if (!inReach(session, x, y, z) || !removeBlock(x, y, z, &session)) {
-                // відмова: повертаємо клієнту справжній блок
-                session.sendPacket(protocol::UpdateBlockPacket{x, y, z, block});
+        for (const auto at : session.takeBreaks()) {
+            if (!inReach(session, at.x, at.y, at.z) || !game::removeBlock(world_, at)) {
+                sendBlock(session, at);  // відмова: повертаємо клієнту справжній блок
             }
+            sendEvents(&session);  // той, хто ламає у творчості, частинки вже намалював сам
         }
-    }
-
-    bool Server::removeBlock(int x, int y, int z, const Session* except) {
-        auto& blocks = world_.blocks();
-        const auto removed = blocks.getBlock(x, y, z);
-        const auto other = game::otherHalf(blocks, x, y, z);
-        const auto* entity = blocks.entity(x, y, z);
-        if (entity) {
-            for (const auto& stack : world::slotsOf(*entity)) {
-                spawnItem(x, y, z, stack);
-            }
-            game::splitChest(blocks, {x, y, z});
-        }
-        if (!blocks.setBlock(x, y, z, world::airBlock())) {
-            return false;
-        }
-        sendNearby(x, z,
-                   protocol::LevelEventPacket{protocol::LevelEventPacket::BLOCK_DESTROYED, centerOf(x, y, z), removed},
-                   except);
-        if (other) {
-            blocks.setBlock(x, *other, z, world::airBlock());
-        }
-
-        // двері без підлоги випадають предметом, хто б її не зламав
-        const auto above = blocks.getBlock(x, y + 1, z);
-        const auto* block = blocks.types().find(above);
-        const bool isDoor =
-                block && blocks.types().has<world::Door>(*block) && !blocks.types().isOn(*block, "upper_block_bit");
-        if (isDoor || (block && blocks.types().has<world::NeedsGround>(*block))) {
-            removeBlock(x, y + 1, z);
-            dropLoot(x, y + 1, z, above);
-        }
-        return true;
-    }
-
-    void Server::dropLoot(int x, int y, int z, std::int32_t block, const world::Tool* tool) {
-        const auto& types = world_.blocks().types();
-        const auto* state = types.find(block);
-        const auto* crop = state ? types.get<world::Crop>(*state) : nullptr;
-        if (crop) {
-            const bool ripe = game::isRipe(*state);
-            // у стиглої від 0 до 3 насінин, у молодої завжди одна
-            const int seeds = ripe ? std::uniform_int_distribution{0, 3}(world_.random()) : 1;
-            spawnItem(x, y, z, {.id = world::itemId(crop->seeds), .count = static_cast<std::uint8_t>(seeds)});
-            if (!ripe) {
-                return;  // врожаю ще немає
-            }
-        }
-        const auto* item = state ? world::dropOf(types, *state, tool) : nullptr;
-        const auto* loot = state ? types.get<world::Loot>(*state) : nullptr;
-        // випадає true з імовірністю chance
-        std::bernoulli_distribution lucky{loot ? loot->chance : 1.f};
-        if (item && lucky(world_.random())) {
-            spawnItem(x, y, z, {.id = item->id, .count = 1});
-        }
-    }
-
-    void Server::spawnItem(int x, int y, int z, const world::ItemStack& stack) {
-        if (stack.empty()) {
-            return;
-        }
-        world_.commands().push(game::SpawnItem{.position = {.x = static_cast<float>(x) + 0.5f,
-                                                            .y = static_cast<float>(y) + 0.25f,
-                                                            .z = static_cast<float>(z) + 0.5f},
-                                               .velocity = {.x = 0.f, .y = 2.f, .z = 0.f},  // трохи підскакує
-                                               .item = {.id = stack.id, .count = stack.count, .damage = stack.damage}});
     }
 
     void Server::useBlocks(Session& session) {
         for (const auto& click : session.takeClicks()) {
             const bool known =
                     click.face >= 0 && click.face < 6 && click.slot >= 0 && click.slot < game::Inventory::HOTBAR;
-            if (!known || !inReach(session, click.x, click.y, click.z)) {
-                continue;
+            if (known && inReach(session, click.x, click.y, click.z)) {
+                useBlock(session, click);
             }
-            // спершу взаємодія, і лише якщо її немає, ставимо блок
-            if (!openBlock(session, click) && !stripBlock(session, click) && !makePath(session, click) &&
-            !tillBlock(session, click) && !plantSeeds(session, click)) {
-                placeBlock(session, click);
-               }
         }
     }
-    bool Server::plantSeeds(Session& session, const protocol::BlockClick& click) {
-        const auto* item = world::items().find(session.inventory().at(click.slot).id);
-        const auto* seeds = item ? world::items().get<world::Plants>(*item) : nullptr;
-        if (!seeds) {
-            return false;
-        }
-        auto& blocks = world_.blocks();
-        const auto& types = blocks.types();
-        const auto* ground = types.find(blocks.getBlock(click.x, click.y, click.z));
-        const int y = click.y + 1;
-        // сіють лише згори, на грядку, над якою порожньо
-        if (click.face == 1 && ground && types.has<world::Farmland>(*ground) &&
-            blocks.getBlock(click.x, y, click.z) == world::airBlock()) {
-            const auto crop = types.find(seeds->crop)->hash;  // перший стан: щойно посіяна
-            blocks.setBlock(click.x, y, click.z, crop);
-            sendNearby(click.x, click.z,
-                       protocol::LevelSoundPacket{protocol::LevelSoundPacket::ITEM_USE_ON, centerOf(click.x, y, click.z), crop});
-            session.consume(click.slot);
-            } else {
-                // відмова: клієнт міг уже намалювати паросток
-                session.sendPacket(protocol::UpdateBlockPacket{click.x, y, click.z, blocks.getBlock(click.x, y, click.z)});
-            }
-        if (!session.isCreative()) {
-            session.sendInventory();
-        }
-        return true;
-    }
-    bool Server::openBlock(Session& session, const protocol::BlockClick& click) {
-        auto& blocks = world_.blocks();
-        const auto* block = blocks.types().find(blocks.getBlock(click.x, click.y, click.z));
-        if (!block) {
-            return false;
-        }
-        const auto* window = blocks.types().get<world::OpensWindow>(*block);
-        if (!window && !blocks.types().has<world::Opens>(*block)) {
-            return false;
-        }
-        // навпочіпки з предметом у руці: гравець хоче поставити щось поруч, а не відкрити
-        if (session.isSneaking() && !session.inventory().at(click.slot).empty()) {
-            return false;
-        }
-        if (window) {
-            if (const auto container = game::containerAt(blocks, {click.x, click.y, click.z})) {
-                session.openContainer(window->type, blocks, *container);
-            } else {
-                session.openWindow(window->type, click.x, click.y, click.z);
-            }
-            return true;
-        }
-        const auto& types = blocks.types();
-        const bool open = !types.isOn(*block, "open_bit");
-        const auto changed = types.with(*block, {{"open_bit", open}});
-        if (const auto other = game::otherHalf(blocks, click.x, click.y, click.z)) {
-            const auto* half = types.find(blocks.getBlock(click.x, *other, click.z));
-            blocks.setBlock(click.x, *other, click.z, types.with(*half, {{"open_bit", open}}));
-        }
-        blocks.setBlock(click.x, click.y, click.z, changed);
 
-        using Sound = protocol::LevelSoundPacket;
-        const auto sound = types.has<world::Door>(*block) ? (open ? Sound::DOOR_OPEN : Sound::DOOR_CLOSE)
-                                                          : (open ? Sound::TRAPDOOR_OPEN : Sound::TRAPDOOR_CLOSE);
-        sendNearby(click.x, click.z, Sound{sound, centerOf(click.x, click.y, click.z), changed});
-        return true;
+    void Server::useBlock(Session& session, const protocol::BlockClick& click) {
+        using enum game::UseResult;
+        const BlockPos at{click.x, click.y, click.z};
+        const auto& stack = session.inventory().at(click.slot);
+        const auto [result, restore] = game::useBlock(world_, {.at = at,
+                                                               .face = click.face,
+                                                               .upperHalf = click.upperHalf,
+                                                               .item = stack.empty() ? std::int16_t{0} : stack.id,
+                                                               .tool = session.heldTool(),
+                                                               .yaw = session.look().yaw,
+                                                               .sneaking = session.isSneaking()});
+        sendEvents();
+        for (const auto& pos : restore) {
+            sendBlock(session, pos);
+        }
+        if (result == WINDOW) {
+            openWindow(session, at);
+        } else if (result == TOOL_WORN) {
+            session.wearHeld();
+        } else if (result == ITEM_SPENT) {
+            session.consume(click.slot);
+        }
+        if ((result == ITEM_SPENT || result == REFUSED) && !session.isCreative()) {
+            session.sendInventory();  // клієнт теж відняв предмет: звіряємось
+        }
+    }
+
+    void Server::openWindow(Session& session, const BlockPos& at) {
+        auto& blocks = world_.blocks();
+        const auto* block = blocks.types().find(blocks.getBlock(at.x, at.y, at.z));
+        const auto* window = block ? blocks.types().get<world::OpensWindow>(*block) : nullptr;
+        if (!window) {
+            return;
+        }
+        if (const auto container = game::containerAt(blocks, at)) {
+            session.openContainer(window->type, blocks, *container);
+        } else {
+            session.openWindow(window->type, at.x, at.y, at.z);
+        }
     }
 
     void Server::shareContainer(Session& session) {
@@ -770,129 +692,6 @@ namespace gc::server {
         }
     }
 
-    void Server::placeBlock(Session& session, const protocol::BlockClick& click) {
-        // сусід із кожного боку: низ, верх, північ, південь, захід, схід
-        static constexpr BlockPos SIDES[]{{0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}, {-1, 0, 0}, {1, 0, 0}};
-
-        const auto item = world::items().blockOf(session.inventory().at(click.slot).id);
-        if (item == 0) {
-            return;
-        }
-        auto& blocks = world_.blocks();
-        const auto& types = blocks.types();
-        // клік по траві ставить блок на її місце, а не поруч
-        const auto* clicked = types.find(blocks.getBlock(click.x, click.y, click.z));
-        const bool overGrass =
-                clicked && types.has<world::Replaceable>(*clicked) && types.has<world::NeedsGround>(*clicked);
-        // до повітря й води не чіпляють
-        const bool attached = overGrass || !game::isReplaceable(blocks, click.x, click.y, click.z);
-        const auto side = overGrass ? BlockPos{0, 0, 0} : SIDES[click.face];
-        const int x = click.x + side.x;
-        const int y = click.y + side.y;
-        const int z = click.z + side.z;
-
-        const auto* block = types.find(item);
-        const bool isDoor = block && types.has<world::Door>(*block);
-
-        bool placed = false;
-        if (isDoor) {
-            placed = (overGrass || click.face == 1) && attached &&
-                     game::placeDoor(blocks, x, y, z, *block, session.look().yaw);
-        } else if (attached && game::isReplaceable(blocks, x, y, z) &&
-                   !entity::isOccupied(world_.registry(), x, y, z)) {  // там ніхто не стоїть
-            const game::Placement how{.face = click.face, .upperHalf = click.upperHalf, .yaw = session.look().yaw};
-            placed = blocks.setBlock(x, y, z, game::placedState(types, item, how));
-            if (placed && !session.isSneaking()) {  // навпочіпки скрині лишаються окремими
-                game::joinChest(blocks, {x, y, z});
-            }
-        }
-
-        if (placed) {
-            session.consume(click.slot);
-        } else {
-            // відмова: повертаємо клієнту справжні блоки
-            session.sendPacket(protocol::UpdateBlockPacket{x, y, z, blocks.getBlock(x, y, z)});
-            if (isDoor) {
-                session.sendPacket(protocol::UpdateBlockPacket{x, y + 1, z, blocks.getBlock(x, y + 1, z)});
-            }
-        }
-        if (!session.isCreative()) {
-            session.sendInventory();  // клієнт теж відняв предмет: звіряємось
-        }
-    }
-
-    bool Server::stripBlock(Session& session, const protocol::BlockClick& click) {
-        const auto* tool = session.heldTool();
-        if (!tool || tool->kind != world::ToolKind::AXE) {
-            return false;
-        }
-        auto& blocks = world_.blocks();
-        const auto& types = blocks.types();
-        const auto* block = types.find(blocks.getBlock(click.x, click.y, click.z));
-        if (!block || !types.has<world::Pillar>(*block)) {
-            return false;  // не колода
-        }
-        // minecraft:oak_log -> minecraft:stripped_oak_log
-        std::string name{types.get<world::BlockType>(*block)->name};
-        name.insert(name.find(':') + 1, "stripped_");
-        const auto* stripped = types.find(name);
-        if (!stripped) {
-            return false;  // уже обтесана
-        }
-        changeBlock(session, click, types.sameState(*block, *stripped));
-        return true;
-    }
-    bool Server::makePath(Session& session, const protocol::BlockClick& click) {
-        const auto* tool = session.heldTool();
-        if (!tool || tool->kind != world::ToolKind::SHOVEL) {
-            return false;
-        }
-        const auto& blocks = world_.blocks();
-        const auto block = blocks.getBlock(click.x, click.y, click.z);
-        if (block != world::blocks::GRASS.hash && block != world::blocks::DIRT.hash) {
-            return false;
-        }
-        // не знизу і лише якщо зверху нічого не стоїть
-        if (click.face == 0 || blocks.getBlock(click.x, click.y + 1, click.z) != world::airBlock()) {
-            return false;
-        }
-        changeBlock(session, click, blocks.types().find("minecraft:grass_path")->hash);
-        return true;
-    }
-
-    bool Server::tillBlock(Session &session, const protocol::BlockClick &click) {
-        const auto* tool = session.heldTool();
-        if (!tool || tool->kind != world::ToolKind::HOE) {
-            return false;
-        }
-        const auto& blocks = world_.blocks();
-
-        const auto& types = blocks.types();
-        const auto* block = types.find(blocks.getBlock(click.x, click.y, click.z));
-        if (!block) {
-            return false;
-        }
-        const auto name = types.get<world::BlockType>(*block)->name;
-        const bool coarse = name == "minecraft:coarse_dirt";
-        if (!coarse && name != "minecraft:dirt" && name != "minecraft:grass_block" && name != "minecraft:grass_path") {
-            return false;
-        }
-        // не знизу і лише якщо зверху нічого не стоїть
-        if (click.face == 0 || blocks.getBlock(click.x, click.y + 1, click.z) != world::airBlock()) {
-            return false;
-        }
-        changeBlock(session, click, types.find(coarse ? "minecraft:dirt" : "minecraft:farmland")->hash);
-        return true;
-    }
-
-    void Server::changeBlock(Session& session, const protocol::BlockClick& click, std::int32_t block) {
-        world_.blocks().setBlock(click.x, click.y, click.z, block);
-        sendNearby(click.x, click.z,
-                   protocol::LevelSoundPacket{protocol::LevelSoundPacket::ITEM_USE_ON,
-                                              centerOf(click.x, click.y, click.z), block});
-        session.wearHeld();
-    }
-
     void Server::digBlocks(Session& session, PlayerLink& link) {
         using protocol::BlockAction;
         for (const auto& action : session.takeBlockActions()) {
@@ -929,26 +728,16 @@ namespace gc::server {
         if (!inReach(session, target.x, target.y, target.z) || target.face < 0 || target.face > 5) {
             return;
         }
-        const auto hash = world_.blocks().getBlock(target.x, target.y, target.z);
-        const auto& types = world_.blocks().types();
-        const auto* block = types.find(hash);
-        const auto* mineable = block ? types.get<world::Mineable>(*block) : nullptr;
-        if (!mineable) {
-            return;  // повітря, вода, бедрок
+        link.digging = game::startDigging(world_.blocks(), {target.x, target.y, target.z}, target.face,
+                                          session.heldTool(), tickCount_);
+        if (!link.digging) {
+            return;
         }
-        const int ticks = game::digTicks(*mineable, session.heldTool());
-        link.digging = game::Digging{.x = target.x,
-                                     .y = target.y,
-                                     .z = target.z,
-                                     .face = target.face,
-                                     .block = hash,
-                                     .started = tickCount_,
-                                     .ticks = ticks};
         sendNearby(target.x, target.z,
                    protocol::LevelEventPacket{
                            protocol::LevelEventPacket::START_CRACKS,
                            {static_cast<float>(target.x), static_cast<float>(target.y), static_cast<float>(target.z)},
-                           65535 / std::max(ticks, 1)});
+                           65535 / std::max(link.digging->ticks, 1)});
     }
 
     void Server::stopDigging(PlayerLink& link) {
@@ -965,19 +754,19 @@ namespace gc::server {
     }
 
     void Server::finishDigging(Session& session, PlayerLink& link, const protocol::BlockAction& target) {
-        constexpr std::uint64_t TOLERANCE = 4;  // пакети приходять нерівно, пробачаємо 0.2 с
-        const auto [x, y, z] = BlockPos{target.x, target.y, target.z};
-        const auto hash = world_.blocks().getBlock(x, y, z);
+        const BlockPos at{target.x, target.y, target.z};
+        const auto block = world_.blocks().getBlock(at.x, at.y, at.z);
         const auto& d = link.digging;
-        const bool ready = d && d->x == x && d->y == y && d->z == z && d->block == hash && inReach(session, x, y, z) &&
-                           tickCount_ + TOLERANCE >= d->started + static_cast<std::uint64_t>(d->ticks);
+        const bool ready = d && d->x == at.x && d->y == at.y && d->z == at.z && inReach(session, at.x, at.y, at.z) &&
+                           game::isDug(world_.blocks(), *d, tickCount_);
         const bool wears = ready && d->ticks > 0;
         stopDigging(link);
-        if (!ready || !removeBlock(x, y, z)) {
-            session.sendPacket(protocol::UpdateBlockPacket{x, y, z, hash});  // зарано: повертаємо блок
+        if (!ready || !game::removeBlock(world_, at)) {
+            sendBlock(session, at);  // зарано: повертаємо блок
             return;
         }
-        dropLoot(x, y, z, hash, session.heldTool());
+        sendEvents();
+        game::dropLoot(world_, at, block, session.heldTool());
         session.tire(0.005f);
         if (wears) {
             session.wearHeld();
@@ -1126,5 +915,25 @@ namespace gc::server {
                 session->sendPacket(packet);
             }
         }
+    }
+
+    void Server::sendEvents(const Session* breaker) {
+        for (const auto& event : std::exchange(world_.events(), {})) {
+            if (const auto* broken = std::get_if<game::BlockBroken>(&event)) {
+                const auto [x, y, z] = broken->at;
+                sendNearby(x, z,
+                           protocol::LevelEventPacket{protocol::LevelEventPacket::BLOCK_DESTROYED, centerOf(x, y, z),
+                                                      broken->block},
+                           broken->collapsed ? nullptr : breaker);
+            } else if (const auto* made = std::get_if<game::SoundMade>(&event)) {
+                const auto [x, y, z] = made->at;
+                sendNearby(x, z, protocol::LevelSoundPacket{soundName(made->sound), centerOf(x, y, z), made->block});
+            }
+        }
+    }
+
+    void Server::sendBlock(Session& session, const BlockPos& at) const {
+        session.sendPacket(
+                protocol::UpdateBlockPacket{at.x, at.y, at.z, world_.blocks().getBlock(at.x, at.y, at.z)});
     }
 }  // namespace gc::server

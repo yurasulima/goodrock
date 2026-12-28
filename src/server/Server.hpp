@@ -99,26 +99,16 @@ namespace gc::server {
 
         // блоки
         void breakBlocks(Session& session);
-        void useBlocks(Session& session);  // кліки: відкрити блок або поставити новий
-        bool openBlock(Session& session, const protocol::BlockClick& click);
+        void useBlocks(Session& session);
+        void useBlock(Session& session, const protocol::BlockClick& click);  // правила у game/BlockUse
+        void openWindow(Session& session, const BlockPos& at);
         void shareContainer(Session& session);                    // показує зміни в скрині решті глядачів
         void watchContainer(Session& session, PlayerLink& link);  // стежить, хто відкрив і хто закрив
         void moveLid(const game::ContainerBlocks& container, bool open);
-        void placeBlock(Session& session, const protocol::BlockClick& click);
-        bool stripBlock(Session& session, const protocol::BlockClick& click);
-        bool makePath(Session& session, const protocol::BlockClick& click);  // лопатою по землі
-        bool tillBlock(Session& session, const protocol::BlockClick& click);  // мотикою по землі
-        bool plantSeeds(Session& session, const protocol::BlockClick& click);  // насінням по грядці
-        void changeBlock(Session& session, const protocol::BlockClick& click, std::int32_t block);
         void digBlocks(Session& session, PlayerLink& link);
         void startDigging(const Session& session, PlayerLink& link, const protocol::BlockAction& target);
         void stopDigging(PlayerLink& link);
         void finishDigging(Session& session, PlayerLink& link, const protocol::BlockAction& target);
-        // Прибирає блок разом із другою половиною дверей і дверима, що на ньому стояли.
-        // except: кому не слати частинки; false, якщо тут немає світу
-        bool removeBlock(int x, int y, int z, const Session* except = nullptr);
-        void spawnItem(int x, int y, int z, const world::ItemStack& stack);  // предмет вискакує з блока
-        void dropLoot(int x, int y, int z, std::int32_t block, const world::Tool* tool = nullptr);
         void sendBlockChanges();
 
         // предмети
@@ -130,6 +120,10 @@ namespace gc::server {
         void announce(const std::string& message);
         void sendStatus(Session& session) const;  // відповідь на /os
         void sendNearby(int x, int z, const protocol::OutboundPacket& packet, const Session* except = nullptr);
+        // Показує гравцям поруч, що щойно зробили правила гри. breaker: хто зламав блок і вже сам
+        // намалював частинки
+        void sendEvents(const Session* breaker = nullptr);
+        void sendBlock(Session& session, const BlockPos& at) const;  // що тут стоїть насправді
 
         std::mutex mutex_;
         std::vector<std::shared_ptr<Session>> sessions_;
