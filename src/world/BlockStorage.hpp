@@ -42,6 +42,11 @@ namespace gc::world {
         std::vector<BlockChange> takeChanges() {
             return std::exchange(changes_, {});
         }
+        // Де щось змінилося з минулого виклику: вода поруч може потекти.
+        // Сюди ж потрапляє течія з щойно завантажених чанків, бо вона могла не встигнути дійти до кінця
+        std::vector<core::BlockPos> takeTouched() {
+            return std::exchange(touched_, {});
+        }
         // Випадкові тіки: бере один випадковий блок із кожного куба, де є кому рости чи сохнути,
         // і віддає ті, що справді мають RandomTicks
         std::vector<core::BlockPos> pickRandomTicks(std::mt19937& random);
@@ -72,6 +77,7 @@ namespace gc::world {
             if (chunks_.try_emplace(key(cx, cz), chunk).second) {
                 loaded_.emplace_back(cx, cz);
                 findRandomTicks(cx, cz, chunk);
+                findFlowing(cx, cz);
             }
         }
         // прибирає збережені чанки, для яких needed(cx, cz) каже false; повертає, скільки прибрав
@@ -93,6 +99,7 @@ namespace gc::world {
         void updateEntity(Chunk& chunk, std::uint32_t cell, std::int32_t before, std::int32_t after) const;
         bool isWaterloggable(std::int32_t block) const;
         bool hasRandomTicks(std::int32_t block) const;
+        void findFlowing(int cx, int cz);
         void findRandomTicks(int cx, int cz, const Chunk& chunk);
         static std::uint64_t key(int cx, int cz) {
             return (static_cast<std::uint64_t>(static_cast<std::uint32_t>(cx)) << 32) | static_cast<std::uint32_t>(cz);
@@ -102,6 +109,7 @@ namespace gc::world {
         std::unordered_map<std::uint64_t, Chunk> chunks_;
         std::unordered_map<std::uint64_t, std::uint32_t> randomTickCubes_;  // чанк і біти його кубів, де є RandomTicks
         std::vector<BlockChange> changes_;
+        std::vector<core::BlockPos> touched_;
         std::unordered_set<std::uint64_t> modified_;  // змінені, ще не збережені
         std::unordered_set<std::uint64_t> saving_;    // саме зараз пишуться на диск
     };

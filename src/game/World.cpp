@@ -48,6 +48,7 @@ namespace gc::game {
         applyCommands();
 
         furnaces_.tick(blocks_);
+        water_.tick(*this);
         for (const auto at : blocks_.pickRandomTicks(random_)) {
             tickFarmland(blocks_, at);
             tickCrop(blocks_, at, random_);

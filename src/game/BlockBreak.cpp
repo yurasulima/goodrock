@@ -64,6 +64,13 @@ namespace gc::game {
         return remove(world, at, false);
     }
 
+    void washAway(World& world, core::BlockPos at) {
+        const auto block = world.blocks().getBlock(at.x, at.y, at.z);
+        if (remove(world, at, true)) {
+            dropLoot(world, at, block);
+        }
+    }
+
     void dropLoot(World& world, core::BlockPos at, std::int32_t block, const world::Tool* tool) {
         const auto& types = world.blocks().types();
         const auto* state = types.find(block);

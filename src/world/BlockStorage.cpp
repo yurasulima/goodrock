@@ -55,11 +55,47 @@ namespace gc::world {
         if (liquid != oldLiquid) {
             changes_.push_back({.x = x, .y = y, .z = z, .block = liquid, .layer = 1});
         }
+        touched_.push_back({.x = x, .y = y, .z = z});
         modified_.insert(it->first);
         if (hasRandomTicks(block)) {
             randomTickCubes_[it->first] |= 1u << ((y - Chunk::MIN_Y) / Chunk::SIZE);
         }
         return true;
+    }
+
+    void BlockStorage::findFlowing(int cx, int cz) {
+        const auto water = types_.find(blocks::WATER.hash)->type;
+        const auto isFlowing = [&](std::int32_t block) {
+            const auto* found = types_.find(block);
+            return found && found->type == water && found->index != 0;  // 0 це джерело, воно й так на місці
+        };
+        const auto look = [&](int chunkX, int chunkZ, int fromX, int toX, int fromZ, int toZ) {
+            const auto* found = chunk(chunkX, chunkZ);
+            for (int i = 0; found && i < Chunk::SUB_CHUNKS; ++i) {
+                const auto& cube = found->subChunks()[static_cast<std::size_t>(i)];
+                if (std::ranges::none_of(cube.palette(), isFlowing)) {
+                    continue;
+                }
+                for (int x = fromX; x <= toX; ++x) {
+                    for (int z = fromZ; z <= toZ; ++z) {
+                        for (int y = 0; y < Chunk::SIZE; ++y) {
+                            if (isFlowing(cube.get(x, y, z))) {
+                                touched_.push_back({.x = chunkX * Chunk::SIZE + x,
+                                                    .y = Chunk::MIN_Y + i * Chunk::SIZE + y,
+                                                    .z = chunkZ * Chunk::SIZE + z});
+                            }
+                        }
+                    }
+                }
+            }
+        };
+        constexpr int LAST = Chunk::SIZE - 1;
+        look(cx, cz, 0, LAST, 0, LAST);
+        // у сусідів лише край до нас: течія могла впертися в чанк, якого ще не було
+        look(cx - 1, cz, LAST, LAST, 0, LAST);
+        look(cx + 1, cz, 0, 0, 0, LAST);
+        look(cx, cz - 1, 0, LAST, LAST, LAST);
+        look(cx, cz + 1, 0, LAST, 0, 0);
     }
 
     bool BlockStorage::isWaterloggable(std::int32_t block) const {

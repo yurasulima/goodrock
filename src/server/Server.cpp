@@ -206,6 +206,7 @@ namespace gc::server {
                 }
             }
         }
+        sendEvents();
         sendBlockChanges();
         if (tickCount_ % 100 == 0) {  // раз на 5 секунд
             saver_.update(background_, world_.blocks());

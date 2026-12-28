@@ -13,6 +13,9 @@ namespace gc::game {
     // Уміст скрині чи печі висипається; false, якщо тут немає світу
     bool removeBlock(World& world, core::BlockPos at);
 
+    // вода змила рослину: та випадає предметом, як і від удару рукою
+    void washAway(World& world, core::BlockPos at);
+
     // висипає те, що випадає з блока block, який щойно стояв у at; tool == nullptr: рукою
     void dropLoot(World& world, core::BlockPos at, std::int32_t block, const world::Tool* tool = nullptr);
 

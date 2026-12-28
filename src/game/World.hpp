@@ -9,6 +9,9 @@
 #include "entity/SpatialGrid.hpp"
 #include "world/BlockStorage.hpp"
 #include "Furnaces.hpp"
+#include "Water.hpp"
+
+
 namespace gc::game {
     class World {
     public:
@@ -40,6 +43,9 @@ namespace gc::game {
         Furnaces& furnaces() {
             return furnaces_;
         }
+        const Water& water() const {
+            return water_;
+        }
         entt::entity addPlayer(entity::Position position);
         void setPosition(entt::entity e, entity::Position position) {
             registry_.replace<entity::Position>(e, position);
@@ -53,6 +59,7 @@ namespace gc::game {
         void applyCommands();
         void mergeItems();
         Furnaces furnaces_;
+        Water water_;
         world::ChunkSource source_;
         world::BlockStorage blocks_;
         entt::registry registry_;
