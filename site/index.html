@@ -23,6 +23,7 @@
   <nav class="top" aria-label="Головна навігація">
     <a class="brand" href="#top">Goodrock</a>
     <a href="#features">Можливості</a>
+    <a href="#roadmap">План</a>
     <a href="#mods">Моди</a>
     <a href="#speed">Швидкість</a>
     <a href="#build">Збірка</a>
@@ -99,10 +100,47 @@
       </ul>
     </div>
   </div>
-  <div class="missing">
-    <h3>Чого ще немає</h3>
-    <p>Біомів, печер, Незеру й Енду, редстоуну, бою, розумних мобів (зараз вони лише блукають), прав і вайтлиста. Повний перелік зробленого й запланованого лежить у <a href="https://github.com/yurasulima/goodrock/blob/master/GOALS.md">GOALS.md</a>.</p>
+</section>
+
+<section class="band sand" id="roadmap">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="cube-done" viewBox="0 0 48 52"><path fill="currentColor" d="M24 2 46 13v25L24 50 2 38V13Z"/><path fill="#fff" opacity=".3" d="M24 2 46 13 24 24 2 13Z"/><path opacity=".28" d="M46 13v25L24 50V24Z"/></symbol>
+    <symbol id="cube-now" viewBox="0 0 48 52"><path fill="currentColor" d="M24 15 46 26v12L24 50 2 38V26Z"/><path fill="#fff" opacity=".3" d="M24 15 46 26 24 37 2 26Z"/><path opacity=".28" d="M46 26v12L24 50V37Z"/><path fill="none" stroke="currentColor" stroke-width="2" d="M24 2 46 13v25L24 50 2 38V13ZM2 13l22 11 22-11M24 24v13"/></symbol>
+    <symbol id="cube-next" viewBox="0 0 48 52"><path fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="5 3" d="M24 2 46 13v25L24 50 2 38V13ZM2 13l22 11 22-11M24 24v26"/></symbol>
+  </svg>
+  <h2>Дорожня карта</h2>
+  <p>Мета: уся механіка ванільного Bedrock. Порядок того, що попереду, ще може змінитися.</p>
+  <div class="stage">
+    <h3>Вже є</h3>
+    <ul>
+      <li><svg style="color:#6fa842" aria-hidden="true"><use href="#cube-done"/></svg><div><b>Виживання</b><span>Копати, будувати, крафтити, вирощувати їжу</span></div></li>
+      <li><svg style="color:#3a80c4" aria-hidden="true"><use href="#cube-done"/></svg><div><b>Спільна гра</b><span>Вхід з акаунтом, чат, інші гравці у світі</span></div></li>
+      <li><svg style="color:#a9743f" aria-hidden="true"><use href="#cube-done"/></svg><div><b>Збереження</b><span>Світ, гравці та скрині лишаються після перезапуску</span></div></li>
+    </ul>
   </div>
+  <div class="stage">
+    <h3>У роботі</h3>
+    <ul>
+      <li><svg style="color:#84888d" aria-hidden="true"><use href="#cube-now"/></svg><div><b>Блоки й предмети</b><span>Основні є, рухаємось до повного набору</span></div></li>
+      <li><svg style="color:#4f7d35" aria-hidden="true"><use href="#cube-now"/></svg><div><b>Генерація світу</b><span>Є пагорби, річки й руди, далі печери</span></div></li>
+      <li><svg style="color:#c98a62" aria-hidden="true"><use href="#cube-now"/></svg><div><b>Моди</b><span>Є свої світи, команди й мапи, далі події</span></div></li>
+    </ul>
+  </div>
+  <div class="stage">
+    <h3>Попереду</h3>
+    <ul>
+      <li><svg style="color:#b98a1f" aria-hidden="true"><use href="#cube-next"/></svg><div><b>Біоми</b><span>Пустелі, джунглі, сніги, океани</span></div></li>
+      <li><svg style="color:#3f7a55" aria-hidden="true"><use href="#cube-next"/></svg><div><b>Моби</b><span>Тварини й вороги з власною поведінкою</span></div></li>
+      <li><svg style="color:#5b6570" aria-hidden="true"><use href="#cube-next"/></svg><div><b>Бойова система</b><span>Зброя, броня, зілля, ефекти</span></div></li>
+      <li><svg style="color:#b3261e" aria-hidden="true"><use href="#cube-next"/></svg><div><b>Редстоун</b><span>Схеми, поршні, механізми</span></div></li>
+      <li><svg style="color:#7a1f28" aria-hidden="true"><use href="#cube-next"/></svg><div><b>Незер</b><span>Портали, фортеці, свої мешканці</span></div></li>
+      <li><svg style="color:#6b4a8c" aria-hidden="true"><use href="#cube-next"/></svg><div><b>Край</b><span>Острови, міста, дракон</span></div></li>
+      <li><svg style="color:#8a5a34" aria-hidden="true"><use href="#cube-next"/></svg><div><b>Села й структури</b><span>Жителі, торгівля, підземелля</span></div></li>
+      <li><svg style="color:#2f6f9c" aria-hidden="true"><use href="#cube-next"/></svg><div><b>Світло й погода</b><span>Темрява, дощ, грози</span></div></li>
+      <li><svg style="color:#14222b" aria-hidden="true"><use href="#cube-next"/></svg><div><b>Керування сервером</b><span>Права, більше команд, вайтлист</span></div></li>
+    </ul>
+  </div>
+  <p class="note">Докладний план для розробників лежить у <a href="https://github.com/yurasulima/goodrock/blob/master/GOALS.md">GOALS.md</a>.</p>
 </section>
 
 <section class="band dirt" id="mods">
@@ -111,7 +149,7 @@
       <h2>Мод може створити власний світ</h2>
       <p>Мод це DLL на C++, яку сервер завантажує з папки <code>mods</code>. Йому потрібен один заголовок, <code>goodrock/Mod.hpp</code>, а збирається він окремо від ядра.</p>
       <p>Острови на малюнку робить мод <a href="https://github.com/yurasulima/goodrock/blob/master/mods/islands/Islands.cpp"><code>islands</code></a> з репозиторію. Щоб отримати такий світ, вкажіть <code>"generator": "islands"</code> до першого запуску.</p>
-      <p>Зараз моди вміють додавати генератори, читати й ставити блоки, писати в лог і чат. Команди та події гравців уже описані в API, але сервер їх поки не викликає.</p>
+      <p>Моди вміють додавати генератори й команди, читати й ставити блоки, давати предмети та показувати картинки на мапах. Події, як-от вхід гравця чи зламаний блок, уже описані в API, але сервер їх поки не викликає.</p>
     </div>
     <canvas id="islands" tabindex="0" role="img" aria-label="Летючі острови з мода islands. Стрілки рухають світ"></canvas>
   </div>

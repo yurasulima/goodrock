@@ -23,6 +23,7 @@
   <nav class="top" aria-label="Main navigation">
     <a class="brand" href="#top">Goodrock</a>
     <a href="#features">Features</a>
+    <a href="#roadmap">Roadmap</a>
     <a href="#mods">Mods</a>
     <a href="#speed">Speed</a>
     <a href="#build">Build</a>
@@ -99,10 +100,47 @@
       </ul>
     </div>
   </div>
-  <div class="missing">
-    <h3>Not there yet</h3>
-    <p>Biomes, caves, the Nether and the End, redstone, combat, mob AI (mobs only wander for now), permissions and a whitelist. The full list of what is done and planned, in Ukrainian, is in <a href="https://github.com/yurasulima/goodrock/blob/master/GOALS.md">GOALS.md</a>.</p>
+</section>
+
+<section class="band sand" id="roadmap">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="cube-done" viewBox="0 0 48 52"><path fill="currentColor" d="M24 2 46 13v25L24 50 2 38V13Z"/><path fill="#fff" opacity=".3" d="M24 2 46 13 24 24 2 13Z"/><path opacity=".28" d="M46 13v25L24 50V24Z"/></symbol>
+    <symbol id="cube-now" viewBox="0 0 48 52"><path fill="currentColor" d="M24 15 46 26v12L24 50 2 38V26Z"/><path fill="#fff" opacity=".3" d="M24 15 46 26 24 37 2 26Z"/><path opacity=".28" d="M46 26v12L24 50V37Z"/><path fill="none" stroke="currentColor" stroke-width="2" d="M24 2 46 13v25L24 50 2 38V13ZM2 13l22 11 22-11M24 24v13"/></symbol>
+    <symbol id="cube-next" viewBox="0 0 48 52"><path fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="5 3" d="M24 2 46 13v25L24 50 2 38V13ZM2 13l22 11 22-11M24 24v26"/></symbol>
+  </svg>
+  <h2>Roadmap</h2>
+  <p>The goal is the full set of vanilla Bedrock mechanics. The order of what lies ahead may still change.</p>
+  <div class="stage">
+    <h3>Done</h3>
+    <ul>
+      <li><svg style="color:#6fa842" aria-hidden="true"><use href="#cube-done"/></svg><div><b>Survival</b><span>Mine, build, craft and grow food</span></div></li>
+      <li><svg style="color:#3a80c4" aria-hidden="true"><use href="#cube-done"/></svg><div><b>Multiplayer</b><span>Account login, chat, other players in the world</span></div></li>
+      <li><svg style="color:#a9743f" aria-hidden="true"><use href="#cube-done"/></svg><div><b>Saving</b><span>World, players and chests survive a restart</span></div></li>
+    </ul>
   </div>
+  <div class="stage">
+    <h3>In progress</h3>
+    <ul>
+      <li><svg style="color:#84888d" aria-hidden="true"><use href="#cube-now"/></svg><div><b>Blocks and items</b><span>The basics are in, moving toward the full set</span></div></li>
+      <li><svg style="color:#4f7d35" aria-hidden="true"><use href="#cube-now"/></svg><div><b>World generation</b><span>Hills, rivers and ores are in, caves come next</span></div></li>
+      <li><svg style="color:#c98a62" aria-hidden="true"><use href="#cube-now"/></svg><div><b>Mods</b><span>Custom worlds, commands and maps are in, events come next</span></div></li>
+    </ul>
+  </div>
+  <div class="stage">
+    <h3>Ahead</h3>
+    <ul>
+      <li><svg style="color:#b98a1f" aria-hidden="true"><use href="#cube-next"/></svg><div><b>Biomes</b><span>Deserts, jungles, snow, oceans</span></div></li>
+      <li><svg style="color:#3f7a55" aria-hidden="true"><use href="#cube-next"/></svg><div><b>Mobs</b><span>Animals and enemies that act on their own</span></div></li>
+      <li><svg style="color:#5b6570" aria-hidden="true"><use href="#cube-next"/></svg><div><b>Combat</b><span>Weapons, armor, potions, effects</span></div></li>
+      <li><svg style="color:#b3261e" aria-hidden="true"><use href="#cube-next"/></svg><div><b>Redstone</b><span>Circuits, pistons, machines</span></div></li>
+      <li><svg style="color:#7a1f28" aria-hidden="true"><use href="#cube-next"/></svg><div><b>The Nether</b><span>Portals, fortresses, its own creatures</span></div></li>
+      <li><svg style="color:#6b4a8c" aria-hidden="true"><use href="#cube-next"/></svg><div><b>The End</b><span>Islands, cities, the dragon</span></div></li>
+      <li><svg style="color:#8a5a34" aria-hidden="true"><use href="#cube-next"/></svg><div><b>Villages and structures</b><span>Villagers, trading, dungeons</span></div></li>
+      <li><svg style="color:#2f6f9c" aria-hidden="true"><use href="#cube-next"/></svg><div><b>Light and weather</b><span>Darkness, rain, thunderstorms</span></div></li>
+      <li><svg style="color:#14222b" aria-hidden="true"><use href="#cube-next"/></svg><div><b>Server management</b><span>Permissions, more commands, a whitelist</span></div></li>
+    </ul>
+  </div>
+  <p class="note">The detailed developer plan, in Ukrainian, is in <a href="https://github.com/yurasulima/goodrock/blob/master/GOALS.md">GOALS.md</a>.</p>
 </section>
 
 <section class="band dirt" id="mods">
@@ -111,7 +149,7 @@
       <h2>A mod can build its own world</h2>
       <p>A mod is a C++ DLL that the server loads from the <code>mods</code> folder. It needs one header, <code>goodrock/Mod.hpp</code>, and builds separately from the core.</p>
       <p>The islands in the picture come from the <a href="https://github.com/yurasulima/goodrock/blob/master/mods/islands/Islands.cpp"><code>islands</code></a> mod in the repository. To get a world like this, set <code>"generator": "islands"</code> before the first launch.</p>
-      <p>Today mods can add generators, read and place blocks, and write to the log and chat. Commands and player events are already described in the API, but the server does not call them yet.</p>
+      <p>Mods can add generators and commands, read and place blocks, give items and show pictures on maps. Events, such as a player joining or a block being broken, are already described in the API, but the server does not call them yet.</p>
     </div>
     <canvas id="islands" tabindex="0" role="img" aria-label="Floating islands from the islands mod. Arrow keys move the world"></canvas>
   </div>
