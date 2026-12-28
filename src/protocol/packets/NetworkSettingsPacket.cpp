@@ -12,6 +12,7 @@ namespace gc::protocol {
         writer.boolean(false);             // client throttle вимкнено
         writer.u8(0);                      // поріг throttle
         writer.f32(0);                     // throttle scalar
+        writer.u8(0);                      // повтор втрачених даних у SCTP: звичайний
     }
 
 }  // namespace gc::protocol

@@ -8,10 +8,13 @@
 #include <format>
 #include <memory>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <system_error>
 #include <thread>
 #include <utility>
+
+#include "protocol/Constants.hpp"
 
 namespace gc::net {
     namespace {
@@ -19,8 +22,9 @@ namespace gc::net {
         constexpr std::size_t MAX_REQUEST = 64 * 1024;
         constexpr std::size_t MAX_CLIENTS = 64;
         constexpr std::chrono::seconds READ_TIMEOUT{5};  // на весь запит
-        constexpr std::string_view STATUS = R"({"name":"goodcore","protocol":2225,"version":"1.26.60",)"
-                                            R"("level":"world","players":0,"maxPlayers":10,"gameType":0})";
+        const std::string STATUS = std::format(R"({{"name":"goodcore","protocol":{},"version":"{}",)"
+                                               R"("level":"world","players":0,"maxPlayers":10,"gameType":0}})",
+                                               protocol::PROTOCOL_VERSION, protocol::GAME_VERSION);
 
         // 0, якщо заголовка немає; nullopt, якщо значення зіпсоване
         std::optional<std::size_t> contentLength(std::string headers) {

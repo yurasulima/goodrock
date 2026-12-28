@@ -18,6 +18,7 @@ namespace gc::protocol {
 
     inline constexpr std::size_t MAX_BATCH = 4 * 1024 * 1024;
 
-    inline constexpr std::string_view GAME_VERSION = "1.26.60";
+    inline constexpr std::string_view GAME_VERSION = "1.26.71";
+    inline constexpr std::int32_t PROTOCOL_VERSION = 2259;  // спільний для 1.26.70 і 1.26.71
 
 }  // namespace gc::protocol

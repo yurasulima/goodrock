@@ -1,5 +1,6 @@
 #include <array>
 #include <catch2/catch_test_macros.hpp>
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -18,6 +19,7 @@
 #include "protocol/packets/ResourcePackStackPacket.hpp"
 #include "protocol/packets/ResourcePacksInfoPacket.hpp"
 #include "protocol/packets/UpdateBlockPacket.hpp"
+#include "protocol/packets/VoxelShapesPacket.hpp"
 
 using namespace gc::protocol;
 
@@ -52,6 +54,8 @@ TEST_CASE("ResourcePackStackPacket serialization", "[packets]") {
     BinaryWriter writer;
     packet.write(writer);
     REQUIRE(packet.id() == PacketId::RESOURCE_PACK_STACK);
+    // не обов'язкові, 0 паків, версія "*", 0 експериментів, не вмикались, байт editor-паків
+    CHECK(writer.data() == std::vector<std::uint8_t>{0, 0, 1, '*', 0, 0, 0, 0, 0, 0});
 }
 
 TEST_CASE("CreativeContentPacket serialization", "[packets]") {
@@ -68,6 +72,36 @@ namespace {
         return w.data();
     }
 }  // namespace
+
+TEST_CASE("VoxelShapes: кожна форма ціла, імена вказують на наявні форми") {
+    const auto bytes = bytesOf(VoxelShapesPacket{});
+    BinaryReader r{bytes};
+    const auto shapes = r.varuint();
+    CHECK(shapes == 287);
+    for (std::uint64_t i = 0; i < shapes; ++i) {
+        const std::array<std::size_t, 3> size{r.u8(), r.u8(), r.u8()};
+        const auto cells = size[0] * size[1] * size[2];
+        CHECK(r.bytes(r.varuint()).size() == (cells + 7) / 8);  // біт на клітинку
+        for (const auto count : size) {
+            const auto edges = r.varuint();
+            CHECK(edges == count + 1);
+            float last = -1.f;
+            for (std::uint64_t edge = 0; edge < edges; ++edge) {
+                const auto at = r.f32();
+                CHECK(at > last);
+                last = at;
+            }
+        }
+    }
+    const auto names = r.varuint();
+    CHECK(names == 220);
+    for (std::uint64_t i = 0; i < names; ++i) {
+        CHECK(r.string().starts_with("minecraft:"));
+        CHECK(r.le<std::uint16_t>() < shapes);
+    }
+    CHECK(r.le<std::uint16_t>() == 0);
+    CHECK(r.remaining() == 0);
+}
 
 TEST_CASE("UpdateBlock: координати, хеш, прапорці, шар") {
     CHECK(bytesOf(UpdateBlockPacket{1, -2, 3, 5}) == std::vector<std::uint8_t>{2, 3, 6, 5, 2, 0});

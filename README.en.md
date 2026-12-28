@@ -5,7 +5,7 @@
 A Minecraft Bedrock server core written from scratch in C++23. Work in progress.
 
 ## What already works
-- players join over NetherNet (WebRTC), protocol 1.26.60
+- players join over NetherNet (WebRTC), protocol 1.26.71
 - terrain generation
 - breaking and placing blocks, creative menu
 - world saving in RocksDB

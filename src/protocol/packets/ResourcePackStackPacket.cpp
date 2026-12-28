@@ -10,7 +10,7 @@ namespace gc::protocol {
         writer.string("*");           // версія базової гри
         writer.le(std::uint32_t{0});  // експериментів немає
         writer.boolean(false);        // експерименти не вмикались
-        writer.boolean(false);        // editor-паків немає
+        writer.u8(0);                 // editor-паків немає
     }
 
 }  // namespace gc::protocol

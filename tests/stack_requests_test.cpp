@@ -195,5 +195,5 @@ TEST_CASE("налаштування мережі: поріг стиснення 
     BinaryReader r{w.data()};
     CHECK(r.le<std::uint16_t>() == protocol::COMPRESSION_THRESHOLD);
     CHECK(r.le<std::uint16_t>() == 0);  // deflate
-    CHECK(r.remaining() == 6);
+    CHECK(r.remaining() == 7);
 }
