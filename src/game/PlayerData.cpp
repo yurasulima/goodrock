@@ -10,7 +10,7 @@
 
 namespace gc::game {
     namespace {
-        constexpr std::uint8_t VERSION = 6;  // збільшити, якщо зміниться формат
+        constexpr std::uint8_t VERSION = 7;  // збільшити, якщо зміниться формат
 
         bool isGood(const core::Vec3& p) {
             constexpr float LIMIT = 30'000'000.f;
@@ -22,19 +22,22 @@ namespace gc::game {
             w.varint(stack.id);
             w.u8(stack.count);
             w.varuint(stack.damage);  // з'явилося у версії 4
+            w.varint(stack.map);      // у версії 7
         }
 
         ItemStack readStack(core::BinaryReader& r, int version) {
             const auto id = static_cast<std::int16_t>(r.varint());
             const int count = r.u8();
             const auto damage = static_cast<std::uint16_t>(version >= 4 ? r.varuint() : 0);
+            const auto map = version >= 7 ? r.varint() : 0;
             if (count == 0 || !world::items().find(id)) {
                 return {};
             }
             return {.id = id,
                     .count = static_cast<std::uint8_t>(std::min(count, world::items().maxStack(id))),
                     .stackId = world::nextStackId(),
-                    .damage = damage};
+                    .damage = damage,
+                    .map = map};
         }
 
     }  // namespace

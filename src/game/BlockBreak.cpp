@@ -20,7 +20,7 @@ namespace gc::game {
                                                          .y = static_cast<float>(at.y) + 0.25f,
                                                          .z = static_cast<float>(at.z) + 0.5f},
                                             .velocity = {.x = 0.f, .y = 2.f, .z = 0.f},  // трохи підскакує
-                                            .item = {.id = stack.id, .count = stack.count, .damage = stack.damage}});
+                                            .item = {.id = stack.id, .count = stack.count, .damage = stack.damage, .map = stack.map}});
         }
 
         // чи впаде блок, якщо під ним стане порожньо; у дверей на підлозі стоїть нижня половина

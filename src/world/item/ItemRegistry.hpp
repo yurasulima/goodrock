@@ -38,6 +38,9 @@ namespace gc::world {
     struct Burns {
         int ticks;  // 200 тіків це один переплавлений предмет
     };
+    // компонент: у креативному меню такого немає
+    struct Hidden {};
+
     // вид предмета; усе інше про нього кажуть компоненти
     struct Item {
         entt::entity type;
@@ -85,6 +88,12 @@ namespace gc::world {
         template <class Component>
         const Component* get(const Item& item) const {
             return types_.try_get<Component>(item.type);
+        }
+
+        // чи є в предмета компонент; для порожніх, як Hidden, бо get від них не працює
+        template <class Component>
+        bool has(const Item& item) const {
+            return types_.all_of<Component>(item.type);
         }
 
         // те, що питають найчастіше; незнайомий предмет звичайний

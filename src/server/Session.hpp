@@ -142,6 +142,16 @@ namespace gc::server {
             return std::exchange(chat_, {});
         }
 
+        // команди, яких не знає ядро, без "/"
+        std::vector<std::string> takeCommands() {
+            return std::exchange(commands_, {});
+        }
+
+        // номери мап, картинки яких просить клієнт
+        std::vector<std::int64_t> takeMapRequests() {
+            return std::exchange(mapRequests_, {});
+        }
+
         bool takeStatusRequest() {
             return std::exchange(statusRequested_, false);
         }
@@ -285,6 +295,8 @@ namespace gc::server {
         std::vector<protocol::BlockClick> clicks_;
         std::vector<protocol::BlockAction> blockActions_;
         std::vector<std::string> chat_;
+        std::vector<std::string> commands_;
+        std::vector<std::int64_t> mapRequests_;
         bool statusRequested_ = false; // гравець написав /os
         std::optional<game::TimeChange> timeChange_; // гравець написав /time
         bool respawnRequested_ = false;

@@ -243,6 +243,8 @@ namespace gc::world {
         registry.add("minecraft:netherite_hoe", 623, Category::EQUIPMENT, MaxStack{1},
                      Tool{ToolKind::HOE, ToolTier::DIAMOND, 9.f}, Durability{2031});
         registry.add("minecraft:grass_path", 198, Category::NATURE);
+        // мапа з картинкою; по одній у слоті, бо картинки різні
+        registry.add("minecraft:filled_map", 423, Category::EQUIPMENT, MaxStack{1}, Hidden{});
 
         const auto blocks = vanillaBlocks();
         for (const auto& item : registry.all()) {
@@ -268,6 +270,19 @@ namespace gc::world {
     const ItemRegistry& items() {
         static const auto registry = vanillaItems();
         return registry;
+    }
+
+    const std::vector<const Item*>& creativeMenu() {
+        static const auto menu = [] {
+            std::vector<const Item*> visible;
+            for (const auto& item : items().all()) {
+                if (!items().has<Hidden>(item)) {
+                    visible.push_back(&item);
+                }
+            }
+            return visible;
+        }();
+        return menu;
     }
 
     std::int16_t itemId(std::string_view name) {

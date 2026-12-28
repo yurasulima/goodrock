@@ -25,6 +25,8 @@ namespace gc::world {
 
     class BlockStorage {
     public:
+        using ChunkMap = std::unordered_map<std::uint64_t, Chunk>;
+
         // завантажує чанки в радіусі від (0, 0)
         explicit BlockStorage(int radius, const ChunkSource& source = ChunkSource{});
 
@@ -85,15 +87,21 @@ namespace gc::world {
                 findFlowing(cx, cz);
             }
         }
-        // прибирає збережені чанки, для яких needed(cx, cz) каже false; повертає, скільки прибрав
+        // Прибирає збережені чанки, для яких needed(cx, cz) каже false, і віддає їх.
+        // Звільняти їхню пам'ять довго, тож сервер робить це у фоні
         template <class Fn>
-        std::size_t unload(Fn needed) {
-            return std::erase_if(chunks_, [&](const auto& item) {
-                const auto id = item.first;
+        std::vector<ChunkMap::node_type> unload(Fn needed) {
+            std::vector<ChunkMap::node_type> removed;
+            for (auto it = chunks_.begin(); it != chunks_.end();) {
+                const auto current = it++;  // extract зіпсує лише current, а it уже на наступному
+                const auto id = current->first;
                 const int cx = static_cast<std::int32_t>(id >> 32);
                 const int cz = static_cast<std::int32_t>(id);
-                return !modified_.contains(id) && !saving_.contains(id) && !needed(cx, cz);
-            });
+                if (!modified_.contains(id) && !saving_.contains(id) && !needed(cx, cz)) {
+                    removed.push_back(chunks_.extract(current));
+                }
+            }
+            return removed;
         }
 
         // копії змінених чанків; далі треба викликати endSave
@@ -111,7 +119,7 @@ namespace gc::world {
         }
         std::vector<std::pair<int, int>> loaded_;
         BlockRegistry types_ = vanillaBlocks();
-        std::unordered_map<std::uint64_t, Chunk> chunks_;
+        ChunkMap chunks_;
         std::unordered_map<std::uint64_t, std::uint32_t> randomTickCubes_;  // чанк і біти його кубів, де є RandomTicks
         std::vector<BlockChange> changes_;
         std::vector<core::BlockPos> touched_;

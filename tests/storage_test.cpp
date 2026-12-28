@@ -50,11 +50,11 @@ TEST_CASE("збережений блок є після перезапуску") 
         blocks.setBlock(1, 20, 2, blocks::GLASS.hash);
         tf::Executor executor{1};
         ChunkSaver saver{store};
-        CHECK(blocks.unload([](int, int) { return false; }) == 0);  // ще не збережено
+        CHECK(blocks.unload([](int, int) { return false; }).empty());  // ще не збережено
         saver.update(executor, blocks);
         executor.wait_for_all();
         saver.update(executor, blocks);
-        CHECK(blocks.unload([](int, int) { return false; }) == 1);
+        CHECK(blocks.unload([](int, int) { return false; }).size() == 1);
     }
     const BlockStorage again{0, ChunkSource{store}};
     CHECK(again.getBlock(1, 20, 2) == blocks::GLASS.hash);

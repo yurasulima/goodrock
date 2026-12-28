@@ -49,6 +49,8 @@ namespace gc::server {
         std::uint64_t nextCorrection = 0;  // тік, з якого знову можна повертати гравця
         std::optional<game::ContainerBlocks> container;  // скриня, кришку якої він тримає відкритою
 
+        std::unordered_set<std::int64_t> maps;  // номери мап, картинки яких просив клієнт
+
         std::uint64_t hurtAt = 0;
         std::uint64_t diedAt = 0;
         std::uint64_t respawnedAt = 0;
@@ -121,6 +123,8 @@ namespace gc::server {
 
         // повідомлення й ефекти
         void relayChat(Session& session, const PlayerLink& link);
+        void runCommands(Session& session, const PlayerLink& link);  // команди з модів
+        void sendMaps();                                             // картинки мап: кому треба і що змінилося
         void announce(const std::string& message);
         void changeTime(Session& session, const game::TimeChange& change);  // відповідь на /time
         void sendTime();                          // показує всім, котра година
@@ -155,7 +159,7 @@ namespace gc::server {
         tf::Executor background_{2};  // чанки й запис на диск
         game::World world_;
         ChunkCache chunkCache_{world_.blocks()};
-        mod::ModHost mods_{world_.blocks(), [this](const std::string& text) { announce(text); }};
+        mod::ModHost mods_{world_, [this](const std::string& text) { announce(text); }};
         std::jthread thread_;  // останнім: знищується першим і чекає потік, поки решта полів ще жива
     };
 }  // namespace gc::server

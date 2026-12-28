@@ -132,7 +132,7 @@ TEST_CASE("чанк, який не записався, лишається в п�
         saver.update(executor, storage);
         executor.wait_for_all();
     }
-    CHECK(storage.unload([](int, int) { return false; }) == 0);
+    CHECK(storage.unload([](int, int) { return false; }).empty());
     CHECK(storage.getBlock(1, 20, 1) == blocks::GLASS.hash);
 }
 

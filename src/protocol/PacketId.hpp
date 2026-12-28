@@ -56,6 +56,8 @@ namespace gc::protocol {
         SET_PLAYER_GAME_TYPE = 62,
         PLAYER_LIST = 63,
 
+        CLIENTBOUND_MAP_ITEM_DATA = 67,
+        MAP_INFO_REQUEST = 68,
         REQUEST_CHUNK_RADIUS = 69,
         CHUNK_RADIUS_UPDATED = 70,
 

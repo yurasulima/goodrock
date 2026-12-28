@@ -28,8 +28,8 @@ namespace gc::game {
             return stacks_.at(slot);
         }
 
-        int add(std::int16_t id, int count, std::uint16_t damage = 0);
-        void put(int slot, std::int16_t id, int count, std::uint16_t damage = 0);
+        int add(std::int16_t id, int count, std::uint16_t damage = 0, std::int64_t map = 0);
+        void put(int slot, std::int16_t id, int count, std::uint16_t damage = 0, std::int64_t map = 0);
         void set(int slot, const ItemStack& stack) {  // разом із номером стака
             stacks_.at(slot) = stack;
         }

@@ -31,14 +31,14 @@ namespace {
             for (const auto& packet : packets) {
                 auto reader = packet.reader();
                 if (packet.id == protocol::PacketId::NETWORK_CHUNK_PUBLISHER_UPDATE) {
-                    x_ = reader.varint();
+                    x_ = static_cast<int>(reader.varint());
                     reader.varint();
-                    z_ = reader.varint();
+                    z_ = static_cast<int>(reader.varint());
                     radius_ = static_cast<int>(reader.varuint());
                     std::erase_if(chunks_, [this](const auto& chunk) { return !keeps(chunk.first, chunk.second); });
                 } else if (packet.id == protocol::PacketId::LEVEL_CHUNK) {
-                    const int cx = reader.varint();
-                    const int cz = reader.varint();
+                    const int cx = static_cast<int>(reader.varint());
+                    const int cz = static_cast<int>(reader.varint());
                     ++received_;
                     if (keeps(cx, cz)) {
                         chunks_.emplace(cx, cz);

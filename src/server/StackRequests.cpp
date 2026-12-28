@@ -121,11 +121,11 @@ namespace gc::server {
                 return craft.start(action.recipeId, action.count);
             }
             if (action.type == Type::CREATE) {
-                const auto& menu = world::items().all();
+                const auto& menu = world::creativeMenu();
                 if (action.creativeId == 0 || action.creativeId > menu.size()) {
                     return false;
                 }
-                const auto id = menu[action.creativeId - 1].id;
+                const auto id = menu[action.creativeId - 1]->id;
                 inventory.put(Inventory::CREATED, id, world::items().maxStack(id));
                 return true;
             }

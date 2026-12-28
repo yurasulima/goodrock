@@ -23,6 +23,7 @@
 #include "game/Farming.hpp"
 #include "protocol/packets/BlockActorDataPacket.hpp"
 #include "protocol/packets/BlockEventPacket.hpp"
+#include "protocol/packets/ClientboundMapItemDataPacket.hpp"
 #include "protocol/packets/DisconnectPacket.hpp"
 #include "protocol/packets/ItemActorPackets.hpp"
 #include "protocol/packets/LevelEventPacket.hpp"
@@ -214,6 +215,7 @@ namespace gc::server {
                 watchContainer(*session, link);
                 sendReady(*session, link);
                 relayChat(*session, link);
+                runCommands(*session, link);
                 if (session->takeStatusRequest()) {
                     sendStatus(*session);
                 }
@@ -222,6 +224,7 @@ namespace gc::server {
                 }
             }
         }
+        sendMaps();
         sendEvents();
         sendBlockChanges();
         if (tickCount_ % 100 == 0) {  // раз на 5 секунд
@@ -506,9 +509,12 @@ namespace gc::server {
             }
             return false;
         };
-        const auto removed = world_.blocks().unload(needed);
-        if (removed > 0) {
-            spdlog::info("вивантажено чанків: {}, лишилось: {}", removed, world_.blocks().size());
+        auto removed = world_.blocks().unload(needed);
+        if (!removed.empty()) {
+            spdlog::info("вивантажено чанків: {}, лишилось: {}", removed.size(), world_.blocks().size());
+            // shared_ptr, бо задача має копіюватися, а вийняті з мапи чанки цього не вміють
+            const auto chunks = std::make_shared<decltype(removed)>(std::move(removed));
+            background_.silent_async([chunks] { chunks->clear(); });
         }
     }
 
@@ -576,7 +582,7 @@ namespace gc::server {
             world_.commands().push(
                     game::SpawnItem{.position = {.x = feet.x, .y = feet.y + 0.5f, .z = feet.z},
                                     .velocity = {.x = std::cos(angle) * 2.f, .y = 4.f, .z = std::sin(angle) * 2.f},
-                                    .item = {.id = stack.id, .count = stack.count, .pickupAfter = 0.5f, .damage = stack.damage}});
+                                    .item = {.id = stack.id, .count = stack.count, .pickupAfter = 0.5f, .damage = stack.damage, .map = stack.map}});
         }
     }
 
@@ -864,7 +870,7 @@ namespace gc::server {
                     .velocity = {.x = -std::sin(yaw) * std::cos(pitch) * SPEED,
                                  .y = -std::sin(pitch) * SPEED,
                                  .z = std::cos(yaw) * std::cos(pitch) * SPEED},
-                    .item = {.id = stack.id, .count = stack.count, .pickupAfter = 2.f, .damage = stack.damage},  // щоб не повернулося одразу
+                    .item = {.id = stack.id, .count = stack.count, .pickupAfter = 2.f, .damage = stack.damage, .map = stack.map},  // щоб не повернулося одразу
             });
         }
     }
@@ -886,7 +892,7 @@ namespace gc::server {
                 return;  // не дотягнутися
             }
             const auto item = *found;  // копія: removeItem обнулить кількість
-            const int left = session.player().inventory().add(item.id, item.count, item.damage);
+            const int left = session.player().inventory().add(item.id, item.count, item.damage, item.map);
             if (left == item.count) {
                 return;  // інвентар повний
             }
@@ -896,7 +902,7 @@ namespace gc::server {
                 world_.commands().push(
                         game::SpawnItem{.position = p,
                                         .velocity = {},
-                                        .item = {.id = item.id, .count = static_cast<std::uint8_t>(left), .damage = item.damage}});
+                                        .item = {.id = item.id, .count = static_cast<std::uint8_t>(left), .damage = item.damage, .map = item.map}});
             }
             const auto itemId = registry.get<entity::NetworkActor>(e).runtimeId;
             for (auto& [other, otherLink] : players_) {
@@ -916,6 +922,35 @@ namespace gc::server {
             spdlog::info("чат <{}> {}", link.name, message);
             for (const auto& other : players_ | std::views::keys) {
                 other->sendPacket(protocol::TextPacket{link.name, message});
+            }
+        }
+    }
+
+    void Server::runCommands(Session& session, const PlayerLink& link) {
+        mod::ModPlayer player{session, world_.maps(), world_.registry().get<entity::NetworkActor>(link.entity).runtimeId};
+        for (const auto& line : session.takeCommands()) {
+            if (!mods_.runCommand(player, line)) {
+                session.sendPacket(protocol::SystemTextPacket{"§cНевідома команда /" + line});
+            }
+        }
+    }
+
+    void Server::sendMaps() {
+        const auto changed = world_.maps().takeChanges();
+        for (auto& [session, link] : players_) {
+            const auto send = [&](std::int64_t map) {
+                if (const auto* pixels = world_.maps().find(map)) {
+                    session->sendPacket(protocol::ClientboundMapItemDataPacket{map, *pixels});
+                }
+            };
+            for (const auto map : changed) {
+                if (link.maps.contains(map)) {
+                    send(map);
+                }
+            }
+            for (const auto map : session->takeMapRequests()) {
+                link.maps.insert(map);  // навіть якщо картинки ще немає: мод може дати її пізніше
+                send(map);
             }
         }
     }

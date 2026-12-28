@@ -41,7 +41,7 @@ TEST_CASE("unload лишає потрібні та змінені чанки") {
     storage.setBlock(-32, 5, -32, airBlock());  // чанк (-2, -2)
 
     const auto removed = storage.unload([](int cx, int cz) { return cx == 1 && cz == -1; });
-    CHECK(removed == 23);
+    CHECK(removed.size() == 23);
     CHECK(storage.chunk(1, -1) != nullptr);   // потрібний
     CHECK(storage.chunk(-2, -2) != nullptr);  // змінений
     CHECK(storage.chunk(0, 0) == nullptr);

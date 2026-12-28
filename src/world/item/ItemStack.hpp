@@ -9,6 +9,7 @@ namespace gc::world {
         std::uint8_t count = 0;
         std::int32_t stackId = 0;  // унікальний номер стака, за ним клієнт звіряється
         std::uint16_t damage = 0;  // скільки разів ним уже скористалися
+        std::int64_t map = 0;      // яка це мапа, 0: не мапа
 
         bool empty() const {
             return count == 0;

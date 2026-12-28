@@ -3,17 +3,28 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <span>
 #include <string_view>
 
 namespace goodrock {
     // збільшуємо щоразу, коли міняється будь-який клас у цьому файлі
-    inline constexpr int API_VERSION = 1;
+    inline constexpr int API_VERSION = 2;
 
     struct Position {
         int x = 0;
         int y = 0;
         int z = 0;
     };
+
+    // точка картинки
+    struct Color {
+        std::uint8_t red = 0;
+        std::uint8_t green = 0;
+        std::uint8_t blue = 0;
+        std::uint8_t alpha = 255;  // 0: прозора
+    };
+
+    inline constexpr int MAP_SIZE = 128;  // мапа завжди 128×128 точок
 
     // Живе, поки триває подія. Щоб запам'ятати гравця, зберігай id(), а не посилання
     class Player {
@@ -25,6 +36,8 @@ namespace goodrock {
         virtual void send(std::string_view text) = 0;
         // false: немає такого предмета або влізло не все
         virtual bool give(std::string_view item, int count) = 0;
+        // мапа з картинкою; false: немає такої картинки або місця в інвентарі
+        virtual bool giveMap(std::string_view picture) = 0;
 
     protected:
         ~Player() = default;
@@ -40,6 +53,15 @@ namespace goodrock {
         virtual std::string_view blockAt(Position where) const = 0;           // порожньо, якщо блок невідомий
         // false: немає такого блока або чанк не завантажений
         virtual bool setBlock(Position where, std::string_view block) = 0;
+
+        // Картинки для мап. Назва одна на всі моди, тому починай її з назви свого: "hello:logo".
+        // Предмет пам'ятає лише назву, тож картинки треба давати щоразу в onEnable.
+        // Якщо така назва вже є, картинка заміниться на всіх мапах одразу.
+
+        // MAP_SIZE * MAP_SIZE точок, рядок за рядком згори; false: їх не стільки
+        virtual bool setMap(std::string_view picture, std::span<const Color> pixels) = 0;
+        // PNG чи JPEG будь-якого розміру, шлях від папки сервера; false: не прочиталося, причина в лозі
+        virtual bool loadMap(std::string_view picture, std::string_view file) = 0;
 
     protected:
         ~Server() = default;

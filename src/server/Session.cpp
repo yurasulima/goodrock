@@ -77,11 +77,11 @@ namespace gc::server {
 
         std::vector<protocol::CreativeItem> creativeItems() {
             std::vector<protocol::CreativeItem> items;
-            for (const auto &item: world::items().all()) {
+            for (const auto *item: world::creativeMenu()) {
                 items.push_back({
-                    .id = item.id,
-                    .block = world::items().blockOf(item.id),
-                    .category = static_cast<std::uint8_t>(item.category)
+                    .id = item->id,
+                    .block = world::items().blockOf(item->id),
+                    .category = static_cast<std::uint8_t>(item->category)
                 });
             }
             return items;
@@ -112,7 +112,8 @@ namespace gc::server {
                 .stackId = stack.stackId,
                 .count = stack.count,
                 .block = world::items().blockOf(stack.id),
-                .damage = stack.damage
+                .damage = stack.damage,
+                .map = stack.map
             };
         }
 
@@ -428,6 +429,11 @@ std::vector<Stack *> pointersTo(Slots &slots) {
                 case RESPAWN:
                     if (isInGame() && player_.isDead()) {
                         handleRespawn(packet);
+                    }
+                    break;
+                case MAP_INFO_REQUEST:
+                    if (isInGame() && mapRequests_.size() < 64) {
+                        mapRequests_.push_back(packet.varint()); // далі точки від клієнта: вони нам не потрібні
                     }
                     break;
                 case COMMAND_REQUEST:
@@ -792,9 +798,15 @@ std::vector<Stack *> pointersTo(Slots &slots) {
             return;
         }
         constexpr std::string_view GAMEMODE = "/gamemode ";
-        const auto mode = line.starts_with(GAMEMODE) ? game::parseGameMode(line.substr(GAMEMODE.size())) : std::nullopt;
+        if (!line.starts_with(GAMEMODE)) {
+            if (line.starts_with('/') && line.size() <= 512 && commands_.size() < 4) {
+                commands_.emplace_back(line.substr(1)); // може, її знає якийсь мод: спитає Server
+            }
+            return;
+        }
+        const auto mode = game::parseGameMode(line.substr(GAMEMODE.size()));
         if (!mode) {
-            sendPacket(protocol::SystemTextPacket{"§cЄ лише /gamemode survival, /gamemode creative, /time set, /time add та /os"});
+            sendPacket(protocol::SystemTextPacket{"§cПриклади: /gamemode survival, /gamemode creative"});
             return;
         }
         player_.setMode(*mode);

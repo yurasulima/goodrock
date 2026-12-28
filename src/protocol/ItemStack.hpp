@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <string_view>
+
 #include "Types.hpp"
 
 namespace gc::protocol {
@@ -11,29 +12,48 @@ namespace gc::protocol {
         std::uint16_t count = 0;
         std::int32_t block = 0;  // хеш блока, який ставить предмет
         std::uint16_t damage = 0;
+        std::int64_t map = 0;  // 0: не мапа
     };
-    inline void writeItemData(BinaryWriter& w, std::uint16_t damage) {
-        if (damage == 0) {
+
+    // дані предмета (NBT): зношеність і номер мапи
+    inline void writeItemData(BinaryWriter& w, std::uint16_t damage, std::int64_t map) {
+        // типи тегів
+        constexpr std::uint8_t INT = 3;
+        constexpr std::uint8_t LONG = 4;
+        constexpr std::uint8_t COMPOUND = 10;
+
+        if (damage == 0 && map == 0) {
             w.varuint(10);           // далі 10 байтів
             w.le(std::uint16_t{0});  // без NBT
         } else {
-            constexpr std::string_view KEY = "Damage";
-            w.varuint(28);                // далі 28 байтів
-            w.le(std::uint16_t{0xffff});  // є NBT
-            w.u8(1);                      // версія
-            w.u8(10);                     // compound без імені
-            w.le(std::uint16_t{0});
-            w.u8(3);  // int
-            w.le(static_cast<std::uint16_t>(KEY.size()));
-            for (const char c : KEY) {
-                w.u8(static_cast<std::uint8_t>(c));
+            BinaryWriter tags;  // окремо, бо спершу треба записати довжину
+            const auto tag = [&tags](std::uint8_t type, std::string_view name) {
+                tags.u8(type);
+                tags.le(static_cast<std::uint16_t>(name.size()));
+                for (const char c : name) {
+                    tags.u8(static_cast<std::uint8_t>(c));
+                }
+            };
+            if (damage != 0) {
+                tag(INT, "Damage");
+                tags.i32(damage);
             }
-            w.i32(damage);
+            if (map != 0) {
+                tag(LONG, "map_uuid");
+                tags.le(static_cast<std::uint64_t>(map));
+            }
+            w.varuint(tags.data().size() + 15);  // решта полів займає 15 байтів
+            w.le(std::uint16_t{0xffff});         // є NBT
+            w.u8(1);                             // версія
+            w.u8(COMPOUND);                      // без імені
+            w.le(std::uint16_t{0});
+            w.bytes(tags.data());
             w.u8(0);  // кінець compound
         }
         w.le(std::uint32_t{0});  // CanPlaceOn
         w.le(std::uint32_t{0});  // CanDestroy
     }
+
     // предмет без номера стака: у креативному меню й рецептах
     inline void writeItem(BinaryWriter& w, std::int16_t id, std::uint16_t count, std::int32_t block) {
         w.varint(id);
@@ -65,6 +85,6 @@ namespace gc::protocol {
             return;
         }
 
-        writeItemData(w, stack.damage);
+        writeItemData(w, stack.damage, stack.map);
     }
 }  // namespace gc::protocol

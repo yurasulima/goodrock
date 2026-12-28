@@ -12,7 +12,7 @@
 
 namespace gc::world {
     namespace {
-        constexpr std::uint8_t VERSION = 4;  // збільшити, якщо зміниться формат
+        constexpr std::uint8_t VERSION = 5;  // збільшити, якщо зміниться формат
 
         void packStorage(core::BinaryWriter& w, const PalettedStorage& storage) {
             w.u8(static_cast<std::uint8_t>(storage.bits()));
@@ -53,11 +53,12 @@ namespace gc::world {
                     w.varint(stack.id);
                     w.u8(stack.count);
                     w.varuint(stack.damage);
+                    w.varint(stack.map);  // з'явилося у версії 5
                 }
             }
         }
 
-        std::vector<ItemStack> unpackSlots(core::BinaryReader& r) {
+        std::vector<ItemStack> unpackSlots(core::BinaryReader& r, int version) {
             constexpr std::size_t MAX_SLOTS = 256;
             const auto size = r.varuint();
             if (size > MAX_SLOTS) {
@@ -69,6 +70,7 @@ namespace gc::world {
                 stack.id = static_cast<std::int16_t>(r.varint());
                 stack.count = r.u8();
                 stack.damage = static_cast<std::uint16_t>(r.varuint());
+                stack.map = version >= 5 ? r.varint() : 0;
                 stack.stackId = nextStackId();
                 if (!items().find(stack.id)) {
                     stack = {};  // предмет прибрали з гри
@@ -91,7 +93,7 @@ namespace gc::world {
         }
         void packEntity(core::BinaryWriter&, const EnderChest&) {}  // предмети зберігаються з гравцем
         Container unpackContainer(core::BinaryReader& r, int version) {
-            Container container{unpackSlots(r)};
+            Container container{unpackSlots(r, version)};
             if (version >= 3) {
                 container.pairX = static_cast<std::int8_t>(r.varint());
                 container.pairZ = static_cast<std::int8_t>(r.varint());
@@ -99,9 +101,9 @@ namespace gc::world {
             return container;
         }
 
-        Furnace unpackFurnace(core::BinaryReader& r) {
+        Furnace unpackFurnace(core::BinaryReader& r, int version) {
             Furnace furnace;
-            std::ranges::copy(unpackSlots(r) | std::views::take(furnace.slots.size()), furnace.slots.begin());
+            std::ranges::copy(unpackSlots(r, version) | std::views::take(furnace.slots.size()), furnace.slots.begin());
             furnace.burnLeft = static_cast<int>(r.varuint());
             furnace.burnTotal = static_cast<int>(r.varuint());
             furnace.cooked = static_cast<int>(r.varuint());
@@ -114,7 +116,7 @@ namespace gc::world {
                 case 0:
                     return unpackContainer(r, version);
                 case 1:
-                    return unpackFurnace(r);
+                    return unpackFurnace(r, version);
                 case 2:
                     return EnderChest{};
                 default:
