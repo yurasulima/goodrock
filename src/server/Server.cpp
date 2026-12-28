@@ -17,7 +17,7 @@
 #include "Replication.hpp"
 #include "entity/Bounds.hpp"
 #include "entity/Components.hpp"
-#include "game/Chests.hpp"
+#include "game/Containers.hpp"
 #include "game/Doors.hpp"
 #include "game/Placement.hpp"
 #include "protocol/packets/BlockActorDataPacket.hpp"
@@ -116,10 +116,10 @@ namespace gc::server {
                 const auto id = world_.registry().get<entity::NetworkActor>(it->second.entity).runtimeId;
                 world_.commands().push(game::Despawn{it->second.entity});
                 const auto name = std::move(it->second.name);
-                const auto storage = it->second.storage;
+                const auto container = it->second.container;
                 players_.erase(it);
-                if (storage) {
-                    moveLid(*storage, false);
+                if (container) {
+                    moveLid(*container, false);
                 }
                 for (auto& [other, link] : players_) {
                     other->sendPacket(protocol::PlayerListRemovePacket{uuidFor(id)});
@@ -140,7 +140,7 @@ namespace gc::server {
 
         for (const auto& session : sessions_) {
             session->tick(chunkCache_);
-            shareStorage(*session);
+            shareContainer(*session);
             if (session->waitsForChunks() && loadSpawn(*session)) {
                 session->sendSpawn();
             }
@@ -179,7 +179,7 @@ namespace gc::server {
                     pickUpItems(*session, link);
                     updateHealth(*session, link);  // останнім: смерть забирає інвентар
                 }
-                watchStorage(*session, link);
+                watchContainer(*session, link);
                 sendReady(*session, link);
                 relayChat(*session, link);
                 if (session->takeStatusRequest()) {
@@ -689,14 +689,13 @@ namespace gc::server {
             return false;
         }
         if (window) {
-            if (const auto storage = game::storageAt(blocks, {click.x, click.y, click.z})) {
-                session.openStorage(window->type, blocks, *storage);
+            if (const auto container = game::containerAt(blocks, {click.x, click.y, click.z})) {
+                session.openContainer(window->type, blocks, *container);
             } else {
                 session.openWindow(window->type, click.x, click.y, click.z);
             }
             return true;
         }
-        // далі, від const auto& types, без змін
         const auto& types = blocks.types();
         const bool open = !types.isOn(*block, "open_bit");
         const auto changed = types.with(*block, {{"open_bit", open}});
@@ -713,29 +712,30 @@ namespace gc::server {
         return true;
     }
 
-    void Server::shareStorage(Session& session) {
-        for (const auto& [storage, slot] : session.takeStorageChanges()) {
-            world_.furnaces().wake(storage.left);  // якщо це піч, вона сама розбереться
+    void Server::shareContainer(Session& session) {
+        for (const auto& [container, slot] : session.takeContainerChanges()) {
+            world_.furnaces().wake(container.left);  // якщо це піч, вона сама розбереться
             for (const auto& other : players_ | std::views::keys) {
-                if (other != &session && other->storage() == storage) {
-                    other->sendStorageSlot(slot);
+                if (other != &session && other->container() == container) {
+                    other->sendContainerSlot(slot);
                 }
             }
         }
     }
 
-    void Server::watchStorage(Session& session, PlayerLink& link) {
+    void Server::watchContainer(Session& session, PlayerLink& link) {
         // скриню зламали, вона зрослася з новою половиною або гравець відійшов
-        if (const auto storage = session.storage(); storage && (game::storageAt(world_.blocks(), storage->left) != storage ||
-                                                          !inReach(session, storage->left.x, storage->left.y, storage->left.z))) {
-            session.closeStorage();
+        const auto open = session.container();
+        if (open && (game::containerAt(world_.blocks(), open->left) != open ||
+                     !inReach(session, open->left.x, open->left.y, open->left.z))) {
+            session.closeContainer();
         }
         session.updateFurnace();
-        const auto now = session.storage();
-        if (now == link.storage) {
+        const auto now = session.container();
+        if (now == link.container) {
             return;
         }
-        const auto before = std::exchange(link.storage, now);
+        const auto before = std::exchange(link.container, now);
         if (before) {
             moveLid(*before, false);
         }
@@ -744,9 +744,9 @@ namespace gc::server {
         }
     }
 
-    void Server::moveLid(const game::Storage& storage, bool open) {
+    void Server::moveLid(const game::ContainerBlocks& container, bool open) {
         const auto viewers =
-                std::ranges::count_if(players_, [&storage](const auto& player) { return player.second.storage == storage; });
+                std::ranges::count_if(players_, [&](const auto& player) { return player.second.container == container; });
         if (viewers != (open ? 1 : 0)) {
             return;  // відкриває перший, закриває останній
         }
@@ -764,9 +764,9 @@ namespace gc::server {
             }
             return true;
         };
-        const bool sounded = move(storage.left, true);
-        if (storage.right) {
-            move(*storage.right, !sounded);  // кришок дві, а звук один
+        const bool sounded = move(container.left, true);
+        if (container.right) {
+            move(*container.right, !sounded);  // кришок дві, а звук один
         }
     }
 

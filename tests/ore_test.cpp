@@ -3,8 +3,8 @@
 #include <set>
 #include <tuple>
 
-#include "world/OreGenerator.hpp"
-#include "world/TerrainGenerator.hpp"
+#include "world/gen/OreGenerator.hpp"
+#include "world/gen/HillsGenerator.hpp"
 #include "world/block/Blocks.hpp"
 #include "world/item/Items.hpp"
 #include "world/item/Recipes.hpp"

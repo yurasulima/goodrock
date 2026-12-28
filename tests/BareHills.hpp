@@ -1,6 +1,6 @@
 #pragma once
 
-#include "world/TerrainGenerator.hpp"
+#include "world/gen/HillsGenerator.hpp"
 #include "world/block/Blocks.hpp"
 
 namespace gc::test {

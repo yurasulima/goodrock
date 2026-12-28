@@ -3,7 +3,7 @@
 #include <stdexcept>
 #include <utility>
 
-#include "world/TerrainGenerator.hpp"
+#include "world/gen/HillsGenerator.hpp"
 
 namespace gc::world {
     Generators::Generators() {

@@ -3,7 +3,8 @@
 #include <variant>
 
 #include "core/BinaryStream.hpp"
-#include "world/FlatGenerator.hpp"
+#include "protocol/Constants.hpp"
+#include "world/FlatChunk.hpp"
 
 namespace gc::server {
     namespace {
@@ -33,7 +34,9 @@ namespace gc::server {
         return protocol::ChestPair{.x = x + container->pairX, .z = z + container->pairZ};
     }
 
-    std::vector<std::uint8_t> encodeChunk(const world::Chunk& chunk,int cx, int cz) {
+    std::vector<std::uint8_t> encodeChunk(const world::Chunk& chunk, int cx, int cz) {
+        // клієнту обіцяно саме стільки кубів, інакше він прочитає чанк неправильно
+        static_assert(protocol::SENT_SUB_CHUNKS == world::Chunk::SUB_CHUNKS);
         core::BinaryWriter writer;
 
         int cubeY = world::Chunk::MIN_Y / world::Chunk::SIZE;  // найнижчий куб: -4

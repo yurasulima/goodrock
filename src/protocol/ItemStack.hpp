@@ -65,6 +65,6 @@ namespace gc::protocol {
             return;
         }
 
-        writeItemData(w, stack.damage);  // замість чотирьох рядків, що були тут
+        writeItemData(w, stack.damage);
     }
 }  // namespace gc::protocol

@@ -245,7 +245,7 @@ TEST_CASE("піч на сервері: поставити, розпалити, �
     CHECK(windowData(lit).at(2) == 1600);
     const auto blocks = shownBlocks(lit);
     REQUIRE(blocks.size() == 1);
-    CHECK(client.session->storage());  // розпалювання не закриває вікна
+    CHECK(client.session->container());  // розпалювання не закриває вікна
 
     // вікно закрите, а піч працює
     closeWindow(client, 1);
@@ -272,13 +272,13 @@ TEST_CASE("піч на сервері: поставити, розпалити, �
     second.click(AT.x, AT.y, AT.z, 1, 5);
     server.tick();
     server.tick();
-    CHECK(second.session->storage());
+    CHECK(second.session->container());
     CHECK(windowData(second.take()).at(2) == 1600);
     second.breakBlock(AT.x, AT.y, AT.z);
     server.tick();
     server.tick();
-    CHECK_FALSE(client.session->storage());
-    CHECK_FALSE(second.session->storage());
+    CHECK_FALSE(client.session->container());
+    CHECK_FALSE(second.session->container());
     int dropped = 0;
     for (const auto& packet : client.take()) {
         dropped += packet.id == PacketId::ADD_ITEM_ACTOR;

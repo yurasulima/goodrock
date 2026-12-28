@@ -3,8 +3,8 @@
 #include <cstdint>
 #include <span>
 
-#include "Chunk.hpp"
-#include "block/Blocks.hpp"
+#include "world/Chunk.hpp"
+#include "world/block/Blocks.hpp"
 
 namespace gc::world {
     struct Ore {

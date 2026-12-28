@@ -5,7 +5,7 @@
 #include <exception>
 #include <utility>
 
-namespace gc::server {
+namespace gc::mod {
     ModServer::ModServer(const std::string& name, world::BlockStorage& blocks, Announce announce)
         : log_{spdlog::default_logger()->clone(name)}, blocks_{blocks}, announce_{std::move(announce)} {}
 
@@ -36,7 +36,7 @@ namespace gc::server {
     ModHost::ModHost(world::BlockStorage& blocks, Announce announce)
         : blocks_{blocks}, announce_{std::move(announce)} {}
 
-    void ModHost::add(mod::LoadedMod loaded) {
+    void ModHost::add(LoadedMod loaded) {
         Entry entry{.name = loaded.name,
                     .library = std::move(loaded.library),
                     .server = std::make_unique<ModServer>(loaded.name, blocks_, announce_),
@@ -50,4 +50,4 @@ namespace gc::server {
         spdlog::info("Мод увімкнено: {}", entry.name);
         mods_.push_back(std::move(entry));
     }
-}  // namespace gc::server
+}  // namespace gc::mod

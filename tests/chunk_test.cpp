@@ -13,7 +13,7 @@
 #include "world/ChunkCodec.hpp"
 #include "world/ChunkLoader.hpp"
 #include "world/ChunkSaver.hpp"
-#include "world/TerrainGenerator.hpp"
+#include "world/gen/HillsGenerator.hpp"
 #include "world/block/Blocks.hpp"
 
 using namespace gc;

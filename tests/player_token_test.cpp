@@ -7,7 +7,7 @@
 #include <nlohmann/json.hpp>
 
 #include "net/MicrosoftKeys.hpp"
-#include "net/identity.hpp"
+#include "net/ServerIdentity.hpp"
 
 using namespace gc;
 using nlohmann::json;
@@ -77,7 +77,7 @@ namespace {
                    "\r\nm=application\r\n";
         }
 
-        server::Identity verify(const std::string& sdp, std::int64_t now = NOW) const {
+        server::PlayerIdentity verify(const std::string& sdp, std::int64_t now = NOW) const {
             return net::verifyOffer(
                     sdp, [this](const std::string& id) { return id == "k1" ? microsoft : nullptr; }, now);
         }

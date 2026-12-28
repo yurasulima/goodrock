@@ -3,8 +3,8 @@
 #include <cstdint>
 #include <vector>
 
-#include "Chunk.hpp"
 #include "core/Types.hpp"
+#include "world/Chunk.hpp"
 
 namespace gc::world {
     struct Tree {

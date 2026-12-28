@@ -2,12 +2,11 @@
 
 #include <algorithm>
 #include <cmath>
+
 #include "Random.hpp"
+
 namespace gc::world {
     namespace {
-
-
-
         // куля з руди; координати відносно нашого чанка, тому можуть бути й поза ним
         void placeBall(Chunk& chunk, const Ore& ore, float x, float y, float z, float radius) {
             if (x + radius < 0.f || x - radius >= Chunk::SIZE || z + radius < 0.f || z - radius >= Chunk::SIZE) {

@@ -11,10 +11,10 @@
 #include <unordered_map>
 #include <vector>
 
-#include "mod/LoadedMod.hpp"
+#include "LoadedMod.hpp"
 #include "world/BlockStorage.hpp"
 
-namespace gc::server {
+namespace gc::mod {
     using Announce = std::function<void(const std::string&)>;
 
     // сервер очима одного мода
@@ -41,7 +41,7 @@ namespace gc::server {
         ModHost(world::BlockStorage& blocks, Announce announce);
 
         // вмикає мод; якщо він кидає виняток, сервер працює без нього
-        void add(mod::LoadedMod loaded);
+        void add(LoadedMod loaded);
 
     private:
         // Порядок полів важливий: знищуються знизу вгору, і код мода має зникнути останнім
@@ -56,4 +56,4 @@ namespace gc::server {
         Announce announce_;
         std::vector<Entry> mods_;
     };
-}  // namespace gc::server
+}  // namespace gc::mod

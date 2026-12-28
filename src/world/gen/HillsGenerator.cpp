@@ -1,11 +1,12 @@
-#include "TerrainGenerator.hpp"
+#include "HillsGenerator.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include "Random.hpp"
+
 #include "OreGenerator.hpp"
-#include "block/Blocks.hpp"
+#include "Random.hpp"
+#include "world/block/Blocks.hpp"
 
 namespace gc::world {
     namespace {

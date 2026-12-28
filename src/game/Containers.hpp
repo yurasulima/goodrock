@@ -11,15 +11,15 @@ namespace gc::game {
     using core::BlockPos;
 
     // блок із предметами очима гравця: скриня чи піч; у великої скрині спершу йдуть слоти лівої половини
-    struct Storage {
+    struct ContainerBlocks {
         BlockPos left;
         std::optional<BlockPos> right;  // є лише у великої скрині
 
-        bool operator==(const Storage&) const = default;
+        bool operator==(const ContainerBlocks&) const = default;
     };
 
     // порожньо, якщо в цьому блоці нічого не лежить; для обох половин великої відповідь однакова
-    std::optional<Storage> storageAt(const world::BlockStorage& blocks, BlockPos at);
+    std::optional<ContainerBlocks> containerAt(const world::BlockStorage& blocks, BlockPos at);
 
     // щойно поставлена скриня зростається із сусідньою, якщо та дивиться туди ж і ще не має пари
     void joinChest(world::BlockStorage& blocks, BlockPos at);

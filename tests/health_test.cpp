@@ -6,7 +6,7 @@
 
 #include "Client.hpp"
 #include "StarterKit.hpp"
-#include "game/Falling.hpp"
+#include "game/FallDamage.hpp"
 #include "game/PlayerData.hpp"
 #include "storage/MemoryStore.hpp"
 

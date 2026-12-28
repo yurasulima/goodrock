@@ -3,8 +3,8 @@
 #include <tuple>
 #include <vector>
 
-#include "world/TerrainGenerator.hpp"
-#include "world/Trees.hpp"
+#include "world/gen/HillsGenerator.hpp"
+#include "world/gen/Trees.hpp"
 #include "world/block/Blocks.hpp"
 
 using namespace gc;

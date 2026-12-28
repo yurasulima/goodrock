@@ -1,4 +1,4 @@
-#include "identity.hpp"
+#include "ServerIdentity.hpp"
 
 #include <openssl/bn.h>
 #include <openssl/core_names.h>

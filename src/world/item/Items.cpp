@@ -9,7 +9,6 @@ namespace gc::world {
     ItemRegistry vanillaItems() {
         ItemRegistry registry;
         registry.add("minecraft:bread", 261, Category::EQUIPMENT, Food{.nutrition = 5, .saturation = 0.6f});
-        // ці дев'ять гравець отримує на старті
         registry.add("minecraft:stone", 1, Category::NATURE);
         registry.add("minecraft:cobblestone", 4, Category::CONSTRUCTION);
         registry.add("minecraft:dirt", 3, Category::NATURE);

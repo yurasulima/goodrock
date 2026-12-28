@@ -8,7 +8,7 @@
 #include <stdexcept>
 #include <utility>
 
-#include "identity.hpp"
+#include "ServerIdentity.hpp"
 
 namespace gc::net {
     namespace {
@@ -155,7 +155,7 @@ namespace gc::net {
         return out;
     }
 
-    server::Identity verifyOffer(std::string_view sdp, const KeyFinder& findKey, std::int64_t now) {
+    server::PlayerIdentity verifyOffer(std::string_view sdp, const KeyFinder& findKey, std::int64_t now) {
         const auto assertion = readAssertion(sdp);
         const auto player = verifyToken(assertion.at("token").get<std::string>(), findKey, now);
         verifyOwner(player.at("cpk").get<std::string>(), assertion.at("fingerprints").get<std::string>(), sdp);

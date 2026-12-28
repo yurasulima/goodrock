@@ -12,7 +12,7 @@
 
 #include "Connection.hpp"
 #include "MicrosoftKeys.hpp"
-#include "identity.hpp"
+#include "ServerIdentity.hpp"
 #include "server/Server.hpp"
 
 namespace gc::net {

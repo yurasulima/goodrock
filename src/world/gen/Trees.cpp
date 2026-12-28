@@ -3,7 +3,7 @@
 #include <cstdlib>
 
 #include "Random.hpp"
-#include "block/Blocks.hpp"
+#include "world/block/Blocks.hpp"
 
 namespace gc::world {
     std::vector<TreeBlock> treeBlocks(const Tree& tree) {

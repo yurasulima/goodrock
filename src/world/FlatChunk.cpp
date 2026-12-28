@@ -1,4 +1,4 @@
-#include "FlatGenerator.hpp"
+#include "FlatChunk.hpp"
 
 #include "Chunk.hpp"
 #include "world/block/Blocks.hpp"

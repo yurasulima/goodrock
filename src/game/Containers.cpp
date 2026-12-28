@@ -1,4 +1,4 @@
-#include "Chests.hpp"
+#include "Containers.hpp"
 
 #include <array>
 #include <string_view>
@@ -6,7 +6,7 @@
 
 namespace gc::game {
     namespace {
-        const world::Container* containerAt(const world::BlockStorage& blocks, BlockPos at) {
+        const world::Container* dataAt(const world::BlockStorage& blocks, BlockPos at) {
             const auto* entity = blocks.entity(at.x, at.y, at.z);
             return entity ? std::get_if<world::Container>(entity) : nullptr;
         }
@@ -48,12 +48,12 @@ namespace gc::game {
 
         // друга половина; порожньо, якщо її немає або вона нас не визнає
         std::optional<BlockPos> pairOf(const world::BlockStorage& blocks, BlockPos at) {
-            const auto* half = containerAt(blocks, at);
+            const auto* half = dataAt(blocks, at);
             if (!half || !half->isPaired()) {
                 return std::nullopt;
             }
             const BlockPos other{at.x + half->pairX, at.y, at.z + half->pairZ};
-            const auto* second = containerAt(blocks, other);
+            const auto* second = dataAt(blocks, other);
             if (!second || second->pairX != -half->pairX || second->pairZ != -half->pairZ) {
                 return std::nullopt;
             }
@@ -61,17 +61,17 @@ namespace gc::game {
         }
     }  // namespace
 
-    std::optional<Storage> storageAt(const world::BlockStorage& blocks, BlockPos at) {
+    std::optional<ContainerBlocks> containerAt(const world::BlockStorage& blocks, BlockPos at) {
         if (!blocks.entity(at.x, at.y, at.z)) {
             return std::nullopt;
         }
         const auto other = pairOf(blocks, at);
         const auto left = leftOf(blocks, at);
         if (!other || !left) {
-            return Storage{.left = at, .right = std::nullopt};
+            return ContainerBlocks{.left = at, .right = std::nullopt};
         }
         const bool otherIsLeft = *other == BlockPos{at.x + left->x, at.y, at.z + left->z};
-        return otherIsLeft ? Storage{.left = *other, .right = at} : Storage{.left = at, .right = other};
+        return otherIsLeft ? ContainerBlocks{.left = *other, .right = at} : ContainerBlocks{.left = at, .right = other};
     }
 
     void joinChest(world::BlockStorage& blocks, BlockPos at) {
@@ -85,7 +85,7 @@ namespace gc::game {
             const BlockPos other{at.x + dx, at.y, at.z + dz};
             // однаковий хеш: та сама скриня, що дивиться туди ж
             const bool same = blocks.getBlock(other.x, other.y, other.z) == blocks.getBlock(at.x, at.y, at.z);
-            if (same && containerAt(blocks, other) && !pairOf(blocks, other)) {
+            if (same && dataAt(blocks, other) && !pairOf(blocks, other)) {
                 setPair(blocks, at, dx, dz);
                 setPair(blocks, other, -dx, -dz);
                 refresh(blocks, other);

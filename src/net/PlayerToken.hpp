@@ -8,7 +8,7 @@
 #include <string>
 #include <string_view>
 
-#include "server/Identity.hpp"
+#include "server/PlayerIdentity.hpp"
 
 namespace gc::net {
     using PublicKey = std::shared_ptr<EVP_PKEY>;
@@ -20,5 +20,5 @@ namespace gc::net {
 
     // перевіряє, хто надіслав SDP offer; now у секундах від 1970 року
     // std::exception, якщо гравцю не можна вірити
-    server::Identity verifyOffer(std::string_view sdp, const KeyFinder& findKey, std::int64_t now);
+    server::PlayerIdentity verifyOffer(std::string_view sdp, const KeyFinder& findKey, std::int64_t now);
 }  // namespace gc::net

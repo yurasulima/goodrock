@@ -2,9 +2,10 @@
 
 #include <cstdint>
 #include <vector>
+
+#include "Generator.hpp"
 #include "Trees.hpp"
-#include "Chunk.hpp"
-#include "gen/Generator.hpp"
+#include "world/Chunk.hpp"
 
 namespace gc::world {
     // Невисокі пагорби з озерами, біля спавну рівно

@@ -1,5 +1,5 @@
 #pragma once
-#include "world/Tool.hpp"
+#include "world/item/Tool.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <entt/entity/registry.hpp>

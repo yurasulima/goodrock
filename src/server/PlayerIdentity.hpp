@@ -6,7 +6,7 @@
 
 namespace gc::server {
     // хто заходить на сервер
-    struct Identity {
+    struct PlayerIdentity {
         std::string name;
         std::string xuid;  // номер акаунта Xbox, ніколи не змінюється
         core::Uuid uuid{};

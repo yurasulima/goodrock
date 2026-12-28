@@ -6,7 +6,7 @@
 #include "Client.hpp"
 #include "StarterKit.hpp"
 #include "storage/MemoryStore.hpp"
-#include "world/TerrainGenerator.hpp"
+#include "world/gen/HillsGenerator.hpp"
 #include "world/block/BlockRegistry.hpp"
 #include "world/block/Blocks.hpp"
 #include "world/item/Items.hpp"

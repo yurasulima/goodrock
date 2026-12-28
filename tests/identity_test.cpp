@@ -1,4 +1,4 @@
-#include "net/identity.hpp"
+#include "net/ServerIdentity.hpp"
 
 #include <catch2/catch_test_macros.hpp>
 #include <filesystem>

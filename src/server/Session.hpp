@@ -13,8 +13,8 @@
 #include <vector>
 #include "world/item/Items.hpp"
 #include "ChunkCache.hpp"
-#include "Identity.hpp"
-#include "game/Chests.hpp"
+#include "PlayerIdentity.hpp"
+#include "game/Containers.hpp"
 #include "game/Inventory.hpp"
 #include "game/PlayerData.hpp"
 #include "protocol/BatchCodec.hpp"
@@ -32,8 +32,8 @@ namespace gc::server {
     using core::BlockPos;
 
     // слот скрині чи печі, який щойно змінив гравець
-    struct StorageChange {
-        game::Storage storage;
+    struct ContainerChange {
+        game::ContainerBlocks container;
         std::uint8_t slot;
     };
 
@@ -64,10 +64,10 @@ namespace gc::server {
         }
 
         // хто це і що про нього зберігаємо
-        const Identity& identity() const {
+        const PlayerIdentity& identity() const {
             return identity_;
         }
-        void setIdentity(Identity identity) {
+        void setIdentity(PlayerIdentity identity) {
             identity_ = std::move(identity);
         }  // до addSession
         void setPlayer(const game::PlayerData& player);
@@ -139,8 +139,8 @@ namespace gc::server {
         bool takeRespawnRequest() {
             return std::exchange(respawnRequested_, false);
         }
-        std::vector<StorageChange> takeStorageChanges() {
-            return std::exchange(storageChanges_, {});
+        std::vector<ContainerChange> takeContainerChanges() {
+            return std::exchange(containerChanges_, {});
         }
         std::vector<game::ItemStack> takeDropped() {
             return inventory_.takeDropped();
@@ -184,13 +184,13 @@ namespace gc::server {
         void sendChunk(int cx, int cz);
         void sendInventory();
         void openWindow(world::WindowType type, int x, int y, int z);  // вікно блока, що стоїть тут
-        void openStorage(world::WindowType type, world::BlockStorage& blocks, const game::Storage& storage);
+        void openContainer(world::WindowType type, world::BlockStorage& blocks, const game::ContainerBlocks& container);
         void updateFurnace();  // шле, що змінилося у відкритій печі з минулого разу
-        void closeStorage();             // закриває сервер: блок зламали або гравець далеко
-        void sendStorageSlot(int slot);  // хтось інший змінив слот відкритого блока
+        void closeContainer();             // закриває сервер: блок зламали або гравець далеко
+        void sendContainerSlot(int slot);  // хтось інший змінив слот відкритого блока
         // яку скриню чи піч гравець зараз бачить
-        std::optional<game::Storage> storage() const {
-            return isDead() ? std::nullopt : storage_;
+        std::optional<game::ContainerBlocks> container() const {
+            return isDead() ? std::nullopt : container_;
         }
         // що гравець тримає в руці
         const game::ItemStack& held() const {
@@ -228,8 +228,8 @@ namespace gc::server {
         void sendHealth();
         void useItem();  // почав їсти або доїв
         void sendGrid();
-        void sendStorage();
-        std::vector<world::ItemStack*> storageSlots();  // порожньо, якщо нічого не відкрито
+        void sendContainer();
+        std::vector<world::ItemStack*> containerSlots();  // порожньо, якщо нічого не відкрито
         void rememberSlot(int slot, const world::ItemStack& stack);  // клієнт уже знає, що тут у печі
         void forgetWindow();                       // вікно закрите: речі з курсора й сітки повертаються
 
@@ -251,7 +251,7 @@ namespace gc::server {
         std::vector<RawPacket> incoming_;  // під mutex_
 
         // решту захищає замок Server
-        Identity identity_;
+        PlayerIdentity identity_;
         State state_ = State::LOGIN;
         bool spawned_ = false;
         protocol::Vec3 spawn_;  // де гравець з'явиться
@@ -270,12 +270,12 @@ namespace gc::server {
         world::WindowType windowType_{};
         world::Furnace shownFurnace_;  // що клієнт уже знає про відкриту піч
         std::uint8_t window_ = 0;             // номер останнього вікна
-        std::optional<game::Storage> storage_;  // відкрита скриня чи піч
+        std::optional<game::ContainerBlocks> container_;  // відкрита скриня чи піч
         world::BlockStorage* blocks_ = nullptr;  // світ, де вона стоїть
 
         std::vector<protocol::Vec3> moves_;  // усі позиції за тік: пакети приходять пачками
         std::vector<BlockPos> breaks_;
-        std::vector<StorageChange> storageChanges_;
+        std::vector<ContainerChange> containerChanges_;
         std::vector<protocol::BlockClick> clicks_;
         std::vector<protocol::BlockAction> blockActions_;
         std::vector<std::string> chat_;

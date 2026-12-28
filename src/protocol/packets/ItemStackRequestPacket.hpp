@@ -114,7 +114,7 @@ namespace gc::protocol {
                     request.actions.push_back(action);
                     return true;
                 }
-                case 9:          // копав цим предметом: міцності в нас ще немає
+                case 9:          // копав цим предметом; міцність сервер рахує сам
                     r.varint();  // слот
                     r.varint();  // міцність
                     r.i32();     // номер стака

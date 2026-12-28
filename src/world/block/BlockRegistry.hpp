@@ -9,7 +9,7 @@
 #include <vector>
 
 #include "BlockProperty.hpp"
-#include "world/Tool.hpp"
+#include "world/item/Tool.hpp"
 
 namespace gc::world {
     // вид блока: «дубова колода», спільне для всіх її поворотів

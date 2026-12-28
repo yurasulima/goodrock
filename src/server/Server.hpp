@@ -15,16 +15,16 @@
 #include <unordered_set>
 #include <utility>
 #include <vector>
-#include "ModHost.hpp"
 #include "PlayerStore.hpp"
 #include "Replication.hpp"
 #include "Session.hpp"
 #include "TickStats.hpp"
 #include "core/Process.hpp"
 #include "game/Digging.hpp"
-#include "game/Falling.hpp"
+#include "game/FallDamage.hpp"
 #include "game/MovementLimit.hpp"
 #include "game/World.hpp"
+#include "mod/ModHost.hpp"
 #include "protocol/packets/HealthPackets.hpp"
 #include "storage/MemoryStore.hpp"
 #include "world/ChunkLoader.hpp"
@@ -48,7 +48,7 @@ namespace gc::server {
         game::MovementLimit limit;
         std::uint64_t nextCorrection = 0;  // тік, з якого знову можна повертати гравця
         std::optional<game::Digging> digging;
-        std::optional<game::Storage> storage;  // скриня, кришку якої він тримає відкритою
+        std::optional<game::ContainerBlocks> container;  // скриня, кришку якої він тримає відкритою
 
         game::FallTracker fall;
         std::uint64_t hurtAt = 0;
@@ -101,9 +101,9 @@ namespace gc::server {
         void breakBlocks(Session& session);
         void useBlocks(Session& session);  // кліки: відкрити блок або поставити новий
         bool openBlock(Session& session, const protocol::BlockClick& click);
-        void shareStorage(Session& session);                    // показує зміни в скрині решті глядачів
-        void watchStorage(Session& session, PlayerLink& link);  // стежить, хто відкрив і хто закрив
-        void moveLid(const game::Storage& storage, bool open);
+        void shareContainer(Session& session);                    // показує зміни в скрині решті глядачів
+        void watchContainer(Session& session, PlayerLink& link);  // стежить, хто відкрив і хто закрив
+        void moveLid(const game::ContainerBlocks& container, bool open);
         void placeBlock(Session& session, const protocol::BlockClick& click);
         bool stripBlock(Session& session, const protocol::BlockClick& click);
         bool makePath(Session& session, const protocol::BlockClick& click);  // лопатою по землі
@@ -153,7 +153,7 @@ namespace gc::server {
         tf::Executor background_{2};  // чанки й запис на диск
         game::World world_;
         ChunkCache chunkCache_{world_.blocks()};
-        ModHost mods_{world_.blocks(), [this](const std::string& text) { announce(text); }};
+        mod::ModHost mods_{world_.blocks(), [this](const std::string& text) { announce(text); }};
         std::jthread thread_;  // останнім: знищується першим і чекає потік, поки решта полів ще жива
     };
 }  // namespace gc::server

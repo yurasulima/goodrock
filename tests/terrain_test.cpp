@@ -1,6 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 
-#include "world/TerrainGenerator.hpp"
+#include "world/gen/HillsGenerator.hpp"
 #include "world/block/Blocks.hpp"
 
 using namespace gc::world;

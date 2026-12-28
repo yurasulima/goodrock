@@ -262,7 +262,7 @@ namespace gc::server {
         setPosition(feet);
         staleMoves_ = 40; // дві секунди руху
         inventoryOpen_ = false; // екран смерті закрив його сам
-        storage_.reset();
+        container_.reset();
         sendHealth();
         sendPacket(protocol::SetPlayerFlagsPacket{});
         sendPacket(protocol::UpdateMovementPacket{});
@@ -607,7 +607,7 @@ namespace gc::server {
 
     void Session::handleStackRequests(std::span<const protocol::StackRequest> requests) {
         bool rejected = false;
-        const auto slots = storageSlots();
+        const auto slots = containerSlots();
         for (const auto &request: requests) {
             const auto response = applyRequest(inventory_, request, isCreative(), slots);
             rejected |= !response.ok;
@@ -616,7 +616,7 @@ namespace gc::server {
                     continue;
                 }
                 for (const auto slot: changed | std::views::keys) {
-                    storageChanges_.push_back({*storage_, slot});
+                    containerChanges_.push_back({*container_, slot});
                     rememberSlot(slot, *slots[slot]); // про це клієнт дізнається з відповіді
                 }
             }
@@ -625,7 +625,7 @@ namespace gc::server {
         if (rejected) {
             sendInventory(); // клієнт помилився: показуємо, як є насправді
             sendGrid();
-            sendStorage();
+            sendContainer();
         }
     }
 
@@ -653,23 +653,23 @@ namespace gc::server {
         sendPacket(protocol::ContainerOpenPacket{window_, std::to_underlying(type), x, y, z});
     }
 
-    void Session::openStorage(world::WindowType type, world::BlockStorage &blocks, const game::Storage &storage) {
+    void Session::openContainer(world::WindowType type, world::BlockStorage &blocks, const game::ContainerBlocks &container) {
         if (inventoryOpen_) {
             return;
         }
-        openWindow(type, storage.left.x, storage.left.y, storage.left.z);
+        openWindow(type, container.left.x, container.left.y, container.left.z);
         blocks_ = &blocks;
-        storage_ = storage;
+        container_ = container;
         shownFurnace_ = {}; // у нового вікна вогонь і стрілка на нулі
-        sendStorage();
+        sendContainer();
     }
 
-    void Session::closeStorage() {
+    void Session::closeContainer() {
         sendPacket(protocol::ContainerClosePacket{window_, std::to_underlying(windowType_), true});
         forgetWindow();
     }
 
-    std::vector<world::ItemStack *> Session::storageSlots() {
+    std::vector<world::ItemStack *> Session::containerSlots() {
         std::vector<world::ItemStack *> slots;
         // false, якщо цю половину вже зламали
         const auto add = [&](BlockPos at) {
@@ -682,15 +682,15 @@ namespace gc::server {
             }
             return true;
         };
-        if (!storage_ || !add(storage_->left) || (storage_->right && !add(*storage_->right))) {
+        if (!container_ || !add(container_->left) || (container_->right && !add(*container_->right))) {
             return {};
         }
         return slots;
     }
 
-    void Session::sendStorage() {
+    void Session::sendContainer() {
         std::vector<protocol::ItemStack> slots;
-        for (const auto *stack: storageSlots()) {
+        for (const auto *stack: containerSlots()) {
             rememberSlot(static_cast<int>(slots.size()), *stack);
             slots.push_back(shown(*stack));
         }
@@ -699,8 +699,8 @@ namespace gc::server {
         }
     }
 
-    void Session::sendStorageSlot(int slot) {
-        const auto slots = storageSlots();
+    void Session::sendContainerSlot(int slot) {
+        const auto slots = containerSlots();
         if (static_cast<std::size_t>(slot) < slots.size()) {
             sendPacket(protocol::InventorySlotPacket{window_, static_cast<std::uint32_t>(slot), shown(*slots[slot])});
             rememberSlot(slot, *slots[slot]);
@@ -714,14 +714,14 @@ namespace gc::server {
     }
 
     void Session::updateFurnace() {
-        const auto *entity = storage_ ? blocks_->entity(storage_->left.x, storage_->left.y, storage_->left.z) : nullptr;
+        const auto *entity = container_ ? blocks_->entity(container_->left.x, container_->left.y, container_->left.z) : nullptr;
         const auto *furnace = entity ? std::get_if<world::Furnace>(entity) : nullptr;
         if (!furnace) {
             return;
         }
         for (std::size_t slot = 0; slot < furnace->slots.size(); ++slot) {
             if (furnace->slots[slot] != shownFurnace_.slots[slot]) {
-                sendStorageSlot(static_cast<int>(slot));
+                sendContainerSlot(static_cast<int>(slot));
             }
         }
         using Data = protocol::ContainerDataPacket;
@@ -738,7 +738,7 @@ namespace gc::server {
 
     void Session::forgetWindow() {
         inventoryOpen_ = false;
-        storage_.reset();
+        container_.reset();
         if (inventory_.returnItems()) {
             sendInventory();
             sendGrid();

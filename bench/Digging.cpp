@@ -20,7 +20,7 @@
 #include "protocol/packets/InputActions.hpp"
 #include "server/Server.hpp"
 #include "storage/MemoryStore.hpp"
-#include "world/TerrainGenerator.hpp"
+#include "world/gen/HillsGenerator.hpp"
 
 using namespace gc;
 using protocol::BlockAction;
