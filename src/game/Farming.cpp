@@ -14,7 +14,7 @@ namespace gc::game {
                 for (int x = at.x - WATER_REACH; x <= at.x + WATER_REACH; ++x) {
                     for (int z = at.z - WATER_REACH; z <= at.z + WATER_REACH; ++z) {
                         const auto* block = blocks.types().find(blocks.getBlock(x, y, z));
-                        if (block && block->type == water) {
+                        if ((block && block->type == water) || blocks.getLiquid(x, y, z) != world::airBlock()) {
                             return true;
                         }
                     }

@@ -20,6 +20,7 @@ namespace gc::world {
     struct BlockChange {
         int x, y, z;
         std::int32_t block;
+        int layer = 0;  // 0: сам блок, 1: вода, у якій він стоїть
     };
 
     class BlockStorage {
@@ -29,10 +30,13 @@ namespace gc::world {
 
         // поза чанками та поза висотою світу повертає повітря
         std::int32_t getBlock(int x, int y, int z) const;
+        // вода, у якій стоїть блок; повітря, якщо він сухий
+        std::int32_t getLiquid(int x, int y, int z) const;
         bool isSolid(int x, int y, int z) const {
             return types_.isSolid(getBlock(x, y, z));
         }
-        // false, якщо там немає чанка або y поза світом
+        // false, якщо там немає чанка або y поза світом.
+        // Вода лишається сама: двері у воді стають мокрими, а на місці зламаних знову вода
         bool setBlock(int x, int y, int z, std::int32_t block);
         // віддає зміни, накопичені з минулого виклику
         std::vector<BlockChange> takeChanges() {
@@ -87,6 +91,7 @@ namespace gc::world {
 
     private:
         void updateEntity(Chunk& chunk, std::uint32_t cell, std::int32_t before, std::int32_t after) const;
+        bool isWaterloggable(std::int32_t block) const;
         bool hasRandomTicks(std::int32_t block) const;
         void findRandomTicks(int cx, int cz, const Chunk& chunk);
         static std::uint64_t key(int cx, int cz) {

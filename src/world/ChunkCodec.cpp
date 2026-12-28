@@ -12,7 +12,35 @@
 
 namespace gc::world {
     namespace {
-        constexpr std::uint8_t VERSION = 3;  // збільшити, якщо зміниться формат
+        constexpr std::uint8_t VERSION = 4;  // збільшити, якщо зміниться формат
+
+        void packStorage(core::BinaryWriter& w, const PalettedStorage& storage) {
+            w.u8(static_cast<std::uint8_t>(storage.bits()));
+            w.varuint(storage.palette().size());
+            for (const auto block : storage.palette()) {
+                w.i32(block);
+            }
+            for (const auto word : storage.words()) {
+                w.le(word);
+            }
+        }
+
+        PalettedStorage unpackStorage(core::BinaryReader& r) {
+            const int bits = r.u8();
+            const auto paletteSize = r.varuint();
+            if (paletteSize > PalettedStorage::VOLUME) {
+                throw std::runtime_error("завелика палітра");
+            }
+            std::vector<std::int32_t> palette(paletteSize);
+            for (auto& block : palette) {
+                block = r.i32();
+            }
+            std::vector<std::uint32_t> words(PalettedStorage::wordCount(bits));
+            for (auto& word : words) {
+                word = r.le<std::uint32_t>();
+            }
+            return PalettedStorage{bits, std::move(palette), std::move(words)};
+        }
 
         // лише зайняті слоти: порожня скриня займає кілька байтів
         void packSlots(core::BinaryWriter& w, std::span<const ItemStack> slots) {
@@ -101,21 +129,19 @@ namespace gc::world {
         core::BinaryWriter w;
         w.u8(VERSION);
         for (const auto& storage : chunk.subChunks()) {
-            w.u8(static_cast<std::uint8_t>(storage.bits()));
-            w.varuint(storage.palette().size());
-            for (const auto block : storage.palette()) {
-                w.i32(block);
-            }
-            for (const auto word : storage.words()) {
-                w.le(word);
-            }
+            packStorage(w, storage);
         }
         w.varuint(chunk.entities().size());  // з'явилося у версії 2
         for (const auto& [cell, entity] : chunk.entities()) {
             w.varuint(cell);
             w.u8(static_cast<std::uint8_t>(entity.index()));
             std::visit([&w](const auto& data) { packEntity(w, data); }, entity);
-        } 
+        }
+        w.varuint(chunk.liquids().size());  // з'явилося у версії 4
+        for (const auto& [cube, storage] : chunk.liquids()) {
+            w.u8(static_cast<std::uint8_t>(cube));
+            packStorage(w, storage);
+        }
         return w.data();
     }
 
@@ -127,20 +153,7 @@ namespace gc::world {
         }
         std::vector<PalettedStorage> subChunks;
         for (int i = 0; i < Chunk::SUB_CHUNKS; ++i) {
-            const int bits = r.u8();
-            const auto paletteSize = r.varuint();
-            if (paletteSize > PalettedStorage::VOLUME) {
-                throw std::runtime_error("завелика палітра");
-            }
-            std::vector<std::int32_t> palette(paletteSize);
-            for (auto& block : palette) {
-                block = r.i32();
-            }
-            std::vector<std::uint32_t> words(PalettedStorage::wordCount(bits));
-            for (auto& word : words) {
-                word = r.le<std::uint32_t>();
-            }
-            subChunks.emplace_back(bits, std::move(palette), std::move(words));
+            subChunks.push_back(unpackStorage(r));
         }
         Chunk chunk{std::move(subChunks)};
         // у версії 1 скринь ще не було, тому там читати нічого
@@ -148,6 +161,13 @@ namespace gc::world {
             const auto cell = static_cast<std::uint32_t>(r.varuint());
             const int kind = r.u8();
             chunk.setEntity(cell, unpackEntity(r, kind, version));
+        }
+        for (auto left = version >= 4 ? r.varuint() : 0; left > 0; --left) {
+            const int cube = r.u8();
+            if (cube >= Chunk::SUB_CHUNKS) {
+                throw std::runtime_error("вода поза чанком");
+            }
+            chunk.setLiquids(cube, unpackStorage(r));
         }
         return chunk;
     }

@@ -274,7 +274,7 @@ namespace gc::test {
         return countOf(packets, id) > 0;
     }
 
-    inline std::vector<ShownBlock> shownBlocks(const std::vector<Received>& packets) {
+    inline std::vector<ShownBlock> shownBlocks(const std::vector<Received>& packets, int layer = 0) {
         std::vector<ShownBlock> result;
         for (const auto& packet : packets) {
             if (packet.id != PacketId::UPDATE_BLOCK) {
@@ -284,7 +284,11 @@ namespace gc::test {
             const int x = static_cast<int>(r.varint());
             const int y = static_cast<int>(r.varint());
             const int z = static_cast<int>(r.varint());
-            result.push_back({x, y, z, static_cast<std::int32_t>(r.varuint())});
+            const auto block = static_cast<std::int32_t>(r.varuint());
+            r.varuint();  // прапорці
+            if (static_cast<int>(r.varuint()) == layer) {
+                result.push_back({x, y, z, block});
+            }
         }
         return result;
     }

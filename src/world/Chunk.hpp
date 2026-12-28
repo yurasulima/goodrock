@@ -1,11 +1,13 @@
 #pragma once
 
 #include <cstdint>
+#include <map>
 #include <utility>
 #include <vector>
 #include <algorithm>
 #include "BlockEntity.hpp"
 #include "PalettedStorage.hpp"
+#include "block/Blocks.hpp"
 
 namespace gc::world {
     // Стовпець 16x384x16: 24 куби один над одним
@@ -37,6 +39,31 @@ namespace gc::world {
         const std::vector<PalettedStorage>& subChunks() const {
             return subChunks_;
         }
+
+        // вода, у якій стоїть блок; повітря, якщо він сухий
+        std::int32_t getLiquid(int x, int y, int z) const {
+            const int fromBottom = y - MIN_Y;
+            const auto it = liquids_.find(fromBottom / SIZE);
+            return it == liquids_.end() ? airBlock() : it->second.get(x, fromBottom % SIZE, z);
+        }
+
+        void setLiquid(int x, int y, int z, std::int32_t liquid) {
+            if (getLiquid(x, y, z) == liquid) {
+                return;  // сухому кубу другий шар не потрібен
+            }
+            const int fromBottom = y - MIN_Y;
+            const auto it = liquids_.try_emplace(fromBottom / SIZE, airBlock()).first;
+            it->second.set(x, fromBottom % SIZE, z, liquid);
+        }
+
+        // другий шар є лише в тих кубів, де він потрібен; ключ: номер куба знизу
+        const std::map<int, PalettedStorage>& liquids() const {
+            return liquids_;
+        }
+        void setLiquids(int cube, PalettedStorage storage) {
+            liquids_.insert_or_assign(cube, std::move(storage));
+        }
+
         // номер блока в чанку: висота, x, z
         static std::uint32_t cellAt(int x, int y, int z) {
             return static_cast<std::uint32_t>((y - MIN_Y) << 8 | x << 4 | z);
@@ -79,6 +106,7 @@ namespace gc::world {
         }
     private:
         std::vector<PalettedStorage> subChunks_;  // знизу вгору
+        std::map<int, PalettedStorage> liquids_;
         std::vector<PlacedBlockEntity> entities_;  // за зростанням cell
     };
 }  // namespace gc::world

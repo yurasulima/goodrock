@@ -24,6 +24,11 @@ namespace gc::world {
         return it->second.getBlock(x & 15, y, z & 15);
     }
 
+    std::int32_t BlockStorage::getLiquid(int x, int y, int z) const {
+        const auto* found = Chunk::insideHeight(y) ? chunk(x >> 4, z >> 4) : nullptr;
+        return found ? found->getLiquid(x & 15, y, z & 15) : airBlock();
+    }
+
     bool BlockStorage::setBlock(int x, int y, int z, std::int32_t block) {
         if (!Chunk::insideHeight(y)) {
             return false;
@@ -34,14 +39,32 @@ namespace gc::world {
         }
         auto& chunk = it->second;
         const auto before = chunk.getBlock(x & 15, y, z & 15);
+
+        const auto oldLiquid = chunk.getLiquid(x & 15, y, z & 15);
+        auto liquid = airBlock();
+        if (block == airBlock() && oldLiquid != airBlock()) {
+            block = oldLiquid;  // блок зламали, вода лишилася
+        } else if (isWaterloggable(block)) {
+            liquid = before == blocks::WATER.hash ? before : oldLiquid;
+        }
+        chunk.setLiquid(x & 15, y, z & 15, liquid);
+
         chunk.setBlock(x & 15, y, z & 15, block);
         updateEntity(chunk, Chunk::cellAt(x & 15, y, z & 15), before, block);
         changes_.push_back({.x = x, .y = y, .z = z, .block = block});
+        if (liquid != oldLiquid) {
+            changes_.push_back({.x = x, .y = y, .z = z, .block = liquid, .layer = 1});
+        }
         modified_.insert(it->first);
         if (hasRandomTicks(block)) {
             randomTickCubes_[it->first] |= 1u << ((y - Chunk::MIN_Y) / Chunk::SIZE);
         }
         return true;
+    }
+
+    bool BlockStorage::isWaterloggable(std::int32_t block) const {
+        const auto* found = types_.find(block);
+        return found && (types_.has<Waterloggable>(*found) || types_.has<Door>(*found) || types_.has<Trapdoor>(*found));
     }
 
     bool BlockStorage::hasRandomTicks(std::int32_t block) const {

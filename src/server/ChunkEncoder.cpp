@@ -39,13 +39,16 @@ namespace gc::server {
         static_assert(protocol::SENT_SUB_CHUNKS == world::Chunk::SUB_CHUNKS);
         core::BinaryWriter writer;
 
-        int cubeY = world::Chunk::MIN_Y / world::Chunk::SIZE;  // найнижчий куб: -4
-        for (const auto& storage : chunk.subChunks()) {
-            writer.u8(9);  // версія
-            writer.u8(1);  // один шар: блоки
-            writer.u8(static_cast<std::uint8_t>(cubeY));
-            writeStorage(writer, storage);
-            ++cubeY;
+        for (int cube = 0; cube < world::Chunk::SUB_CHUNKS; ++cube) {
+            const auto liquid = chunk.liquids().find(cube);
+            const bool wet = liquid != chunk.liquids().end();
+            writer.u8(9);            // версія
+            writer.u8(wet ? 2 : 1);  // скільки шарів: блоки, а за ними вода
+            writer.u8(static_cast<std::uint8_t>(world::Chunk::MIN_Y / world::Chunk::SIZE + cube));  // від -4
+            writeStorage(writer, chunk.subChunks()[cube]);
+            if (wet) {
+                writeStorage(writer, liquid->second);
+            }
         }
 
         writer.u8(1);      // біом: одне значення

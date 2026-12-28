@@ -805,12 +805,13 @@ namespace gc::server {
                 cz = it->second.chunkZ;
                 radius = it->second.radius;
             }
-            for (const auto& [x, y, z, block] : changes) {
+            for (const auto& [x, y, z, block, layer] : changes) {
                 if (!inCircle((x >> 4) - cx, (z >> 4) - cz, radius)) {
                     continue;  // далеко, цього чанка в нього немає
                 }
-                session->sendPacket(protocol::UpdateBlockPacket{x, y, z, block});
-                if (const auto* entity = world_.blocks().entity(x, y, z)) {
+                session->sendPacket(protocol::UpdateBlockPacket{x, y, z, block, layer});
+                const auto* entity = layer == 0 ? world_.blocks().entity(x, y, z) : nullptr;
+                if (entity) {
                     session->sendPacket(protocol::BlockActorDataPacket{nameOf(*entity), x, y, z, pairFor(*entity, x, z)});
                 }
             }
@@ -948,5 +949,7 @@ namespace gc::server {
     void Server::sendBlock(Session& session, const BlockPos& at) const {
         session.sendPacket(
                 protocol::UpdateBlockPacket{at.x, at.y, at.z, world_.blocks().getBlock(at.x, at.y, at.z)});
+        session.sendPacket(
+                protocol::UpdateBlockPacket{at.x, at.y, at.z, world_.blocks().getLiquid(at.x, at.y, at.z), 1});
     }
 }  // namespace gc::server

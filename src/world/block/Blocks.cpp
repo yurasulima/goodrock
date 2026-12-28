@@ -115,12 +115,12 @@ namespace gc::world {
                      Loot{"minecraft:raw_gold"});
         registry.add("minecraft:deepslate_diamond_ore", Mineable{4.5f, ToolKind::PICKAXE, ToolTier::IRON},
                      Loot{"minecraft:diamond"});
-        registry.add("minecraft:oak_leaves", LEAVES, Mineable{0.2f, ToolKind::HOE}, Loot{} );
-        registry.add("minecraft:birch_leaves", LEAVES, Mineable{0.2f, ToolKind::HOE}, Loot{});
-        registry.add("minecraft:spruce_leaves", LEAVES, Mineable{0.2f, ToolKind::HOE}, Loot{});
-        registry.add("minecraft:jungle_leaves", LEAVES, Mineable{0.2f, ToolKind::HOE}, Loot{});
-        registry.add("minecraft:acacia_leaves", LEAVES, Mineable{0.2f, ToolKind::HOE}, Loot{});
-        registry.add("minecraft:dark_oak_leaves", LEAVES, Mineable{0.2f, ToolKind::HOE}, Loot{});
+        registry.add("minecraft:oak_leaves", LEAVES, Mineable{0.2f, ToolKind::HOE}, Loot{}, Waterloggable{});
+        registry.add("minecraft:birch_leaves", LEAVES, Mineable{0.2f, ToolKind::HOE}, Loot{}, Waterloggable{});
+        registry.add("minecraft:spruce_leaves", LEAVES, Mineable{0.2f, ToolKind::HOE}, Loot{}, Waterloggable{});
+        registry.add("minecraft:jungle_leaves", LEAVES, Mineable{0.2f, ToolKind::HOE}, Loot{}, Waterloggable{});
+        registry.add("minecraft:acacia_leaves", LEAVES, Mineable{0.2f, ToolKind::HOE}, Loot{}, Waterloggable{});
+        registry.add("minecraft:dark_oak_leaves", LEAVES, Mineable{0.2f, ToolKind::HOE}, Loot{}, Waterloggable{});
         registry.add("minecraft:oak_planks", Mineable{2.f, ToolKind::AXE});
         registry.add("minecraft:birch_planks", Mineable{2.f, ToolKind::AXE});
         registry.add("minecraft:spruce_planks", Mineable{2.f, ToolKind::AXE});
@@ -129,7 +129,7 @@ namespace gc::world {
         registry.add("minecraft:dark_oak_planks", Mineable{2.f, ToolKind::AXE});
         registry.add("minecraft:bookshelf", Mineable{1.5f, ToolKind::AXE}, Loot{"minecraft:book"});
         registry.add("minecraft:chest", {CARDINAL_DIRECTION}, Mineable{2.5f, ToolKind::AXE}, Holds{27}, FacesPlayer{},
-                     OpensWindow{WindowType::CHEST}, Pairs{});
+                     OpensWindow{WindowType::CHEST}, Pairs{}, Waterloggable{});
         registry.add("minecraft:crafting_table", Mineable{2.5f, ToolKind::AXE}, OpensWindow{WindowType::WORKBENCH});
 
         
