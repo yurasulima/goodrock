@@ -1,4 +1,3 @@
-#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <stdexcept>
 
@@ -31,15 +30,13 @@ namespace {
     };
 }  // namespace
 
-TEST_CASE("генератор вибирається за назвою") {
-    for (const auto name : world::generatorNames()) {
-        const auto generator = world::makeGenerator(name, 5);
-        CHECK(world::packChunk(generator->generate(3, -2)) == world::packChunk(generator->generate(3, -2)));
-        CHECK(world::packChunk(generator->generate(3, -2)) != world::packChunk(world::makeGenerator(name, 6)->generate(3, -2)));
-        const auto [x, y, z] = generator->spawn();
-        CHECK(y > generator->surfaceHeight(x, z));
-    }
-    CHECK(std::ranges::contains(world::generatorNames(), "hills"));
+TEST_CASE("генератор: сід визначає світ") {
+    const auto generator = world::makeGenerator("hills", 5);
+    CHECK(world::packChunk(generator->generate(3, -2)) == world::packChunk(generator->generate(3, -2)));
+    CHECK(world::packChunk(generator->generate(3, -2)) !=
+          world::packChunk(world::makeGenerator("hills", 6)->generate(3, -2)));
+    const auto [x, y, z] = generator->spawn();
+    CHECK(y > generator->surfaceHeight(x, z));
     CHECK_THROWS_AS(world::makeGenerator("немає", 1), std::invalid_argument);
 }
 

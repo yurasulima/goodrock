@@ -95,15 +95,5 @@ target("bench_furnaces")
     add_files("bench/Furnaces.cpp")
     add_deps("goodcore")
 
--- мод: DLL, яка лягає в папку mods поруч із server.exe
-rule("mod")
-    on_load(function (target)
-        target:set("kind", "shared")
-        target:add("includedirs", "api")
-        target:set("targetdir", path.join(target:targetdir(), "mods"))
-    end)
-rule_end()
-
-target("hello")
-    add_rules("mod")
-    add_files("mods/hello/*.cpp")
+-- приклади модів, у кожного свій xmake.lua
+includes("mods/*/xmake.lua")

@@ -13,6 +13,7 @@
 
 #include "game/PlayerData.hpp"
 #include "mod/LoadedMod.hpp"
+#include "mod/ModRegistry.hpp"
 #include "net/Signaling.hpp"
 #include "protocol/Constants.hpp"
 #include "server/Server.hpp"
@@ -89,18 +90,20 @@ int main() {
     int code = 0;
     try {
         const auto settings = gc::server::loadSettings("server.json");
+        gc::world::Generators generators;
+        auto mods = gc::mod::registerMods(gc::mod::loadMods("mods"), generators);
         const bool isNew = !std::filesystem::exists(settings.world);
         if (isNew) {
             // помилка в назві генератора має зупинити нас раніше, ніж з'явиться папка світу
-            gc::world::makeGenerator(settings.generator, settings.seed);
+            generators.make(settings.generator, settings.seed);
         }
         auto store = std::make_shared<gc::storage::RocksDbStore>(settings.world);
         const auto info = gc::server::openWorld(*store, settings, isNew);
         describe(settings, info);
 
-        gc::server::Server server{store, gc::world::makeGenerator(info.generator, info.seed)};
+        gc::server::Server server{store, generators.make(info.generator, info.seed)};
         server.spawnMobs(settings.mobs);
-        for (auto& mod : gc::mod::loadMods("mods")) {
+        for (auto& mod : mods) {
             server.addMod(std::move(mod));
         }
         server.start();

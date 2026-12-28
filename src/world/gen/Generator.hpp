@@ -1,9 +1,10 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
+#include <map>
 #include <memory>
-#include <string_view>
-#include <vector>
+#include <string>
 
 #include "core/Types.hpp"
 #include "world/Chunk.hpp"
@@ -22,8 +23,22 @@ namespace gc::world {
         virtual core::BlockPos spawn() const = 0;
     };
 
-    // Генератор за назвою, поки є лише "hills"; std::invalid_argument, якщо такого немає.
-    // Новий генератор додається одним рядком у Generator.cpp
-    std::shared_ptr<const Generator> makeGenerator(std::string_view name, std::uint32_t seed);
-    std::vector<std::string_view> generatorNames();
+    using GeneratorFactory = std::function<std::shared_ptr<const Generator>(std::uint32_t seed)>;
+
+    // Генератори, з яких можна вибрати світ. "hills" є завжди, решту додають моди
+    class Generators {
+    public:
+        Generators();
+
+        // std::invalid_argument, якщо така назва вже зайнята
+        void add(const std::string& name, GeneratorFactory make);
+        // std::invalid_argument, якщо такого генератора немає
+        std::shared_ptr<const Generator> make(const std::string& name, std::uint32_t seed) const;
+
+    private:
+        std::map<std::string, GeneratorFactory> factories_;
+    };
+
+    // вбудований генератор, без модів
+    std::shared_ptr<const Generator> makeGenerator(const std::string& name, std::uint32_t seed);
 }  // namespace gc::world

@@ -110,7 +110,6 @@ namespace goodrock {
 #define GOODROCK_EXPORT extern "C"
 #endif
 
-// Один рядок у кінці мода: через ці функції сервер його створює і знищує
 #define GOODROCK_MOD(Type)                                     \
     GOODROCK_EXPORT int goodrockApiVersion() {                 \
         return goodrock::API_VERSION;                          \
