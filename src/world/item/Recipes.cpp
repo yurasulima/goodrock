@@ -15,6 +15,27 @@ namespace gc::world {
         [[noreturn]] void fail(Result result, std::string_view why) {
             throw std::logic_error("рецепт " + std::string{result.item} + ": " + std::string{why});
         }
+        // сходинки й блок, з якого їх роблять
+        struct StairsOf {
+            const char* stairs;
+            const char* block;
+        };
+        constexpr StairsOf STAIRS[]{
+            {"minecraft:oak_stairs", "minecraft:oak_planks"},
+            {"minecraft:spruce_stairs", "minecraft:spruce_planks"},
+            {"minecraft:birch_stairs", "minecraft:birch_planks"},
+            {"minecraft:jungle_stairs", "minecraft:jungle_planks"},
+            {"minecraft:acacia_stairs", "minecraft:acacia_planks"},
+            {"minecraft:dark_oak_stairs", "minecraft:dark_oak_planks"},
+            {"minecraft:stone_stairs", "minecraft:cobblestone"},
+            {"minecraft:normal_stone_stairs", "minecraft:stone"},
+            {"minecraft:mossy_cobblestone_stairs", "minecraft:mossy_cobblestone"},
+            {"minecraft:stone_brick_stairs", "minecraft:stone_bricks"},
+            {"minecraft:brick_stairs", "minecraft:brick_block"},
+            {"minecraft:sandstone_stairs", "minecraft:sandstone"},
+            {"minecraft:cobbled_deepslate_stairs", "minecraft:cobbled_deepslate"},
+    };
+
 
         RecipeBook vanillaRecipes() {
             RecipeBook book;
@@ -25,6 +46,15 @@ namespace gc::world {
             book.shapeless({"minecraft:jungle_planks", 4}, {"minecraft:jungle_log"});
             book.shapeless({"minecraft:acacia_planks", 4}, {"minecraft:acacia_log"});
             book.shapeless({"minecraft:dark_oak_planks", 4}, {"minecraft:dark_oak_log"});
+            for (const auto& [stairs, block] : STAIRS) {
+                book.shaped({stairs, 4},
+                            {
+                                "B  ",
+                                "BB ",
+                                "BBB"
+                            },
+                            {{'B', block}});
+            }
 
             book.shaped({"minecraft:stick", 4},
                         {

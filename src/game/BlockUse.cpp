@@ -4,7 +4,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
-
+#include "Stairs.hpp"
 #include "BlockBreak.hpp"
 #include "Containers.hpp"
 #include "Doors.hpp"
@@ -247,6 +247,7 @@ namespace gc::game {
             if (!isFree || !blocks.setBlock(at.x, at.y, at.z, placedState(types, placed, how))) {
                 return {UseResult::REFUSED, {at}};
             }
+            updateStairs(blocks, at);
             if (!use.sneaking) {  // навпочіпки скрині лишаються окремими
                 joinChest(blocks, at);
             }

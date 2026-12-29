@@ -2,7 +2,6 @@
 
 #include <cstdint>
 #include <vector>
-
 #include "World.hpp"
 #include "core/Types.hpp"
 #include "world/item/Tool.hpp"

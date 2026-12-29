@@ -75,7 +75,7 @@ namespace gc::world {
     struct Pairs {};
     // компонент: ставиться як люк; потребує властивостей direction і upside_down_bit
     struct Trapdoor {};
-
+    struct Stairs {};
     // компонент: двері з двох половин, як їх ставити й ламати, знає game/Doors.hpp
     struct Door {};
 
@@ -151,7 +151,8 @@ namespace gc::world {
         std::int32_t sameState(const Block& block, const Block& other) const;
         // чи увімкнена властивість-прапорець: isOn(door, "open_bit"); false, якщо її немає
         bool isOn(const Block& block, std::string_view flag) const;
-
+        // яке за рахунком значення має властивість; 0, якщо її немає. Для number це саме число
+        int valueOf(const Block& block, std::string_view key) const;
     private:
         // усі стани виду; хеш стоїть на місці Block::index
         struct States {

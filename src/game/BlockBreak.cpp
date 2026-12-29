@@ -10,6 +10,8 @@
 #include "world/block/Blocks.hpp"
 #include "world/item/Items.hpp"
 
+#include "Stairs.hpp"
+
 namespace gc::game {
     namespace {
         // чи впаде блок, якщо під ним стане порожньо; у дверей на підлозі стоїть нижня половина
@@ -32,6 +34,7 @@ namespace gc::game {
             if (!blocks.setBlock(x, y, z, world::airBlock())) {
                 return false;
             }
+            updateStairs(blocks, at);
             world.events().push_back(BlockBroken{.at = at, .block = removed, .collapsed = collapsed});
             if (other) {
                 blocks.setBlock(x, *other, z, world::airBlock());

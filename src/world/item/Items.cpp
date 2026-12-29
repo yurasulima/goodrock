@@ -8,6 +8,22 @@ namespace gc::world {
     // Решта предметів чекає в data/items.json
     ItemRegistry vanillaItems() {
         ItemRegistry registry;
+
+        registry.add("minecraft:oak_stairs", 53, Category::CONSTRUCTION, Burns{300});
+        registry.add("minecraft:spruce_stairs", 134, Category::CONSTRUCTION, Burns{300});
+        registry.add("minecraft:birch_stairs", 135, Category::CONSTRUCTION, Burns{300});
+        registry.add("minecraft:jungle_stairs", 136, Category::CONSTRUCTION, Burns{300});
+        registry.add("minecraft:acacia_stairs", 163, Category::CONSTRUCTION, Burns{300});
+        registry.add("minecraft:dark_oak_stairs", 164, Category::CONSTRUCTION, Burns{300});
+        registry.add("minecraft:stone_stairs", 67, Category::CONSTRUCTION);
+        registry.add("minecraft:normal_stone_stairs", -180, Category::CONSTRUCTION);
+        registry.add("minecraft:mossy_cobblestone_stairs", -179, Category::CONSTRUCTION);
+        registry.add("minecraft:stone_brick_stairs", 109, Category::CONSTRUCTION);
+        registry.add("minecraft:brick_stairs", 108, Category::CONSTRUCTION);
+        registry.add("minecraft:sandstone_stairs", 128, Category::CONSTRUCTION);
+        registry.add("minecraft:cobbled_deepslate_stairs", -381, Category::CONSTRUCTION);
+
+
         registry.add("minecraft:bucket", 363, Category::ITEMS, MaxStack{16}, Bucket{});
         registry.add("minecraft:water_bucket", 365, Category::ITEMS, MaxStack{1}, Bucket{"minecraft:water"});
         registry.add("minecraft:bread", 261, Category::EQUIPMENT, Food{.nutrition = 5, .saturation = 0.6f});
