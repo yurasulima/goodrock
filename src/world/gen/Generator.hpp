@@ -21,6 +21,10 @@ namespace gc::world {
         virtual int surfaceHeight(int x, int z) const = 0;
         // де з'являються гравці: блок, у якому їхні ноги
         virtual core::BlockPos spawn() const = 0;
+        // false: зміни в чанках не переживають вивантаження, чанк щоразу генерується заново
+        virtual bool keepsChanges() const {
+            return true;
+        }
     };
 
     using GeneratorFactory = std::function<std::shared_ptr<const Generator>(std::uint32_t seed)>;

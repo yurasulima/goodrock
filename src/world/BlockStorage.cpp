@@ -192,16 +192,30 @@ namespace gc::world {
             return;  // піч розпалили або вона згасла
         }
         chunk.removeEntity(cell);
-        if (const auto* holds = now ? types_.get<Holds>(*now) : nullptr) {
-            chunk.setEntity(cell, Container{std::vector<ItemStack>(static_cast<std::size_t>(holds->slots))});
-        } else if (smelter) {
-            chunk.setEntity(cell, Furnace{});
-        } else if (now && types_.has<HoldsPersonal>(*now)) {
-            chunk.setEntity(cell, EnderChest{});
-        } else if (now && types_.has<Displays>(*now)) {
-            chunk.setEntity(cell, ItemFrame{});
+        if (auto entity = now ? newEntity(types_, *now) : std::nullopt) {
+            chunk.setEntity(cell, std::move(*entity));
         }
     }
+
+    std::optional<BlockEntity> newEntity(const BlockRegistry& types, const Block& block) {
+        if (const auto* holds = types.get<Holds>(block)) {
+            return Container{std::vector<ItemStack>(static_cast<std::size_t>(holds->slots))};
+        }
+        if (types.has<Smelter>(block)) {
+            return Furnace{};
+        }
+        if (types.has<HoldsPersonal>(block)) {
+            return EnderChest{};
+        }
+        if (types.has<Displays>(block)) {
+            return ItemFrame{};
+        }
+        if (types.has<HoldsText>(block)) {
+            return Sign{};
+        }
+        return std::nullopt;
+    }
+
     std::vector<ChunkCopy> BlockStorage::beginSave() {
         saving_ = std::exchange(modified_, {});
         std::vector<ChunkCopy> copies;

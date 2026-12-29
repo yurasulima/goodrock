@@ -8,7 +8,7 @@
 
 namespace gc::world {
     Chunk ChunkSource::load(int cx, int cz) const {
-        const auto data = store_ ? store_->get(chunkKey(cx, cz)) : std::nullopt;
+        const auto data = store_ && generator_->keepsChanges() ? store_->get(chunkKey(cx, cz)) : std::nullopt;
         if (data) {
             try {
                 return unpackChunk(*data);

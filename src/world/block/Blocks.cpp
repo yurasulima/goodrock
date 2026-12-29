@@ -12,6 +12,7 @@ namespace gc::world {
         constexpr auto DIRECTION = number("direction", 3);
         constexpr auto DOOR_HINGE_BIT = flag("door_hinge_bit");
         constexpr auto FACING_DIRECTION = number("facing_direction", 5);
+        constexpr auto GROUND_SIGN_DIRECTION = number("ground_sign_direction", 15);
         constexpr auto INFINIBURN_BIT = flag("infiniburn_bit");
         constexpr auto ITEM_FRAME_MAP_BIT = flag("item_frame_map_bit");
         constexpr auto ITEM_FRAME_PHOTO_BIT = flag("item_frame_photo_bit");
@@ -134,6 +135,9 @@ namespace gc::world {
         registry.add("minecraft:bookshelf", Mineable{1.5f, ToolKind::AXE}, Loot{"minecraft:book"});
         registry.add("minecraft:chest", {CARDINAL_DIRECTION}, Mineable{2.5f, ToolKind::AXE}, Holds{27}, FacesPlayer{},
                      OpensWindow{WindowType::CHEST}, Pairs{}, Waterloggable{});
+        // предмета й редагування ще немає, тому не випадає нічого; текст пишуть генератори
+        registry.add("minecraft:standing_sign", {GROUND_SIGN_DIRECTION}, Mineable{1.f, ToolKind::AXE}, Loot{},
+                     Collision{false}, HoldsText{}, Waterloggable{});
         registry.add("minecraft:crafting_table", Mineable{2.5f, ToolKind::AXE}, OpensWindow{WindowType::WORKBENCH});
 
         registry.add("minecraft:ender_chest", {CARDINAL_DIRECTION}, Mineable{22.5f, ToolKind::PICKAXE, ToolTier::WOOD},

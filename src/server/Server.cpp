@@ -870,7 +870,7 @@ namespace gc::server {
                 const auto* entity = layer == 0 ? world_.blocks().entity(x, y, z) : nullptr;
                 if (entity) {
                     session->sendPacket(protocol::BlockActorDataPacket{nameOf(*entity), x, y, z, pairFor(*entity, x, z),
-                                                                       framedIn(*entity)});
+                                                                       framedIn(*entity), textOf(*entity)});
                 }
             }
         }
@@ -1097,7 +1097,7 @@ namespace gc::server {
                 protocol::UpdateBlockPacket{at.x, at.y, at.z, world_.blocks().getLiquid(at.x, at.y, at.z), 1});
         if (const auto* entity = world_.blocks().entity(at.x, at.y, at.z)) {  // інакше рамка здавалася б порожньою
             session.sendPacket(protocol::BlockActorDataPacket{nameOf(*entity), at.x, at.y, at.z,
-                                                              pairFor(*entity, at.x, at.z), framedIn(*entity)});
+                                                              pairFor(*entity, at.x, at.z), framedIn(*entity), textOf(*entity)});
         }
     }
 }  // namespace gc::server

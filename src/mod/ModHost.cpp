@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "Picture.hpp"
+#include "entity/Mobs.hpp"
 #include "protocol/packets/TextPacket.hpp"
 #include "world/item/Items.hpp"
 
@@ -66,6 +67,19 @@ namespace gc::mod {
     bool ModServer::setBlock(goodrock::Position where, std::string_view block) {
         const auto* found = world_.blocks().types().find(block);
         return found && world_.blocks().setBlock(where.x, where.y, where.z, found->hash);
+    }
+
+    bool ModServer::spawnMob(std::string_view mob, goodrock::Position where, bool walks) {
+        const auto type = entity::findMob(mob);
+        if (type.empty()) {
+            return false;
+        }
+        world_.commands().push(game::SpawnMob{.position = {.x = static_cast<float>(where.x) + 0.5f,
+                                                           .y = static_cast<float>(where.y),
+                                                           .z = static_cast<float>(where.z) + 0.5f},
+                                              .type = type,
+                                              .walks = walks});
+        return true;
     }
 
     bool ModServer::setMap(std::string_view picture, std::span<const goodrock::Color> pixels) {

@@ -35,7 +35,7 @@ namespace gc::game {
             const float x = static_cast<float>(center.x - 68) + static_cast<float>(i % side) * step;
             const float z = static_cast<float>(center.z - 68) + static_cast<float>(i / side) * step;
             const int ground = generator.surfaceHeight(static_cast<int>(std::floor(x)), static_cast<int>(std::floor(z)));
-            commands_.push(SpawnMob{{.x = x, .y = static_cast<float>(ground + 1), .z = z}});
+            commands_.push(SpawnMob{.position = {.x = x, .y = static_cast<float>(ground + 1), .z = z}});
         }
     }
 
@@ -76,7 +76,10 @@ namespace gc::game {
                 const auto id = nextId_++;
                 registry_.emplace<entity::Position>(e, spawn->position);
                 registry_.emplace<entity::Velocity>(e, 0.f, 0.f, 0.f);
-                registry_.emplace<entity::Wander>(e, 0.f, static_cast<std::uint32_t>(id) * 2654435761u);
+                registry_.emplace<entity::Mob>(e, spawn->type);
+                if (spawn->walks) {
+                    registry_.emplace<entity::Wander>(e, 0.f, static_cast<std::uint32_t>(id) * 2654435761u);
+                }
                 registry_.emplace<entity::NetworkActor>(e, id);
             } else if (const auto* drop = std::get_if<SpawnItem>(&command)) {
                 const auto e = registry_.create();

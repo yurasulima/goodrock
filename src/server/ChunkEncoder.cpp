@@ -30,6 +30,9 @@ namespace gc::server {
         if (std::holds_alternative<world::ItemFrame>(entity)) {
             return "ItemFrame";
         }
+        if (std::holds_alternative<world::Sign>(entity)) {
+            return "Sign";
+        }
         return std::holds_alternative<world::Furnace>(entity) ? "Furnace" : "Chest";
     }
 
@@ -55,6 +58,11 @@ namespace gc::server {
                                     .damage = stack.damage,
                                     .map = stack.map,
                                     .degrees = static_cast<float>(frame->turns) * 45.f};
+    }
+
+    std::optional<std::string> textOf(const world::BlockEntity& entity) {
+        const auto* sign = std::get_if<world::Sign>(&entity);
+        return sign ? std::optional{sign->text} : std::nullopt;
     }
 
     std::vector<std::uint8_t> encodeChunk(const world::Chunk& chunk, int cx, int cz) {
@@ -85,7 +93,8 @@ namespace gc::server {
             const int x = cx * 16 + local.x;
             const int z = cz * 16 + local.z;
             protocol::writeBlockEntity(writer, nameOf(entity), x, local.y, z, pairFor(entity, x, z),
-                                       framedIn(entity));
+                                       framedIn(entity),
+                                       textOf(entity));
         }
         return writer.data();
     }

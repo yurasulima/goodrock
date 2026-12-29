@@ -84,6 +84,7 @@ namespace gc::world {
                 {"warped", {58, 142, 140}},
                 {"wooden_door", WOOD},
                 {"trapdoor", WOOD},
+                {"standing_sign", WOOD},
                 {"chest", WOOD},
                 {"crafting_table", WOOD},
                 {"frame", WOOD},

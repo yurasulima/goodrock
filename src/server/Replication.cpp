@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <numbers>
+#include <string>
 #include <utility>
 
 #include "entity/Components.hpp"
@@ -90,7 +91,7 @@ namespace gc::server {
                     session.sendPacket(protocol::ItemCountPacket{id, item->count});
                 }
             } else if (!isKnown) {
-                session.sendPacket(protocol::AddActorPacket{id, "minecraft:zombie", at});
+                session.sendPacket(protocol::AddActorPacket{id, std::string{registry.get<entity::Mob>(e).type}, at});
             } else {
                 const auto yaw = yawByte(registry.get<entity::Velocity>(e));
                 session.sendPacket(protocol::MoveActorAbsolutePacket{id, at, yaw});

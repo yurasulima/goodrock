@@ -98,6 +98,10 @@ namespace gc::world {
             w.varuint(static_cast<std::uint64_t>(frame.turns));
         }
 
+        void packEntity(core::BinaryWriter& w, const Sign& sign) {
+            w.string(sign.text);
+        }
+
         Container unpackContainer(core::BinaryReader& r, int version) {
             Container container{unpackSlots(r, version)};
             if (version >= 3) {
@@ -134,6 +138,8 @@ namespace gc::world {
                     return EnderChest{};
                 case 3:
                     return unpackFrame(r, version);
+                case 4:
+                    return Sign{.slots = {}, .text = r.string()};
                 default:
                     throw std::runtime_error("невідома блок-сутність");
             }

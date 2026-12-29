@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
 #include <variant>
 #include <vector>
 
@@ -41,10 +42,16 @@ namespace gc::world {
         int turns = 0;  // по 45 градусів, від 0 до 7
     };
 
+    // табличка: рядки тексту розділені \n
+    struct Sign {
+        std::array<ItemStack, 0> slots;
+        std::string text;
+    };
+
     // Дані одного блока, яким замало хеша стану.
     // Нові види дописувати лише в кінець: місце в списку записується на диск
 
-    using BlockEntity = std::variant<Container, Furnace, EnderChest, ItemFrame>;
+    using BlockEntity = std::variant<Container, Furnace, EnderChest, ItemFrame, Sign>;
     // усе, що лежить у блоці, хоч би що це було
     inline std::span<ItemStack> slotsOf(BlockEntity& entity) {
         return std::visit([](auto& data) { return std::span<ItemStack>{data.slots}; }, entity);

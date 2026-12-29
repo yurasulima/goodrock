@@ -55,6 +55,7 @@ namespace gc::mod {
         void addCommand(std::string_view name, goodrock::Command command) override;
         std::string_view blockAt(goodrock::Position where) const override;
         bool setBlock(goodrock::Position where, std::string_view block) override;
+        bool spawnMob(std::string_view mob, goodrock::Position where, bool walks) override;
         bool setMap(std::string_view picture, std::span<const goodrock::Color> pixels) override;
         bool loadMap(std::string_view picture, std::string_view file) override;
 

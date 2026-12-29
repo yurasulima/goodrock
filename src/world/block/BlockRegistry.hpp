@@ -60,6 +60,9 @@ namespace gc::world {
     // компонент: рамка на стіні, показує один предмет; потребує facing_direction та item_frame_map_bit
     struct Displays {};
 
+    // компонент: табличка, зберігає текст
+    struct HoldsText {};
+
     // компонент: блок повертається лицем до гравця; потребує minecraft:cardinal_direction
     struct FacesPlayer {};
     // компонент: піч; холодна й розпалена це два різні види блоків, а дані в них спільні

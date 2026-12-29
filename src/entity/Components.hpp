@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <string_view>
 
 namespace gc::entity {
 
@@ -13,6 +14,10 @@ namespace gc::entity {
     };
     struct NetworkActor {
         std::uint64_t runtimeId;
+    };
+    // вид моба; назва з entity::MOBS
+    struct Mob {
+        std::string_view type;
     };
     struct Wander {
         float timeLeft;      // секунд до зміни напрямку

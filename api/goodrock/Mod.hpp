@@ -2,13 +2,15 @@
 
 #include <cstdint>
 #include <functional>
+#include <initializer_list>
 #include <memory>
 #include <span>
 #include <string_view>
+#include <variant>
 
 namespace goodrock {
     // збільшуємо щоразу, коли міняється будь-який клас у цьому файлі
-    inline constexpr int API_VERSION = 2;
+    inline constexpr int API_VERSION = 3;
 
     struct Position {
         int x = 0;
@@ -54,6 +56,10 @@ namespace goodrock {
         // false: немає такого блока або чанк не завантажений
         virtual bool setBlock(Position where, std::string_view block) = 0;
 
+        // Ставить моба ногами в блок where. walks: чи блукає, чи стоїть на місці.
+        // false: ядро такого моба не знає. Моби не зберігаються, після перезапуску їх треба ставити знову
+        virtual bool spawnMob(std::string_view mob, Position where, bool walks = true) = 0;
+
         // Картинки для мап. Назва одна на всі моди, тому починай її з назви свого: "hello:logo".
         // Картинка зберігається у світі, тож мапа не зникне, навіть якщо мод прибрати.
         // Давати ту саму картинку щоразу в onEnable можна: вдруге вона не записується.
@@ -71,12 +77,20 @@ namespace goodrock {
     // номер блока для генератора; назву перетворюємо на номер один раз, а не для кожного блока
     using BlockId = std::int32_t;
 
+    // одна властивість блока: {"pillar_axis", "x"}, {"open_bit", true}, {"growth", 7}
+    struct BlockState {
+        std::string_view name;
+        std::variant<bool, int, std::string_view> value;
+    };
+
     // чанк, який зараз генерується: x і z від 0 до 15, y від -64 до 319, спершу все повітря
     class Chunk {
     public:
         virtual void setBlock(int x, int y, int z, BlockId block) = 0;
         // стовпчик від fromY до toY включно
         virtual void fill(int x, int z, int fromY, int toY, BlockId block) = 0;
+        // табличка з текстом, рядки розділяє \n; sign: блок таблички, наприклад minecraft:standing_sign
+        virtual void setSign(int x, int y, int z, BlockId sign, std::string_view text) = 0;
 
     protected:
         ~Chunk() = default;
@@ -91,6 +105,10 @@ namespace goodrock {
         virtual void generate(Chunk& chunk, int chunkX, int chunkZ) const = 0;
         virtual int surfaceHeight(int x, int z) const = 0;  // y найвищого блока землі
         virtual Position spawn() const = 0;                 // блок, у якому ноги гравця
+        // false: зміни в чанках не зберігаються, світ щоразу такий, як його створив генератор
+        virtual bool keepsChanges() const {
+            return true;
+        }
     };
 
     using GeneratorFactory = std::function<std::unique_ptr<Generator>(std::uint32_t seed)>;
@@ -99,6 +117,11 @@ namespace goodrock {
     class Registry {
     public:
         virtual BlockId block(std::string_view name) const = 0;  // виняток, якщо такого блока немає
+        // Той самий блок з іншими властивостями: block("minecraft:oak_log", {{"pillar_axis", "x"}}).
+        // Властивість чи значення, яких у блока немає, пропускає
+        virtual BlockId block(std::string_view name, std::initializer_list<BlockState> states) const = 0;
+        virtual bool hasBlock(std::string_view name) const = 0;
+        virtual bool hasMob(std::string_view name) const = 0;
         virtual void addGenerator(std::string_view name, GeneratorFactory make) = 0;
 
     protected:

@@ -2,7 +2,9 @@
 
 #include <cstdint>
 #include <optional>
+#include <string>
 #include <string_view>
+#include <utility>
 
 #include "Packet.hpp"
 
@@ -22,7 +24,8 @@ namespace gc::protocol {
 
     // Блок-сутність для клієнта, мережевий NBT. Вміст скрині сюди не входить: його шле вікно
     inline void writeBlockEntity(BinaryWriter& w, std::string_view name, int x, int y, int z,
-                                 std::optional<ChestPair> pair = {}, std::optional<FramedItem> framed = {}) {
+                                 std::optional<ChestPair> pair = {}, std::optional<FramedItem> framed = {},
+                                 const std::optional<std::string>& text = {}) {
         const auto integer = [&w](std::string_view key, int value) {
             w.u8(3);
             w.string(key);
@@ -76,20 +79,35 @@ namespace gc::protocol {
             real("ItemRotation", framed->degrees);
             real("ItemDropChance", 1.f);
         }
+        if (text) {
+            const auto side = [&](std::string_view key, std::string_view words) {
+                compound(key);
+                w.u8(8);  // рядок
+                w.string("Text");
+                w.string(words);
+                integer("SignTextColor", static_cast<std::int32_t>(0xff000000));  // чорний
+                w.u8(0);
+            };
+            side("FrontText", *text);
+            side("BackText", "");
+            w.u8(1);  // байт
+            w.string("IsWaxed");
+            w.u8(1);  // навощена: клієнт не пропонує її редагувати
+        }
         w.u8(0);  // кінець compound
     }
 
     class BlockActorDataPacket final : public OutboundPacket {
     public:
         BlockActorDataPacket(std::string_view name, int x, int y, int z, std::optional<ChestPair> pair = {},
-                             std::optional<FramedItem> framed = {})
-            : name_{name}, x_{x}, y_{y}, z_{z}, pair_{pair}, framed_{framed} {}
+                             std::optional<FramedItem> framed = {}, std::optional<std::string> text = {})
+            : name_{name}, x_{x}, y_{y}, z_{z}, pair_{pair}, framed_{framed}, text_{std::move(text)} {}
         PacketId id() const override {
             return PacketId::BLOCK_ACTOR_DATA;
         }
         void write(BinaryWriter& w) const override {
             w.blockPos(x_, y_, z_);
-            writeBlockEntity(w, name_, x_, y_, z_, pair_, framed_);
+            writeBlockEntity(w, name_, x_, y_, z_, pair_, framed_, text_);
         }
 
     private:
@@ -97,5 +115,6 @@ namespace gc::protocol {
         int x_, y_, z_;
         std::optional<ChestPair> pair_;
         std::optional<FramedItem> framed_;
+        std::optional<std::string> text_;
     };
 }  // namespace gc::protocol

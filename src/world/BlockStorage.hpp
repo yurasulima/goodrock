@@ -1,6 +1,7 @@
     #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -22,6 +23,9 @@ namespace gc::world {
         std::int32_t block;
         int layer = 0;  // 0: сам блок, 1: вода, у якій він стоїть
     };
+
+    // порожні дані для щойно поставленого блока; нічого, якщо він їх не потребує
+    std::optional<BlockEntity> newEntity(const BlockRegistry& types, const Block& block);
 
     class BlockStorage {
     public:
