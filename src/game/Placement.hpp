@@ -50,6 +50,15 @@ namespace gc::game {
             return types.with(*state, {{"direction", direction}, {"upside_down_bit", top}});
         }
 
+        if (types.has<world::Stairs>(*state)) {
+            // піднімаються туди, куди дивиться гравець; числа ванільні
+            static constexpr std::array<std::int32_t, 4> DIRECTIONS{2, 1, 3, 0};  // південь, захід, північ, схід
+            const auto direction = DIRECTIONS.at(static_cast<std::size_t>(quarterOf(how.yaw)));
+            const bool top = how.face == 0 || (how.face != 1 && how.upperHalf);
+            return types.with(*state, {{"weirdo_direction", direction}, {"upside_down_bit", top}});
+        }
+
+
         if (types.has<world::FacesPlayer>(*state)) {
             // гравець дивиться на південь: блок лицем на північ
             static constexpr std::array<std::string_view, 4> FACING{"north", "east", "south", "west"};

@@ -57,7 +57,7 @@ namespace gc::world {
                 {"furnace", STONE},
                 {"ender_chest", STONE},
                 {"brick_block", RED},
-
+{"brick_stairs", RED},
                 {"oxidized_copper", {22, 126, 134}},
                 {"weathered_copper", {58, 142, 140}},
                 {"exposed_copper", {135, 107, 98}},

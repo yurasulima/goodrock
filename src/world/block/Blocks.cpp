@@ -23,8 +23,10 @@ namespace gc::world {
         constexpr auto UPDATE_BIT = flag("update_bit");
         constexpr auto UPPER_BLOCK_BIT = flag("upper_block_bit");
         constexpr auto UPSIDE_DOWN_BIT = flag("upside_down_bit");
+        constexpr auto WEIRDO_DIRECTION = number("weirdo_direction", 3);
         constexpr auto MOISTURIZED_AMOUNT = number("moisturized_amount", 7);
-
+        constexpr auto CORNER =
+                words("minecraft:corner", {"none", "inner_left", "inner_right", "outer_left", "outer_right"});
         constexpr auto GROWTH = number("growth", 7);
 
 
@@ -35,7 +37,7 @@ namespace gc::world {
         };
         constexpr std::initializer_list<BlockProperty> LEAVES{PERSISTENT_BIT, UPDATE_BIT};
         constexpr std::initializer_list<BlockProperty> TRAPDOOR{DIRECTION, OPEN_BIT, UPSIDE_DOWN_BIT};
-
+        constexpr std::initializer_list<BlockProperty> STAIRS{CORNER, UPSIDE_DOWN_BIT, WEIRDO_DIRECTION};
         // колоди й стовбури, кора з усіх боків, обтесані: усі лягають однаково
         constexpr std::string_view LOGS[]{
             "minecraft:oak_log", "minecraft:stripped_oak_log",
@@ -69,6 +71,32 @@ namespace gc::world {
     // Решта ванільних блоків з їхніми властивостями чекає в data/blocks.json
     BlockRegistry vanillaBlocks() {
         BlockRegistry registry;
+
+
+        registry.add("minecraft:oak_stairs", STAIRS, Mineable{2.f, ToolKind::AXE}, Stairs{}, Waterloggable{});
+        registry.add("minecraft:spruce_stairs", STAIRS, Mineable{2.f, ToolKind::AXE}, Stairs{}, Waterloggable{});
+        registry.add("minecraft:birch_stairs", STAIRS, Mineable{2.f, ToolKind::AXE}, Stairs{}, Waterloggable{});
+        registry.add("minecraft:jungle_stairs", STAIRS, Mineable{2.f, ToolKind::AXE}, Stairs{}, Waterloggable{});
+        registry.add("minecraft:acacia_stairs", STAIRS, Mineable{2.f, ToolKind::AXE}, Stairs{}, Waterloggable{});
+        registry.add("minecraft:dark_oak_stairs", STAIRS, Mineable{2.f, ToolKind::AXE}, Stairs{}, Waterloggable{});
+        // stone_stairs це сходинки з бруківки, а з каменю normal_stone_stairs
+        registry.add("minecraft:stone_stairs", STAIRS, Mineable{2.f, ToolKind::PICKAXE, ToolTier::WOOD}, Stairs{},
+                     Waterloggable{});
+        registry.add("minecraft:normal_stone_stairs", STAIRS, Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD},
+                     Stairs{}, Waterloggable{});
+        registry.add("minecraft:mossy_cobblestone_stairs", STAIRS, Mineable{2.f, ToolKind::PICKAXE, ToolTier::WOOD},
+                     Stairs{}, Waterloggable{});
+        registry.add("minecraft:stone_brick_stairs", STAIRS, Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD},
+                     Stairs{}, Waterloggable{});
+        registry.add("minecraft:brick_stairs", STAIRS, Mineable{2.f, ToolKind::PICKAXE, ToolTier::WOOD}, Stairs{},
+                     Waterloggable{});
+        registry.add("minecraft:sandstone_stairs", STAIRS, Mineable{0.8f, ToolKind::PICKAXE, ToolTier::WOOD}, Stairs{},
+                     Waterloggable{});
+        registry.add("minecraft:cobbled_deepslate_stairs", STAIRS, Mineable{3.5f, ToolKind::PICKAXE, ToolTier::WOOD},
+                     Stairs{}, Waterloggable{});
+
+
+
         registry.add("minecraft:wheat", {GROWTH}, Mineable{0.f}, Collision{false}, RandomTicks{},
                      Crop{"minecraft:wheat_seeds"}, NeedsGround{});
 

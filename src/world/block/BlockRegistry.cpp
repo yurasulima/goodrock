@@ -80,7 +80,16 @@ namespace gc::world {
         // якщо вимкнути й нічого не змінилося, прапорець і так був вимкнений
         return with(block, {{flag, false}}) != block.hash;
     }
-
+    int BlockRegistry::valueOf(const Block& block, std::string_view key) const {
+        int rest = block.index;
+        for (const auto& property : types_.get<States>(block.type).properties) {
+            if (property.key == key) {
+                return rest % property.count;
+            }
+            rest /= property.count;
+        }
+        return 0;
+    }
     bool BlockRegistry::isSolid(std::int32_t hash) const {
         const auto* block = find(hash);
         return !block || block->solid;
