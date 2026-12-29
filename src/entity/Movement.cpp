@@ -50,7 +50,7 @@ namespace gc::entity {
 
             const float y = p.y + v.y * dt;
             if (v.y < 0.f && solid(blocks, p.x, y, p.z)) {
-                p.y = std::floor(y) + 1.f;  // стаємо на блок
+                p.y = std::floor(y) + 1.f;
                 v.y = 0.f;
             } else {
                 p.y = y;

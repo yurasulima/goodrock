@@ -12,7 +12,6 @@ namespace gc::game {
     // чи є за рамкою стіна; face: грань стіни, по якій клацнули
     bool canHang(const world::BlockStorage& blocks, core::BlockPos at, int face);
 
-    // рамки, що висять на цьому блоці
     std::vector<core::BlockPos> framesOn(const world::BlockStorage& blocks, core::BlockPos wall);
 
     // клік: порожня бере предмет із руки, повна повертає свій; nullopt, якщо це не рамка

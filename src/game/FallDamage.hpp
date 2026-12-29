@@ -33,7 +33,6 @@ namespace gc::game {
         return height <= SAFE_HEIGHT ? 0 : static_cast<int>(std::floor(height - SAFE_HEIGHT));
     }
 
-    // чи є під ногами твердий блок
     bool isStanding(const world::BlockStorage& blocks, const entity::Position& feet);
     bool isInWater(const world::BlockStorage& blocks, const entity::Position& feet);
 }  // namespace gc::game

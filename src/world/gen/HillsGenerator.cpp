@@ -232,7 +232,6 @@ namespace gc::world {
             return memory.points;
         }
 
-        // Один стовпчик світу
         struct Column {
             int ground;     // y верхнього блока землі
             int water = 0;  // y верхнього блока стоячої води, 0 якщо тут сухо

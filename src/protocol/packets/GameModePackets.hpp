@@ -3,7 +3,6 @@
 #include "Packet.hpp"
 
 namespace gc::protocol {
-    // перемикає режим гри в клієнті
     class SetPlayerGameTypePacket final : public OutboundPacket {
     public:
         explicit SetPlayerGameTypePacket(int mode) : mode_{mode} {}
@@ -18,7 +17,6 @@ namespace gc::protocol {
         int mode_;
     };
 
-    // що гравцеві дозволено робити
     class UpdateAbilitiesPacket final : public OutboundPacket {
     public:
         explicit UpdateAbilitiesPacket(bool creative) : creative_{creative} {}

@@ -13,7 +13,6 @@ namespace gc::game {
     inline constexpr core::Vec3 SPAWN{8.f, 18.f, 8.f};
     inline constexpr int MAX_HEALTH = 20;  // десять сердець, 1 це пів серця
 
-    // усе, що пам'ятаємо про гравця між заходами
     using EnderSlots = std::array<ItemStack, 27>;  // особиста скриня, одна на всі ендер-скрині світу
     struct PlayerData {
         core::Vec3 position = SPAWN;  // ноги
@@ -26,7 +25,7 @@ namespace gc::game {
         EnderSlots enderChest{};
     };
 
-    PlayerData newPlayer();  // хто зайшов уперше
+    PlayerData newPlayer();
     std::string playerKey(const std::string& xuid);
     std::vector<std::uint8_t> packPlayer(const PlayerData& player);
     // std::exception, якщо дані зіпсовані

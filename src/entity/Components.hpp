@@ -5,7 +5,7 @@
 
 namespace gc::entity {
 
-    struct Player {};  // мітка: ця сутність гравець
+    struct Player {};
     struct Position {
         float x, y, z;
     };
@@ -23,7 +23,6 @@ namespace gc::entity {
         float timeLeft;      // секунд до зміни напрямку
         std::uint32_t seed;  // власний генератор кожного моба, не 0
     };
-    // предмет, що лежить на землі
     struct DroppedItem {
         std::int16_t id;
         std::uint8_t count;

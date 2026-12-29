@@ -47,7 +47,6 @@ namespace gc::world {
 
         registry.add("minecraft:ender_chest", 130, Category::ITEMS);
         registry.add("minecraft:ender_eye", 437, Category::ITEMS);
-        // двері
         registry.add("minecraft:wooden_door", 362, Category::CONSTRUCTION);
         registry.add("minecraft:spruce_door", 563, Category::CONSTRUCTION);
         registry.add("minecraft:birch_door", 564, Category::CONSTRUCTION);
@@ -71,7 +70,6 @@ namespace gc::world {
         registry.add("minecraft:waxed_weathered_copper_door", -790, Category::CONSTRUCTION);
         registry.add("minecraft:waxed_oxidized_copper_door", -791, Category::CONSTRUCTION);
 
-        // люки
         registry.add("minecraft:trapdoor", 96, Category::CONSTRUCTION);
         registry.add("minecraft:spruce_trapdoor", -149, Category::CONSTRUCTION);
         registry.add("minecraft:birch_trapdoor", -146, Category::CONSTRUCTION);
@@ -95,7 +93,6 @@ namespace gc::world {
         registry.add("minecraft:waxed_weathered_copper_trapdoor", -798, Category::CONSTRUCTION);
         registry.add("minecraft:waxed_oxidized_copper_trapdoor", -799, Category::CONSTRUCTION);
 
-        // колоди
         registry.add("minecraft:stripped_oak_log", -10, Category::NATURE);
         registry.add("minecraft:spruce_log", -569, Category::NATURE);
         registry.add("minecraft:stripped_spruce_log", -5, Category::NATURE);

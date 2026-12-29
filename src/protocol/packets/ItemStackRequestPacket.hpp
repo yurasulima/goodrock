@@ -28,7 +28,6 @@ namespace gc::protocol {
         std::vector<StackAction> actions;
     };
 
-    // клієнт просить щось змінити в інвентарі
     class ItemStackRequestPacket final : public InboundPacket {
     public:
         PacketId id() const override {

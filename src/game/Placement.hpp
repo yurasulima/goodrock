@@ -10,7 +10,6 @@
 #include "world/block/BlockRegistry.hpp"
 
 namespace gc::game {
-    // як гравець ставить блок
     struct Placement {
         int face;        // грань сусіда: 0 низ, 1 верх, 2 північ, 3 південь, 4 захід, 5 схід
         bool upperHalf;  // клацнув у верхню половину грані

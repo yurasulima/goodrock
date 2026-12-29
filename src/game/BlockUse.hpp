@@ -8,7 +8,6 @@
 #include "world/item/Tool.hpp"
 
 namespace gc::game {
-    // клік по блоку: куди, чим і як
     struct BlockUse {
         core::BlockPos at;
         int face;                           // 0 низ, 1 верх, 2 північ, 3 південь, 4 захід, 5 схід
@@ -17,16 +16,16 @@ namespace gc::game {
         std::uint16_t damage = 0;           // скільки разів ним уже скористалися
         std::int64_t map = 0;               // яка це мапа, 0: не мапа
         const world::Tool* tool = nullptr;  // якщо цим предметом ще й працюють
-        float yaw = 0.f;                    // куди дивиться гравець
+        float yaw = 0.f;
         bool sneaking = false;
         bool repeated = false;  // кнопку тримають: це повтор, а не новий клік
     };
 
     enum class UseResult {
-        NOTHING,     // клік нічого не дав
+        NOTHING,
         DONE,        // двері чи люк відчинено або зачинено
         WINDOW,      // треба показати гравцеві вікно цього блока
-        TOOL_WORN,   // попрацював інструментом
+        TOOL_WORN,
         ITEM_SPENT,  // предмет став блоком
         ITEM_SWAPPED,  // предмет став іншим: порожнє відро повним або навпаки
         REFUSED,     // хотів поставити блок, але тут не можна

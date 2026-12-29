@@ -268,7 +268,7 @@ TEST_CASE("клік по верстаку показує вікно, і двер
     client.session->setPlayer(player);
     client.move({8.5f, 16.f, 8.5f});
     server.tick();
-    client.click(10, 15, 8, 1, 0);  // ставимо
+    client.click(10, 15, 8, 1, 0);
     server.tick();
     client.take();
 

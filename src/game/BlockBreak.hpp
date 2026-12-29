@@ -14,7 +14,6 @@ namespace gc::game {
     // Уміст скрині чи печі висипається; false, якщо тут немає світу
     bool removeBlock(World& world, core::BlockPos at);
 
-    // предмет вискакує з блока
     void popItem(World& world, core::BlockPos at, const world::ItemStack& stack);
 
     // вода змила рослину: та випадає предметом, як і від удару рукою

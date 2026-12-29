@@ -24,7 +24,7 @@ namespace gc::world {
         bool empty() const {
             return name.empty();
         }
-        bool accepts(std::int16_t item) const;  // чи підходить цей предмет
+        bool accepts(std::int16_t item) const;
     };
 
     struct Result {
@@ -37,10 +37,9 @@ namespace gc::world {
         char symbol;
         Ingredient ingredient;
     };
-    // де це роблять
     enum class Station : std::uint8_t { CRAFTING_TABLE, FURNACE };
     struct Recipe {
-        std::int16_t output;  // номер предмета, який вийде
+        std::int16_t output;
         int count;
         int width = 0;  // 0: без форми
         int height = 0;

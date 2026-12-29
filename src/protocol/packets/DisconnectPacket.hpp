@@ -5,7 +5,6 @@
 #include "Packet.hpp"
 
 namespace gc::protocol {
-    // відключає клієнта і показує йому причину
     class DisconnectPacket final : public OutboundPacket {
     public:
         static constexpr int SERVER_FULL = 25;

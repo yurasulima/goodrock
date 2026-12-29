@@ -31,7 +31,6 @@ namespace gc::server {
 
     using core::BlockPos;
 
-    // слот скрині чи печі, який щойно змінив гравець
     struct ContainerChange {
         game::ContainerBlocks container;
         std::uint8_t slot;
@@ -49,7 +48,7 @@ namespace gc::server {
 
         void setSender(Sender sender);
 
-        void flush(); // надсилає все, що накопичилося
+        void flush();
         void kick(int reason, std::string_view message);
 
         void close() {
@@ -77,7 +76,7 @@ namespace gc::server {
             refused_ = true;
         }
         void setPlayer(const game::PlayerData& data);
-        game::PlayerData savedPlayer() const;  // що зберегти
+        game::PlayerData savedPlayer() const;
         game::Player& player() {
             return player_;
         }
@@ -96,7 +95,6 @@ namespace gc::server {
             return state_ == State::IN_GAME;
         }
 
-        // клієнт уже попросив чанки, а ми їх ще не надіслали
         bool waitsForChunks() const {
             return state_ == State::SPAWNING && sentRadius_ > 0 && !spawned_;
         }
@@ -152,7 +150,6 @@ namespace gc::server {
             return std::exchange(clickedAir_, false);
         }
 
-        // номери мап, картинки яких просить клієнт
         std::vector<std::int64_t> takeMapRequests() {
             return std::exchange(mapRequests_, {});
         }
@@ -278,7 +275,7 @@ namespace gc::server {
         State state_ = State::LOGIN;
         bool refused_ = false;
         bool spawned_ = false;
-        protocol::Vec3 spawn_; // де гравець з'явиться
+        protocol::Vec3 spawn_;
         std::int64_t worldTime_ = 0;
         std::optional<protocol::Vec3> position_;
         int staleMoves_ = 0; // скільки ще пакетів зі старим місцем пробачимо після телепорту

@@ -146,7 +146,7 @@ TEST_CASE("падіння забирає серця, і всі бачать уд
     CHECK_FALSE(f.player.session->player().isDead());
     CHECK(f.player.session->savedPlayer().health == 13);
 
-    CHECK_FALSE(shownHealth(f.fall(2.f)).has_value());  // невисоко
+    CHECK_FALSE(shownHealth(f.fall(2.f)).has_value());
 }
 
 TEST_CASE("приземлення посеред пачки пакетів не губиться") {

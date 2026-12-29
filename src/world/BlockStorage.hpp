@@ -49,7 +49,6 @@ namespace gc::world {
         // false, якщо цей блок води не тримає або вона там уже така
         bool setLiquid(int x, int y, int z, std::int32_t liquid);
 
-        // віддає зміни, накопичені з минулого виклику
         std::vector<BlockChange> takeChanges() {
             return std::exchange(changes_, {});
         }
@@ -70,7 +69,6 @@ namespace gc::world {
         const BlockEntity* entity(int x, int y, int z) const;
         // те саме, але для зміни: чанк потрапить у наступне збереження
         BlockEntity* editEntity(int x, int y, int z);
-        // види блоків цього світу
         const BlockRegistry& types() const {
             return types_;
         }

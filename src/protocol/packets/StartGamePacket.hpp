@@ -23,7 +23,7 @@ namespace gc::protocol {
         float pitch_;
         float yaw_;
         int gameMode_;
-        std::int64_t time_;  // котра година у світі
+        std::int64_t time_;
         std::span<const GameRule> rules_;
     };
 }  // namespace gc::protocol

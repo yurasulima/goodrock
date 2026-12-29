@@ -16,7 +16,7 @@ namespace gc::world {
 
         std::string_view key;
         Kind kind;
-        int count;                                 // скільки різних значень
+        int count;
         std::array<std::string_view, 12> words{};  // тільки для WORD
 
         constexpr BlockState state(int index) const {
@@ -31,7 +31,6 @@ namespace gc::world {
         }
     };
 
-    // так або ні
     constexpr BlockProperty flag(std::string_view key) {
         return {.key = key, .kind = BlockProperty::Kind::FLAG, .count = 2};
     }
@@ -41,7 +40,6 @@ namespace gc::world {
         return {.key = key, .kind = BlockProperty::Kind::NUMBER, .count = max + 1};
     }
 
-    // одне зі слів
     constexpr BlockProperty words(std::string_view key, std::initializer_list<std::string_view> values) {
         BlockProperty property{.key = key, .kind = BlockProperty::Kind::WORD, .count = static_cast<int>(values.size())};
         std::ranges::copy(values, property.words.begin());

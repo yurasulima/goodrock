@@ -16,7 +16,7 @@ namespace gc::game {
     // Картинки мап. Ті, що вже є у світі, читаються з бази, коли вперше знадобляться
     class Maps {
     public:
-        static constexpr int SIZE = 128;  // мапа завжди 128×128 точок
+        static constexpr int SIZE = 128;
         static constexpr std::size_t BYTES = SIZE * SIZE * 4;
 
         // рядок за рядком згори, на кожну точку чотири байти: червоний, зелений, синій, непрозорість
@@ -117,7 +117,6 @@ namespace gc::game {
         std::vector<TileChange> takeTiles() {
             return std::exchange(tiles_, {});
         }
-        // що треба записати у світ
         std::unordered_set<std::int64_t> takeUnsaved() {
             return std::exchange(unsaved_, {});
         }

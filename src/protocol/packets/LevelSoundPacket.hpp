@@ -6,7 +6,6 @@
 #include "Packet.hpp"
 
 namespace gc::protocol {
-    // звук у точці світу
     class LevelSoundPacket final : public OutboundPacket {
     public:
         static constexpr std::string_view DOOR_OPEN = "door.open";

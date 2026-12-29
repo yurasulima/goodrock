@@ -47,7 +47,7 @@ namespace gc::game {
             }
             const auto* recipe = recipeFor(furnace);
             if (const int time = burnTime(furnace); furnace.burnLeft == 0 && recipe && time > 0) {
-                furnace.burnLeft = furnace.burnTotal = time;  // підкидаємо паливо
+                furnace.burnLeft = furnace.burnTotal = time;
                 takeOne(furnace.slots[Furnace::FUEL]);
             }
             if (furnace.burnLeft == 0) {

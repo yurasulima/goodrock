@@ -45,7 +45,6 @@ namespace gc::game {
                 remove(world, above, true);
                 dropLoot(world, above, hash);
             }
-            // рамки, що висіли на цьому блоці, теж
             for (const auto& frame : framesOn(blocks, at)) {
                 const auto hanging = blocks.getBlock(frame.x, frame.y, frame.z);
                 remove(world, frame, true);
@@ -94,7 +93,6 @@ namespace gc::game {
         }
         const auto* item = world::dropOf(types, *state, tool);
         const auto* loot = types.get<world::Loot>(*state);
-        // випадає true з імовірністю chance
         std::bernoulli_distribution lucky{loot ? loot->chance : 1.f};
         if (item && lucky(world.random())) {
             popItem(world, at, {.id = item->id, .count = static_cast<std::uint8_t>(loot ? loot->count : 1)});

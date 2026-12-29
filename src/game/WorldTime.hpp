@@ -13,7 +13,6 @@ namespace gc::game {
     // клієнт отримує час 32-бітним числом, тому далі рахувати нема сенсу; це більше ніж півтора року гри
     inline constexpr std::int64_t MAX_TIME = 1'000'000'000;
 
-    // що просять зробити з часом командою
     struct TimeChange {
         bool add;  // true: додати ticks до поточного часу, false: поставити саме стільки
         std::int64_t ticks;

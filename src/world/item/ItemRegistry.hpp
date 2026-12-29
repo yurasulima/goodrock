@@ -21,7 +21,6 @@ namespace gc::world {
         std::string_view liquid;  // який блок усередині; порожньо: відро порожнє
     };
 
-    // компонент: це їдять
     struct Food {
         int nutrition;     // скільки повертає шкалі голоду
         float saturation;  // наскільки ситна: більше число, довший запас
@@ -113,6 +112,5 @@ namespace gc::world {
         std::unordered_map<std::string_view, std::vector<std::int16_t>> tags_;
     };
 
-    // усі предмети, які знає ядро
     ItemRegistry vanillaItems();
 }  // namespace gc::world

@@ -81,7 +81,7 @@ namespace gc::world {
         registry.add("minecraft:bedrock", {INFINIBURN_BIT});
 
         registry.add("minecraft:grass_block", Mineable{0.6f, ToolKind::SHOVEL}, Loot{"minecraft:dirt"});
-        registry.add("minecraft:grass_path", Mineable{0.65f, ToolKind::SHOVEL}, Loot{"minecraft:dirt"}); // новий
+        registry.add("minecraft:grass_path", Mineable{0.65f, ToolKind::SHOVEL}, Loot{"minecraft:dirt"});
         registry.add("minecraft:farmland", {MOISTURIZED_AMOUNT}, Mineable{0.6f, ToolKind::SHOVEL}, Loot{"minecraft:dirt"},
                      RandomTicks{}, Farmland{});
         registry.add("minecraft:dirt", Mineable{0.5f, ToolKind::SHOVEL});
@@ -92,7 +92,6 @@ namespace gc::world {
         registry.add("minecraft:mycelium", Mineable{0.6f, ToolKind::SHOVEL}, Loot{"minecraft:dirt"});
         registry.add("minecraft:red_sand", Mineable{0.5f, ToolKind::SHOVEL});
         registry.add("minecraft:clay", Mineable{0.6f, ToolKind::SHOVEL}, Loot{"minecraft:clay_ball"});
-        //камінь
         registry.add("minecraft:stone", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD},
                      Loot{"minecraft:cobblestone"});
         registry.add("minecraft:deepslate", {PILLAR_AXIS}, Mineable{3.f, ToolKind::PICKAXE, ToolTier::WOOD}, Pillar{},
@@ -104,7 +103,6 @@ namespace gc::world {
         registry.add("minecraft:obsidian", Mineable{35.f, ToolKind::PICKAXE, ToolTier::DIAMOND});
         registry.add("minecraft:netherrack", Mineable{0.4f, ToolKind::PICKAXE, ToolTier::WOOD});
 
-        // дерево
         for (const auto name: LOGS) {
             registry.add(name, {PILLAR_AXIS}, Mineable{2.f, ToolKind::AXE}, Pillar{});
         }
@@ -157,7 +155,6 @@ namespace gc::world {
                      OpensWindow{WindowType::FURNACE}, Loot{FURNACE.cold});
 
 
-        // двері
         registry.add("minecraft:wooden_door", DOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Door{});
         registry.add("minecraft:spruce_door", DOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Door{});
         registry.add("minecraft:birch_door", DOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Door{});
@@ -182,7 +179,6 @@ namespace gc::world {
         // без Opens: залізні відкриває лише редстоун
         registry.add("minecraft:iron_door", DOOR, Mineable{5.f, ToolKind::PICKAXE}, Door{});
 
-        // люки
         registry.add("minecraft:trapdoor", TRAPDOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Trapdoor{});
         registry.add("minecraft:spruce_trapdoor", TRAPDOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Trapdoor{});
         registry.add("minecraft:birch_trapdoor", TRAPDOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Trapdoor{});
@@ -216,7 +212,6 @@ namespace gc::world {
         // залізний теж без Opens
         registry.add("minecraft:iron_trapdoor", TRAPDOOR, Mineable{5.f, ToolKind::PICKAXE, ToolTier::WOOD}, Trapdoor{});
 
-        // будівельні
         registry.add("minecraft:cobblestone", Mineable{2.f, ToolKind::PICKAXE, ToolTier::WOOD});
         registry.add("minecraft:mossy_cobblestone", Mineable{2.f, ToolKind::PICKAXE, ToolTier::WOOD});
         registry.add("minecraft:stone_bricks", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD});

@@ -69,7 +69,6 @@ namespace gc::server {
             return {static_cast<float>(x) + 0.5f, static_cast<float>(y) + 0.5f, static_cast<float>(z) + 0.5f};
         }
 
-        // як цей звук зветься в протоколі
         std::string_view soundName(game::Sound sound) {
             using Packet = protocol::LevelSoundPacket;
             switch (sound) {

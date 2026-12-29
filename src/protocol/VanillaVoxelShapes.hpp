@@ -8,7 +8,7 @@
 namespace gc::protocol {
     struct VoxelShapeName {
         std::string_view name;
-        std::uint16_t shape;  // номер форми
+        std::uint16_t shape;
     };
 
     inline constexpr std::size_t VOXEL_SHAPE_COUNT = 287;

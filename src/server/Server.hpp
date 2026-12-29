@@ -129,7 +129,7 @@ namespace gc::server {
         void sendMaps();                                             // картинки мап: кому треба і що змінилося
         void announce(const std::string& message);
         void changeTime(Session& session, const game::TimeChange& change);  // відповідь на /time
-        void sendTime();                          // показує всім, котра година
+        void sendTime();
         void sendStatus(Session& session) const;  // відповідь на /os
         void sendNearby(int x, int z, const protocol::OutboundPacket& packet, const Session* except = nullptr);
         // Показує гравцям поруч, що щойно зробили правила гри. breaker: хто зламав блок і вже сам
@@ -140,7 +140,7 @@ namespace gc::server {
         std::mutex mutex_;
         std::vector<std::shared_ptr<Session>> sessions_;
         std::unordered_map<Session*, PlayerLink> players_;  // лише ті, хто вже в грі
-        std::size_t maxPlayers_ = std::numeric_limits<std::size_t>::max();  // без обмеження
+        std::size_t maxPlayers_ = std::numeric_limits<std::size_t>::max();
         std::uint64_t tickCount_ = 0;
         bool blocksChanged_ = false;
         bool crashed_ = false;

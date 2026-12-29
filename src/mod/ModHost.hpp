@@ -19,7 +19,6 @@
 namespace gc::mod {
     using Announce = std::function<void(const std::string&)>;
 
-    // гравець очима модів
     class ModPlayer final : public goodrock::Player {
     public:
         ModPlayer(server::Session& session, game::Maps& maps, std::uint64_t id)
@@ -69,7 +68,6 @@ namespace gc::mod {
         std::unordered_map<std::string, goodrock::Command> commands_;
     };
 
-    // усі ввімкнені моди
     class ModHost {
     public:
         ModHost(game::World& world, Announce announce);

@@ -177,6 +177,5 @@ namespace gc::world {
         std::unordered_map<std::string_view, std::int32_t> firstStates_;
     };
 
-    // усі блоки, які знає ядро
     BlockRegistry vanillaBlocks();
 }  // namespace gc::world

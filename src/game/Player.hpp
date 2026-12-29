@@ -57,7 +57,6 @@ namespace gc::game {
         FallTracker& fall() {
             return fall_;
         }
-        // що зараз копає; порожньо, якщо нічого
         std::optional<Digging>& digging() {
             return digging_;
         }

@@ -34,7 +34,6 @@ namespace gc::game {
             commands_.push_back(std::move(command));
         }
 
-        // віддає все накопичене і лишає буфер порожнім
         std::vector<Command> take() {
             return std::exchange(commands_, {});
         }

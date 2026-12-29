@@ -6,7 +6,6 @@
 #include "world/item/Items.hpp"
 
 namespace gc::game {
-    // блок, який гравець зараз копає
     struct Digging {
         int x, y, z;
         int face;               // з якого боку, для частинок

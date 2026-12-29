@@ -4,7 +4,6 @@
 #include <cstdint>
 
 namespace gc::core {
-    // скільки ресурсів узяв увесь процес сервера
     struct ProcessUsage {
         std::uint64_t memory = 0;  // байтів ОЗП зараз
         std::uint64_t peakMemory = 0;
@@ -16,8 +15,8 @@ namespace gc::core {
     // Ловить Ctrl+C і закриття вікна: процес не вмирає одразу, а встигає зберегтися.
     // Викликати один раз, на початку main
     void catchShutdown();
-    void requestShutdown();    // зупинитися з власної волі, ніби натиснули Ctrl+C
-    bool shutdownRequested();  // true, коли сервер попросили зупинитися
+    void requestShutdown();  // зупинитися з власної волі, ніби натиснули Ctrl+C
+    bool shutdownRequested();
 
     // навантаження на процесор між двома викликами update
     class CpuMeter {

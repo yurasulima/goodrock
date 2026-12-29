@@ -5,7 +5,6 @@
 #include "Packet.hpp"
 
 namespace gc::protocol {
-    // дозволяє клієнту показати його власний інвентар
     // дозволяє клієнту показати вікно: власний інвентар, верстак тощо
     class ContainerOpenPacket final : public OutboundPacket {
     public:

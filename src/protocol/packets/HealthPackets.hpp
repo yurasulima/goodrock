@@ -6,7 +6,6 @@
 #include "protocol/Constants.hpp"
 
 namespace gc::protocol {
-    // скільки сердець показати; 0 відкриває екран смерті
     // скільки сердець і ніжок показати; нуль сердець відкриває екран смерті
     class UpdateHealthPacket final : public OutboundPacket {
     public:
