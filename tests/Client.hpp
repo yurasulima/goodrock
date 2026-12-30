@@ -201,6 +201,28 @@ namespace gc::test {
             send(PacketId::INVENTORY_TRANSACTION, w);
         }
 
+        // удар по істоті; action 0: клац правою кнопкою
+        void attack(std::uint64_t actor, int action = 1) {
+            BinaryWriter w;
+            w.varint(0);
+            w.boolean(false);
+            w.varuint(3);  // предмет по істоті
+            w.varuint(0);
+            w.varuint(actor);
+            w.varint(action);
+            w.varint(0);             // швидкий слот: сервер знає його сам
+            w.u8(0);                 // рука
+            w.le(std::uint16_t{0});  // предмет: сервер йому не вірить
+            w.le(std::uint16_t{0});
+            w.varuint(0);
+            w.boolean(false);
+            w.varuint(0);
+            w.string("");
+            w.vec3({});  // де гравець
+            w.vec3({});  // куди влучив
+            send(PacketId::INVENTORY_TRANSACTION, w);
+        }
+
         // вибирає швидкий слот; window 119: ліва рука
         void hold(int slot, int window = 0) {
             BinaryWriter w;
