@@ -14,6 +14,7 @@
 #include <utility>
 #include <string>
 #include <string_view>
+#include "world/item/Recipes.hpp"
 #include <variant>
 #include "ChunkEncoder.hpp"
 #include "Replication.hpp"
@@ -106,6 +107,8 @@ namespace gc::server {
           levelStore_{store},
           mapStore_{store},
           world_{protocol::CHUNK_RADIUS, source_, randomSeed} {
+        world::creativeMenu();
+        world::recipes();
         world_.setTime(levelStore_.load().time);
         world_.maps().setSource([this](std::int64_t id) { return mapStore_.load(id); });
     }
