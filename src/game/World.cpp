@@ -54,6 +54,7 @@ namespace gc::game {
             tickFarmland(blocks_, at);
             tickCrop(blocks_, at, random_);
         }
+        spawner_.tick(*this);
         entity::wander(registry_, dt);
         entity::move(registry_, blocks_, dt);
         entity::moveItems(registry_, blocks_, dt);
@@ -79,6 +80,9 @@ namespace gc::game {
                 registry_.emplace<entity::Mob>(e, spawn->type);
                 if (spawn->walks) {
                     registry_.emplace<entity::Wander>(e, 0.f, static_cast<std::uint32_t>(id) * 2654435761u);
+                }
+                if (spawn->natural) {
+                    registry_.emplace<entity::Natural>(e, *spawn->natural);
                 }
                 registry_.emplace<entity::NetworkActor>(e, id);
             } else if (const auto* drop = std::get_if<SpawnItem>(&command)) {

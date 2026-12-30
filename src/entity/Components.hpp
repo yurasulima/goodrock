@@ -12,6 +12,10 @@ namespace gc::entity {
     struct Velocity {
         float x, y, z;
     };
+    // моб з'явився сам, а не від мода чи server.json: рахується в лімітах і може зникнути
+    struct Natural {
+        bool surface;  // надворі чи в печері
+    };
     struct NetworkActor {
         std::uint64_t runtimeId;
     };

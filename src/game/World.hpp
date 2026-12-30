@@ -14,7 +14,7 @@
 #include "Maps.hpp"
 #include "Water.hpp"
 #include "WorldTime.hpp"
-
+#include "Spawner.hpp"
 
 namespace gc::game {
     class World {
@@ -76,6 +76,7 @@ namespace gc::game {
         void applyCommands();
         void mergeItems();
         Furnaces furnaces_;
+        Spawner spawner_;
         Water water_;
         Maps maps_;
         MapPainter mapPainter_;
