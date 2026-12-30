@@ -13,7 +13,7 @@
 #include "entity/Bounds.hpp"
 #include "world/block/Blocks.hpp"
 #include "world/item/Items.hpp"
-
+#include "Fences.hpp"
 namespace gc::game {
     namespace {
         // Кожне правило відповідає nullopt, якщо клік не про нього: тоді пробуємо наступне
@@ -44,15 +44,27 @@ namespace gc::game {
 
             const auto [x, y, z] = use.at;
             const bool open = !types.isOn(*block, "open_bit");
-            const auto changed = types.with(*block, {{"open_bit", open}});
+            auto changed = types.with(*block, {{"open_bit", open}});
+            const bool isGate = types.has<world::FenceGate>(*block);
+            // хвіртка відчиняється від гравця: якщо дивиться на нього, розвертаємо
+            if (isGate && open && types.valueOf(*block, "minecraft:cardinal_direction") == (quarterOf(use.yaw) + 2) % 4) {
+                const auto turned = placedState(types, block->hash, {.face = 1, .upperHalf = false, .yaw = use.yaw});
+                changed = types.with(*types.find(turned), {{"open_bit", true}});
+            }
+
+
             if (const auto other = otherHalf(blocks, x, y, z)) {
                 const auto* half = types.find(blocks.getBlock(x, *other, z));
                 blocks.setBlock(x, *other, z, types.with(*half, {{"open_bit", open}}));
             }
             blocks.setBlock(x, y, z, changed);
 
-            const auto sound = types.has<world::Door>(*block) ? (open ? Sound::DOOR_OPEN : Sound::DOOR_CLOSE)
-                                                              : (open ? Sound::TRAPDOOR_OPEN : Sound::TRAPDOOR_CLOSE);
+            auto sound = open ? Sound::TRAPDOOR_OPEN : Sound::TRAPDOOR_CLOSE;
+            if (types.has<world::Door>(*block)) {
+                sound = open ? Sound::DOOR_OPEN : Sound::DOOR_CLOSE;
+            } else if (isGate) {
+                sound = open ? Sound::GATE_OPEN : Sound::GATE_CLOSE;
+            }
             world.events().push_back(SoundMade{.at = use.at, .sound = sound, .block = changed});
             return UseOutcome{UseResult::DONE};
         }
@@ -213,6 +225,60 @@ namespace gc::game {
             return UseOutcome{.result = UseResult::ITEM_SWAPPED, .newItem = bucketWith("")};
         }
 
+                // чи стоїть тут такий самий полублок, у якого вільна саме ця половина
+        bool lacksHalf(const world::BlockStorage& blocks, core::BlockPos at, const world::Block& slab, bool upper) {
+            const auto& types = blocks.types();
+            const auto* there = types.find(blocks.getBlock(at.x, at.y, at.z));
+            const int missing = upper ? 0 : 1;  // верхньої половини бракує нижньому полублоку, і навпаки
+            return there && there->type == slab.type && types.valueOf(*there, "minecraft:vertical_half") == missing;
+        }
+
+        // доповнює такий самий полублок до цілого, а якщо його немає, стає в сусідню клітинку beside
+        UseOutcome placeSlab(World& world, const BlockUse& use, core::BlockPos beside, bool attached,
+                             const world::Block& slab) {
+            auto& blocks = world.blocks();
+            const auto& types = blocks.types();
+            const Placement how{.face = use.face, .upperHalf = use.upperHalf, .yaw = use.yaw};
+
+            auto at = beside;
+            bool upper = takesUpperHalf(how);
+            // клік згори по нижньому полублоку або знизу по верхньому: друга половина йде в нього самого
+            const bool intoClicked = use.face <= 1 && lacksHalf(blocks, use.at, slab, !upper);
+            if (intoClicked) {
+                at = use.at;
+                upper = !upper;
+            }
+            const bool joins = intoClicked || lacksHalf(blocks, at, slab, upper);
+            const auto placed = joins ? types.find(types.get<world::Slab>(slab)->doubled)->hash
+                                      : placedState(types, slab.hash, how);
+
+            // гравцеві може завадити лише та половина, яку додаємо
+            const float bottom = upper ? 0.5f : 0.f;
+            const bool isFree = (joins || (attached && isReplaceable(blocks, at.x, at.y, at.z))) &&
+                                !entity::isOccupied(world.registry(), at.x, at.y, at.z,
+                                                    {.minY = bottom, .maxY = bottom + 0.5f});
+            if (!isFree || !blocks.setBlock(at.x, at.y, at.z, placed)) {
+                return {UseResult::REFUSED, {at}};
+            }
+            updateFences(blocks, at);
+            return {UseResult::ITEM_SPENT};
+        }
+
+        // де саме в клітинці стоятиме блок: паркан і хвіртка тонкі, поруч із ними вміщається гравець
+        entity::Box boxOf(const world::BlockRegistry& types, const world::Block& block) {
+            constexpr float FROM = 0.375f;
+            constexpr float TO = 0.625f;
+            if (types.has<world::Fence>(block)) {
+                return {.minX = FROM, .minZ = FROM, .maxX = TO, .maxZ = TO};
+            }
+            if (types.has<world::FenceGate>(block)) {
+                return gateAlongX(types, block) ? entity::Box{.minZ = FROM, .maxZ = TO}
+                : entity::Box{.minX = FROM, .maxX = TO};
+            }
+            return {};
+        }
+
+
         UseOutcome placeBlock(World& world, const BlockUse& use) {
             const auto placed = world::items().blockOf(use.item);
             if (placed == 0) {
@@ -238,16 +304,33 @@ namespace gc::game {
                 return {UseResult::REFUSED, {at, {at.x, at.y + 1, at.z}}};
             }
 
+            if (block && types.has<world::Slab>(*block)) {
+                return placeSlab(world, use, at, attached, *block);
+            }
+
+            if (block && types.has<world::NeedsSoil>(*block)) {
+                const auto* ground = types.find(blocks.getBlock(at.x, at.y - 1, at.z));
+                if (!ground || !types.has<world::Soil>(*ground)) {
+                    return {UseResult::REFUSED, {at}};
+                }
+            }
+
+            const Placement how{.face = use.face, .upperHalf = use.upperHalf, .yaw = use.yaw};
+            const auto state = placedState(types, placed, how);
+            const auto* future = types.find(state);
+            const auto box = future ? boxOf(types, *future) : entity::Box{};
+
             const bool isFrame = block && types.has<world::Displays>(*block);
             // рамка тонка, гравцеві не заважає, зате їй потрібна стіна
             const bool fits = isFrame ? canHang(blocks, at, use.face)
-                                      : !entity::isOccupied(world.registry(), at.x, at.y, at.z);
+                                      : (block && !block->solid) ||
+                                                !entity::isOccupied(world.registry(), at.x, at.y, at.z, box);
             const bool isFree = attached && isReplaceable(blocks, at.x, at.y, at.z) && fits;
-            const Placement how{.face = use.face, .upperHalf = use.upperHalf, .yaw = use.yaw};
-            if (!isFree || !blocks.setBlock(at.x, at.y, at.z, placedState(types, placed, how))) {
+            if (!isFree || !blocks.setBlock(at.x, at.y, at.z, state)) {
                 return {UseResult::REFUSED, {at}};
             }
             updateStairs(blocks, at);
+            updateFences(blocks, at);
             if (!use.sneaking) {  // навпочіпки скрині лишаються окремими
                 joinChest(blocks, at);
             }

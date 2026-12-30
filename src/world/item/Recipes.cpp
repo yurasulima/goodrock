@@ -12,14 +12,47 @@ namespace gc::world {
         constexpr Tag PLANKS{"minecraft:planks"};
         constexpr Tag STONES{"minecraft:stone_tool_materials"};
         constexpr Tag LOGS{"minecraft:logs_that_burn"};
+
+        // чотири блоки квадратом
+        struct Square {
+            const char* result;
+            int count;
+            const char* block;
+        };
+        constexpr Square SQUARES[]{
+                {"minecraft:cut_sandstone", 4, "minecraft:sandstone"},
+                {"minecraft:red_sandstone", 1, "minecraft:red_sand"},
+                {"minecraft:cut_red_sandstone", 4, "minecraft:red_sandstone"},
+                {"minecraft:polished_granite", 4, "minecraft:granite"},
+                {"minecraft:polished_diorite", 4, "minecraft:diorite"},
+                {"minecraft:polished_andesite", 4, "minecraft:andesite"},
+                {"minecraft:nether_brick", 1, "minecraft:netherbrick"},
+                {"minecraft:polished_blackstone", 4, "minecraft:blackstone"},
+                {"minecraft:polished_blackstone_bricks", 4, "minecraft:polished_blackstone"},
+                {"minecraft:polished_deepslate", 4, "minecraft:cobbled_deepslate"},
+                {"minecraft:deepslate_tiles", 4, "minecraft:deepslate_bricks"},
+                {"minecraft:deepslate_bricks", 4, "minecraft:polished_deepslate"},
+                {"minecraft:polished_tuff", 4, "minecraft:tuff"},
+                {"minecraft:tuff_bricks", 4, "minecraft:polished_tuff"},
+                {"minecraft:polished_cinnabar", 4, "minecraft:cinnabar"},
+                {"minecraft:cinnabar_bricks", 4, "minecraft:polished_cinnabar"},
+                {"minecraft:polished_sulfur", 4, "minecraft:sulfur"},
+                {"minecraft:sulfur_bricks", 4, "minecraft:polished_sulfur"},
+                {"minecraft:polished_calcite", 4, "minecraft:calcite"},
+                {"minecraft:polished_calcite_bricks", 4, "minecraft:polished_calcite"},
+                {"minecraft:snow_bricks", 4, "minecraft:snow"},
+        };
+
         [[noreturn]] void fail(Result result, std::string_view why) {
             throw std::logic_error("рецепт " + std::string{result.item} + ": " + std::string{why});
         }
+
         // сходинки й блок, з якого їх роблять
         struct StairsOf {
-            const char* stairs;
-            const char* block;
+            const char *stairs;
+            const char *block;
         };
+
         constexpr StairsOf STAIRS[]{
             {"minecraft:oak_stairs", "minecraft:oak_planks"},
             {"minecraft:spruce_stairs", "minecraft:spruce_planks"},
@@ -27,6 +60,14 @@ namespace gc::world {
             {"minecraft:jungle_stairs", "minecraft:jungle_planks"},
             {"minecraft:acacia_stairs", "minecraft:acacia_planks"},
             {"minecraft:dark_oak_stairs", "minecraft:dark_oak_planks"},
+            {"minecraft:mangrove_stairs", "minecraft:mangrove_planks"},
+            {"minecraft:poplar_stairs", "minecraft:poplar_planks"},
+            {"minecraft:cherry_stairs", "minecraft:cherry_planks"},
+            {"minecraft:pale_oak_stairs", "minecraft:pale_oak_planks"},
+            {"minecraft:bamboo_stairs", "minecraft:bamboo_planks"},
+            {"minecraft:bamboo_mosaic_stairs", "minecraft:bamboo_mosaic"},
+            {"minecraft:crimson_stairs", "minecraft:crimson_planks"},
+            {"minecraft:warped_stairs", "minecraft:warped_planks"},
             {"minecraft:stone_stairs", "minecraft:cobblestone"},
             {"minecraft:normal_stone_stairs", "minecraft:stone"},
             {"minecraft:mossy_cobblestone_stairs", "minecraft:mossy_cobblestone"},
@@ -34,19 +75,201 @@ namespace gc::world {
             {"minecraft:brick_stairs", "minecraft:brick_block"},
             {"minecraft:sandstone_stairs", "minecraft:sandstone"},
             {"minecraft:cobbled_deepslate_stairs", "minecraft:cobbled_deepslate"},
-    };
+        };
 
+
+        // полублок і блок, з якого його роблять
+        struct SlabOf {
+            const char *slab;
+            const char *block;
+        };
+
+        constexpr SlabOf SLABS[]{
+            {"minecraft:oak_slab", "minecraft:oak_planks"},
+            {"minecraft:spruce_slab", "minecraft:spruce_planks"},
+            {"minecraft:birch_slab", "minecraft:birch_planks"},
+            {"minecraft:jungle_slab", "minecraft:jungle_planks"},
+            {"minecraft:acacia_slab", "minecraft:acacia_planks"},
+            {"minecraft:dark_oak_slab", "minecraft:dark_oak_planks"},
+            {"minecraft:cobblestone_slab", "minecraft:cobblestone"},
+            {"minecraft:normal_stone_slab", "minecraft:stone"},
+            {"minecraft:smooth_stone_slab", "minecraft:smooth_stone"},
+            {"minecraft:mossy_cobblestone_slab", "minecraft:mossy_cobblestone"},
+            {"minecraft:stone_brick_slab", "minecraft:stone_bricks"},
+            {"minecraft:brick_slab", "minecraft:brick_block"},
+            {"minecraft:sandstone_slab", "minecraft:sandstone"},
+            {"minecraft:cobbled_deepslate_slab", "minecraft:cobbled_deepslate"},
+            {"minecraft:mangrove_slab", "minecraft:mangrove_planks"},
+            {"minecraft:poplar_slab", "minecraft:poplar_planks"},
+            {"minecraft:cherry_slab", "minecraft:cherry_planks"},
+            {"minecraft:pale_oak_slab", "minecraft:pale_oak_planks"},
+            {"minecraft:bamboo_slab", "minecraft:bamboo_planks"},
+            {"minecraft:bamboo_mosaic_slab", "minecraft:bamboo_mosaic"},
+            {"minecraft:mossy_stone_brick_slab", "minecraft:mossy_stone_bricks"},
+            {"minecraft:cut_sandstone_slab", "minecraft:cut_sandstone"},
+            {"minecraft:smooth_sandstone_slab", "minecraft:smooth_sandstone"},
+            {"minecraft:red_sandstone_slab", "minecraft:red_sandstone"},
+            {"minecraft:cut_red_sandstone_slab", "minecraft:cut_red_sandstone"},
+            {"minecraft:smooth_red_sandstone_slab", "minecraft:smooth_red_sandstone"},
+            {"minecraft:granite_slab", "minecraft:granite"},
+            {"minecraft:polished_granite_slab", "minecraft:polished_granite"},
+            {"minecraft:diorite_slab", "minecraft:diorite"},
+            {"minecraft:polished_diorite_slab", "minecraft:polished_diorite"},
+            {"minecraft:andesite_slab", "minecraft:andesite"},
+            {"minecraft:polished_andesite_slab", "minecraft:polished_andesite"},
+            {"minecraft:nether_brick_slab", "minecraft:nether_brick"},
+            {"minecraft:red_nether_brick_slab", "minecraft:red_nether_brick"},
+            {"minecraft:end_stone_brick_slab", "minecraft:end_bricks"},
+            {"minecraft:quartz_slab", "minecraft:quartz_block"},
+            {"minecraft:smooth_quartz_slab", "minecraft:smooth_quartz"},
+            {"minecraft:purpur_slab", "minecraft:purpur_block"},
+            {"minecraft:prismarine_slab", "minecraft:prismarine"},
+            {"minecraft:dark_prismarine_slab", "minecraft:dark_prismarine"},
+            {"minecraft:prismarine_brick_slab", "minecraft:prismarine_bricks"},
+            {"minecraft:crimson_slab", "minecraft:crimson_planks"},
+            {"minecraft:warped_slab", "minecraft:warped_planks"},
+            {"minecraft:blackstone_slab", "minecraft:blackstone"},
+            {"minecraft:polished_blackstone_slab", "minecraft:polished_blackstone"},
+            {"minecraft:polished_blackstone_brick_slab", "minecraft:polished_blackstone_bricks"},
+            {"minecraft:polished_deepslate_slab", "minecraft:polished_deepslate"},
+            {"minecraft:deepslate_tile_slab", "minecraft:deepslate_tiles"},
+            {"minecraft:deepslate_brick_slab", "minecraft:deepslate_bricks"},
+            {"minecraft:tuff_slab", "minecraft:tuff"},
+            {"minecraft:polished_tuff_slab", "minecraft:polished_tuff"},
+            {"minecraft:tuff_brick_slab", "minecraft:tuff_bricks"},
+            {"minecraft:cinnabar_slab", "minecraft:cinnabar"},
+            {"minecraft:polished_cinnabar_slab", "minecraft:polished_cinnabar"},
+            {"minecraft:cinnabar_brick_slab", "minecraft:cinnabar_bricks"},
+            {"minecraft:sulfur_slab", "minecraft:sulfur"},
+            {"minecraft:polished_sulfur_slab", "minecraft:polished_sulfur"},
+            {"minecraft:sulfur_brick_slab", "minecraft:sulfur_bricks"},
+            {"minecraft:calcite_slab", "minecraft:calcite"},
+            {"minecraft:polished_calcite_slab", "minecraft:polished_calcite"},
+            {"minecraft:polished_calcite_brick_slab", "minecraft:polished_calcite_bricks"},
+            {"minecraft:mud_brick_slab", "minecraft:mud_bricks"},
+            {"minecraft:packed_ice_brick_slab", "minecraft:packed_ice_bricks"},
+            {"minecraft:snow_brick_slab", "minecraft:snow_bricks"},
+            {"minecraft:resin_brick_slab", "minecraft:resin_bricks"},
+            {"minecraft:cut_copper_slab", "minecraft:cut_copper"},
+            {"minecraft:exposed_cut_copper_slab", "minecraft:exposed_cut_copper"},
+            {"minecraft:weathered_cut_copper_slab", "minecraft:weathered_cut_copper"},
+            {"minecraft:oxidized_cut_copper_slab", "minecraft:oxidized_cut_copper"},
+            {"minecraft:waxed_cut_copper_slab", "minecraft:waxed_cut_copper"},
+            {"minecraft:waxed_exposed_cut_copper_slab", "minecraft:waxed_exposed_cut_copper"},
+            {"minecraft:waxed_weathered_cut_copper_slab", "minecraft:waxed_weathered_cut_copper"},
+            {"minecraft:waxed_oxidized_cut_copper_slab", "minecraft:waxed_oxidized_cut_copper"},
+            {"minecraft:light_gray_wool_slab", "minecraft:light_gray_wool"},
+            {"minecraft:gray_wool_slab", "minecraft:gray_wool"},
+            {"minecraft:black_wool_slab", "minecraft:black_wool"},
+            {"minecraft:brown_wool_slab", "minecraft:brown_wool"},
+            {"minecraft:orange_wool_slab", "minecraft:orange_wool"},
+            {"minecraft:yellow_wool_slab", "minecraft:yellow_wool"},
+            {"minecraft:lime_wool_slab", "minecraft:lime_wool"},
+            {"minecraft:green_wool_slab", "minecraft:green_wool"},
+            {"minecraft:cyan_wool_slab", "minecraft:cyan_wool"},
+            {"minecraft:light_blue_wool_slab", "minecraft:light_blue_wool"},
+            {"minecraft:purple_wool_slab", "minecraft:purple_wool"},
+            {"minecraft:magenta_wool_slab", "minecraft:magenta_wool"},
+            {"minecraft:pink_wool_slab", "minecraft:pink_wool"},
+            {"minecraft:white_concrete_slab", "minecraft:white_concrete"},
+            {"minecraft:light_gray_concrete_slab", "minecraft:light_gray_concrete"},
+            {"minecraft:gray_concrete_slab", "minecraft:gray_concrete"},
+            {"minecraft:black_concrete_slab", "minecraft:black_concrete"},
+            {"minecraft:brown_concrete_slab", "minecraft:brown_concrete"},
+            {"minecraft:red_concrete_slab", "minecraft:red_concrete"},
+            {"minecraft:orange_concrete_slab", "minecraft:orange_concrete"},
+            {"minecraft:yellow_concrete_slab", "minecraft:yellow_concrete"},
+            {"minecraft:lime_concrete_slab", "minecraft:lime_concrete"},
+            {"minecraft:green_concrete_slab", "minecraft:green_concrete"},
+            {"minecraft:cyan_concrete_slab", "minecraft:cyan_concrete"},
+            {"minecraft:light_blue_concrete_slab", "minecraft:light_blue_concrete"},
+            {"minecraft:blue_concrete_slab", "minecraft:blue_concrete"},
+            {"minecraft:purple_concrete_slab", "minecraft:purple_concrete"},
+            {"minecraft:magenta_concrete_slab", "minecraft:magenta_concrete"},
+            {"minecraft:pink_concrete_slab", "minecraft:pink_concrete"},
+            {"minecraft:white_wool_slab", "minecraft:white_wool"},
+            {"minecraft:red_wool_slab", "minecraft:red_wool"},
+            {"minecraft:blue_wool_slab", "minecraft:blue_wool"},
+        };
+
+
+        // дошки виходять із будь-чого в рядку, а кора з чотирьох колод
+        struct Timber {
+            const char *planks;
+            const char *log, *wood;
+            const char *strippedLog, *strippedWood;
+        };
+
+        constexpr Timber TIMBER[]{
+            {"minecraft:oak_planks", "minecraft:oak_log", "minecraft:oak_wood",
+             "minecraft:stripped_oak_log", "minecraft:stripped_oak_wood"},
+            {"minecraft:spruce_planks", "minecraft:spruce_log", "minecraft:spruce_wood",
+             "minecraft:stripped_spruce_log", "minecraft:stripped_spruce_wood"},
+            {"minecraft:birch_planks", "minecraft:birch_log", "minecraft:birch_wood",
+             "minecraft:stripped_birch_log", "minecraft:stripped_birch_wood"},
+            {"minecraft:jungle_planks", "minecraft:jungle_log", "minecraft:jungle_wood",
+             "minecraft:stripped_jungle_log", "minecraft:stripped_jungle_wood"},
+            {"minecraft:acacia_planks", "minecraft:acacia_log", "minecraft:acacia_wood",
+             "minecraft:stripped_acacia_log", "minecraft:stripped_acacia_wood"},
+            {"minecraft:dark_oak_planks", "minecraft:dark_oak_log", "minecraft:dark_oak_wood",
+             "minecraft:stripped_dark_oak_log", "minecraft:stripped_dark_oak_wood"},
+            {"minecraft:mangrove_planks", "minecraft:mangrove_log", "minecraft:mangrove_wood",
+             "minecraft:stripped_mangrove_log", "minecraft:stripped_mangrove_wood"},
+            {"minecraft:poplar_planks", "minecraft:poplar_log", "minecraft:poplar_wood",
+             "minecraft:stripped_poplar_log", "minecraft:stripped_poplar_wood"},
+            {"minecraft:cherry_planks", "minecraft:cherry_log", "minecraft:cherry_wood",
+             "minecraft:stripped_cherry_log", "minecraft:stripped_cherry_wood"},
+            {"minecraft:pale_oak_planks", "minecraft:pale_oak_log", "minecraft:pale_oak_wood",
+             "minecraft:stripped_pale_oak_log", "minecraft:stripped_pale_oak_wood"},
+            {"minecraft:crimson_planks", "minecraft:crimson_stem", "minecraft:crimson_hyphae",
+             "minecraft:stripped_crimson_stem", "minecraft:stripped_crimson_hyphae"},
+            {"minecraft:warped_planks", "minecraft:warped_stem", "minecraft:warped_hyphae",
+             "minecraft:stripped_warped_stem", "minecraft:stripped_warped_hyphae"},
+        };
+
+        // що збирають із дощок
+        struct Joinery {
+            const char *planks;
+            const char *door, *trapdoor, *fence, *gate;
+        };
+
+        constexpr Joinery JOINERY[]{
+            {"minecraft:oak_planks", "minecraft:wooden_door", "minecraft:trapdoor", "minecraft:oak_fence", "minecraft:fence_gate"},
+            {"minecraft:spruce_planks", "minecraft:spruce_door", "minecraft:spruce_trapdoor", "minecraft:spruce_fence", "minecraft:spruce_fence_gate"},
+            {"minecraft:birch_planks", "minecraft:birch_door", "minecraft:birch_trapdoor", "minecraft:birch_fence", "minecraft:birch_fence_gate"},
+            {"minecraft:jungle_planks", "minecraft:jungle_door", "minecraft:jungle_trapdoor", "minecraft:jungle_fence", "minecraft:jungle_fence_gate"},
+            {"minecraft:acacia_planks", "minecraft:acacia_door", "minecraft:acacia_trapdoor", "minecraft:acacia_fence", "minecraft:acacia_fence_gate"},
+            {"minecraft:dark_oak_planks", "minecraft:dark_oak_door", "minecraft:dark_oak_trapdoor", "minecraft:dark_oak_fence", "minecraft:dark_oak_fence_gate"},
+            {"minecraft:mangrove_planks", "minecraft:mangrove_door", "minecraft:mangrove_trapdoor", "minecraft:mangrove_fence", "minecraft:mangrove_fence_gate"},
+            {"minecraft:poplar_planks", "minecraft:poplar_door", "minecraft:poplar_trapdoor", "minecraft:poplar_fence", "minecraft:poplar_fence_gate"},
+            {"minecraft:cherry_planks", "minecraft:cherry_door", "minecraft:cherry_trapdoor", "minecraft:cherry_fence", "minecraft:cherry_fence_gate"},
+            {"minecraft:pale_oak_planks", "minecraft:pale_oak_door", "minecraft:pale_oak_trapdoor", "minecraft:pale_oak_fence", "minecraft:pale_oak_fence_gate"},
+            {"minecraft:bamboo_planks", "minecraft:bamboo_door", "minecraft:bamboo_trapdoor", "minecraft:bamboo_fence", "minecraft:bamboo_fence_gate"},
+            {"minecraft:crimson_planks", "minecraft:crimson_door", "minecraft:crimson_trapdoor", "minecraft:crimson_fence", "minecraft:crimson_fence_gate"},
+            {"minecraft:warped_planks", "minecraft:warped_door", "minecraft:warped_trapdoor", "minecraft:warped_fence", "minecraft:warped_fence_gate"},
+        };
 
         RecipeBook vanillaRecipes() {
             RecipeBook book;
-
-            book.shapeless({"minecraft:oak_planks", 4}, {"minecraft:oak_log"});
-            book.shapeless({"minecraft:birch_planks", 4}, {"minecraft:birch_log"});
-            book.shapeless({"minecraft:spruce_planks", 4}, {"minecraft:spruce_log"});
-            book.shapeless({"minecraft:jungle_planks", 4}, {"minecraft:jungle_log"});
-            book.shapeless({"minecraft:acacia_planks", 4}, {"minecraft:acacia_log"});
-            book.shapeless({"minecraft:dark_oak_planks", 4}, {"minecraft:dark_oak_log"});
-            for (const auto& [stairs, block] : STAIRS) {
+            for (const auto &[slab, block]: SLABS) {
+                book.shaped({slab, 6}, {"BBB"}, {{'B', block}});
+            }
+            for (const auto &[planks, log, wood, strippedLog, strippedWood]: TIMBER) {
+                for (const auto *source: {log, wood, strippedLog, strippedWood}) {
+                    book.shapeless({planks, 4}, {source});
+                }
+                book.shaped({wood, 3}, {"LL", "LL"}, {{'L', log}});
+                book.shaped({strippedWood, 3}, {"LL", "LL"}, {{'L', strippedLog}});
+            }
+            book.shapeless({"minecraft:bamboo_planks", 2}, {"minecraft:bamboo_block"});
+            book.shapeless({"minecraft:bamboo_planks", 2}, {"minecraft:stripped_bamboo_block"});
+            for (const auto &[planks, door, trapdoor, fence, gate]: JOINERY) {
+                book.shaped({door, 3}, {"PP", "PP", "PP"}, {{'P', planks}});
+                book.shaped({trapdoor, 2}, {"PPP", "PPP"}, {{'P', planks}});
+                book.shaped({fence, 3}, {"P|P", "P|P"}, {{'P', planks}, {'|', "minecraft:stick"}});
+                book.shaped({gate}, {"|P|", "|P|"}, {{'P', planks}, {'|', "minecraft:stick"}});
+            }
+            for (const auto &[stairs, block]: STAIRS) {
                 book.shaped({stairs, 4},
                             {
                                 "B  ",
@@ -93,20 +316,21 @@ namespace gc::world {
                         },
                         {{'S', "minecraft:stone"}});
 
-            book.shaped({"minecraft:wooden_door", 3},
+            for (const auto& [result, count, block] : SQUARES) {
+                book.shaped({result, count},
+                            {
+                                "BB",
+                                "BB"
+                            },
+                            {{'B', block}});
+            }
+            book.shaped({"minecraft:bamboo_mosaic"},
                         {
-                            "PP",
-                            "PP",
-                            "PP"
+                            "S",
+                            "S"
                         },
-                        {{'P', "minecraft:oak_planks"}});
-
-            book.shaped({"minecraft:trapdoor", 2},
-                        {
-                            "PPP",
-                            "PPP"
-                        },
-                        {{'P', "minecraft:oak_planks"}});
+                        {{'S', "minecraft:bamboo_slab"}});
+            book.shapeless({"minecraft:andesite", 2}, {"minecraft:diorite", "minecraft:cobblestone"});
 
             book.shaped({"minecraft:wooden_pickaxe"},
                         {
@@ -182,12 +406,12 @@ namespace gc::world {
 
 
             book.shaped({"minecraft:furnace"},
-            {
-                "SSS",
-                "S S",
-                "SSS"
-            },
-            {{'S', STONES}});
+                        {
+                            "SSS",
+                            "S S",
+                            "SSS"
+                        },
+                        {{'S', STONES}});
 
             book.shaped({"minecraft:brick_block"},
                         {
@@ -197,15 +421,13 @@ namespace gc::world {
                         {{'B', "minecraft:brick"}});
 
 
-
-
             book.shaped({"minecraft:iron_pickaxe"},
-            {
-                "III",
-                " | ",
-                " | "
-            },
-            {{'I', "minecraft:iron_ingot"}, {'|', "minecraft:stick"}});
+                        {
+                            "III",
+                            " | ",
+                            " | "
+                        },
+                        {{'I', "minecraft:iron_ingot"}, {'|', "minecraft:stick"}});
 
             book.shaped({"minecraft:iron_axe"},
                         {
@@ -241,12 +463,12 @@ namespace gc::world {
 
 
             book.shaped({"minecraft:iron_hoe"},
-            {
-                "II",
-                " |",
-                " |"
-            },
-            {{'I', "minecraft:iron_ingot"}, {'|', "minecraft:stick"}});
+                        {
+                            "II",
+                            " |",
+                            " |"
+                        },
+                        {{'I', "minecraft:iron_ingot"}, {'|', "minecraft:stick"}});
 
             book.shaped({"minecraft:golden_pickaxe"},
                         {
@@ -322,6 +544,9 @@ namespace gc::world {
             book.smelt({"minecraft:stone"}, "minecraft:cobblestone");
             book.smelt({"minecraft:smooth_stone"}, "minecraft:stone");
             book.smelt({"minecraft:glass"}, "minecraft:sand");
+            book.smelt({"minecraft:smooth_sandstone"}, "minecraft:sandstone");
+            book.smelt({"minecraft:smooth_red_sandstone"}, "minecraft:red_sandstone");
+            book.smelt({"minecraft:smooth_quartz"}, "minecraft:quartz_block");
             book.smelt({"minecraft:brick"}, "minecraft:clay_ball");
             book.smelt({"minecraft:netherbrick"}, "minecraft:netherrack");
             book.smelt({"minecraft:iron_ingot"}, "minecraft:raw_iron");
@@ -329,12 +554,12 @@ namespace gc::world {
             book.smelt({"minecraft:charcoal"}, LOGS);
 
             book.shaped({"minecraft:ender_chest"},
-            {
-                "OOO",
-                "OEO",
-                "OOO"
-            },
-            {{'O', "minecraft:obsidian"}, {'E', "minecraft:ender_eye"}});
+                        {
+                            "OOO",
+                            "OEO",
+                            "OOO"
+                        },
+                        {{'O', "minecraft:obsidian"}, {'E', "minecraft:ender_eye"}});
             return book;
         }
     } // namespace
@@ -378,6 +603,7 @@ namespace gc::world {
                 .width = static_cast<int>(width), .height = static_cast<int>(rows.size()), .input = std::move(input)
             });
     }
+
     void RecipeBook::smelt(Result result, Ingredient input) {
         add(result, {.input = {input}, .station = Station::FURNACE});
         const auto remember = [&](std::int16_t item) {
@@ -389,15 +615,16 @@ namespace gc::world {
             remember(items().find(input.name)->id);
             return;
         }
-        for (const auto item : items().tagged(input.name)) {
+        for (const auto item: items().tagged(input.name)) {
             remember(item);
         }
     }
 
-    const Recipe* RecipeBook::smelting(std::int16_t item) const {
+    const Recipe *RecipeBook::smelting(std::int16_t item) const {
         const auto it = smelting_.find(item);
         return it == smelting_.end() ? nullptr : &recipes_[it->second];
     }
+
     const Recipe *RecipeBook::find(std::uint64_t number) const {
         return number == 0 || number > recipes_.size() ? nullptr : &recipes_[number - 1];
     }

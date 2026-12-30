@@ -61,7 +61,7 @@ namespace gc::game {
             result = UseResult::ITEM_SPENT;
         }
         refresh(world, use.at, stack.map != 0);
-        world.events().push_back(SoundMade{.at = use.at, .sound = Sound::FART, .block = blocks.getBlock(x, y, z)});
+
         return UseOutcome{result};
     }
 

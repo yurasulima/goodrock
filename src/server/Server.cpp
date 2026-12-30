@@ -80,14 +80,16 @@ namespace gc::server {
                     return Packet::TRAPDOOR_OPEN;
                 case game::Sound::TRAPDOOR_CLOSE:
                     return Packet::TRAPDOOR_CLOSE;
+                case game::Sound::GATE_OPEN:
+                    return Packet::GATE_OPEN;
+                case game::Sound::GATE_CLOSE:
+                    return Packet::GATE_CLOSE;
                 case game::Sound::ITEM_USED:
                     return Packet::ITEM_USE_ON;
                 case game::Sound::BUCKET_FILL:
                     return Packet::BUCKET_FILL;
                 case game::Sound::BUCKET_EMPTY:
                     return Packet::BUCKET_EMPTY;
-                case game::Sound::FART:
-                    break;  // у нього свій пакет, дивись sendEvents
             }
             return {};
         }
@@ -1077,13 +1079,6 @@ namespace gc::server {
                            broken->collapsed ? nullptr : breaker);
             } else if (const auto* made = std::get_if<game::SoundMade>(&event)) {
                 const auto [x, y, z] = made->at;
-                if (made->sound == game::Sound::FART) {
-                    // відрижка, але низька, і щоразу трохи інша
-                    const float pitch = std::uniform_real_distribution{0.4f, 0.65f}(world_.random());
-                    sendNearby(x, z,
-                               protocol::PlaySoundPacket{protocol::PlaySoundPacket::BURP, centerOf(x, y, z), 1.f, pitch});
-                    continue;
-                }
                 sendNearby(x, z, protocol::LevelSoundPacket{soundName(made->sound), centerOf(x, y, z), made->block});
             }
         }
