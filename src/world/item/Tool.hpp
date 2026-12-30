@@ -11,6 +11,12 @@ namespace gc::world {
     struct Durability {
         int max;
     };
+
+    // компонент предмета: скільки шкоди від удару, 1 це пів серця
+    struct Weapon {
+        int damage;
+    };
+
     // компонент предмета: ним копають
     struct Tool {
         ToolKind kind;

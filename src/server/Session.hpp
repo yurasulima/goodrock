@@ -135,7 +135,10 @@ namespace gc::server {
         std::vector<protocol::BlockAction> takeBlockActions() {
             return std::exchange(blockActions_, {});
         }
-
+        // кого гравець ударив, runtime id
+        std::vector<std::uint64_t> takeAttacks() {
+            return std::exchange(attacks_, {});
+        }
         std::vector<std::string> takeChat() {
             return std::exchange(chat_, {});
         }
@@ -296,6 +299,7 @@ namespace gc::server {
         std::vector<ContainerChange> containerChanges_;
         std::vector<protocol::BlockClick> clicks_;
         std::vector<protocol::BlockAction> blockActions_;
+        std::vector<std::uint64_t> attacks_;
         std::vector<std::string> chat_;
         std::vector<std::string> commands_;
         std::vector<std::int64_t> mapRequests_;

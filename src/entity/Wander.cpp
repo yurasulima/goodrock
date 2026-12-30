@@ -16,18 +16,27 @@ namespace gc::entity {
         }
     }  // namespace
 
+    float yawTowards(float dx, float dz) {
+        const float degrees = std::atan2(-dx, dz) * 180.f / std::numbers::pi_v<float>;
+        return degrees < 0.f ? degrees + 360.f : degrees;
+    }
+
     void wander(entt::registry& registry, float dt) {
-        for (auto [entity, velocity, state] : registry.view<Velocity, Wander>().each()) {
+        for (auto [entity, velocity, state] : registry.view<Velocity, Wander>(entt::exclude<Knocked>).each()) {
             state.timeLeft -= dt;
-            if (state.timeLeft > 0.f) {
-                continue;
+            if (state.timeLeft <= 0.f) {
+                const float angle = random(state.seed) * 2.f * std::numbers::pi_v<float>;
+                velocity.x = std::cos(angle) * 2.f;  // 2 блоки за секунду
+                velocity.z = std::sin(angle) * 2.f;
+                state.timeLeft = 1.f + random(state.seed) * 3.f;
             }
-            const float angle = random(state.seed) * 2.f * std::numbers::pi_v<float>;
-            velocity.x = std::cos(angle) * 2.f;  // 2 блоки за секунду
-            velocity.z = std::sin(angle) * 2.f;
-            state.timeLeft = 1.f + random(state.seed) * 3.f;
+            if (auto* mob = registry.try_get<Mob>(entity)) {
+                mob->yaw = yawTowards(velocity.x, velocity.z);  // дивиться туди, куди йде
+            }
         }
     }
+
+
 
     void spawnMobs(entt::registry& registry, int count) {
         for (int i = 0; i < count; ++i) {

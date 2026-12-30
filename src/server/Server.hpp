@@ -117,7 +117,9 @@ namespace gc::server {
         void stopDigging(Session& session);
         void finishDigging(Session& session, const protocol::BlockAction& target);
         void sendBlockChanges();
-
+        // бій
+        void attackMobs(Session& session, const PlayerLink& link);
+        void sendMobEvents();
         // предмети
         void dropItems(Session& session, const PlayerLink& link);
         void pickUpItems(Session& session, PlayerLink& link);

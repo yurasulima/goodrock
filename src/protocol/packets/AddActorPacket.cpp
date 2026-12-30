@@ -1,7 +1,18 @@
 #include "AddActorPacket.hpp"
 
 namespace gc::protocol {
+    namespace {
+        constexpr std::uint64_t WIDTH_KEY = 53;
+        constexpr std::uint64_t HEIGHT_KEY = 54;
 
+        void writeFloat(BinaryWriter& writer, std::uint64_t key, float value) {
+            constexpr std::uint8_t FLOAT = 3;
+            writer.varuint(key);
+            writer.varuint(FLOAT);  // тип клієнт чекає двічі
+            writer.u8(FLOAT);
+            writer.f32(value);
+        }
+    }  // namespace
     void AddActorPacket::write(BinaryWriter& writer) const {
         writer.varint(static_cast<std::int64_t>(entityId_));  // unique id
         writer.varuint(entityId_);                            // runtime id
@@ -13,7 +24,11 @@ namespace gc::protocol {
         writer.f32(0.f);        // head yaw
         writer.f32(0.f);        // body yaw
         writer.varuint(0);      // атрибути
-        writer.varuint(0);      // metadata
+
+        writer.varuint(2);      // metadata: розмір тіла, щоб клієнт знав, куди влучати
+        writeFloat(writer, WIDTH_KEY, 0.6f);
+        writeFloat(writer, HEIGHT_KEY, 1.9f);
+
         writer.varuint(0);      // int properties
         writer.varuint(0);      // float properties
         writer.varuint(0);      // links

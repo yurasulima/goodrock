@@ -16,7 +16,11 @@ namespace gc::game {
         bool walks = true;                        // false: стоїть на місці
         std::optional<entity::Natural> natural{};  // є лише в тих, кого привів Spawner
     };
-
+    struct HurtMob {
+        entt::entity target;
+        int damage;
+        entity::Position from;  // звідки вдарили: моб відлетить у протилежний бік
+    };
     struct SpawnItem {
         entity::Position position;
         entity::Velocity velocity;  // блоків за секунду
@@ -27,7 +31,7 @@ namespace gc::game {
         entt::entity target;
     };
 
-    using Command = std::variant<SpawnMob, SpawnItem, Despawn>;
+    using Command = std::variant<SpawnMob, SpawnItem, HurtMob, Despawn>;
 
     class CommandBuffer {
     public:

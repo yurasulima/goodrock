@@ -67,6 +67,30 @@ namespace gc::world {
         return durability ? durability->max : 0;  // 0: не зношується
     }
 
+    int ItemRegistry::attackDamage(std::int16_t id) const {
+        const auto* item = find(id);
+        if (!item) {
+            return 1;
+        }
+        if (const auto* weapon = get<Weapon>(*item)) {
+            return weapon->damage;
+        }
+        const auto* tool = get<Tool>(*item);
+        if (!tool) {
+            return 1;
+        }
+        const int base = static_cast<int>(tool->tier) + 1;  // дерево 2, камінь 3, залізо 4, алмаз 5
+        switch (tool->kind) {
+            case ToolKind::AXE:
+                return base + 2;
+            case ToolKind::PICKAXE:
+            case ToolKind::HOE:
+                return base + 1;
+            default:
+                return base;
+        }
+    }
+
     const Item& ItemRegistry::require(std::string_view name) const {
         const auto* item = find(name);
         if (!item) {

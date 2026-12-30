@@ -93,7 +93,7 @@ namespace gc::server {
             } else if (!isKnown) {
                 session.sendPacket(protocol::AddActorPacket{id, std::string{registry.get<entity::Mob>(e).type}, at});
             } else {
-                const auto yaw = yawByte(registry.get<entity::Velocity>(e));
+                const auto yaw = angleByte(registry.get<entity::Mob>(e).yaw);
                 session.sendPacket(protocol::MoveActorAbsolutePacket{id, at, yaw});
             }
         });

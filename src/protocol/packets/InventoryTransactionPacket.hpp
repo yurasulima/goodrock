@@ -45,6 +45,16 @@ namespace gc::protocol {
                 thrown_ = thrown;
             }
             releasedItem_ = type == RELEASE_ITEM;
+
+
+            if (type == USE_ITEM_ON_ACTOR) {
+                const auto actor = r.varuint();
+                if (r.varint() == ATTACK) {
+                    attacked_ = actor;
+                }
+                return;
+            }
+
             if (type != USE_ITEM) {
                 return;
             }
@@ -102,6 +112,12 @@ namespace gc::protocol {
         const std::optional<ItemThrow>& thrown() const {
             return thrown_;
         }
+
+        // кого вдарив: runtime id
+        const std::optional<std::uint64_t>& attacked() const {
+            return attacked_;
+        }
+
         // почав користуватися предметом у руці або щойно доїв
         bool usedItem() const {
             return usedItem_;
@@ -149,6 +165,9 @@ namespace gc::protocol {
         // тип пакета
         static constexpr std::uint64_t NORMAL = 0;
         static constexpr std::uint64_t USE_ITEM = 2;
+        static constexpr std::uint64_t USE_ITEM_ON_ACTOR = 3;
+        // дія з істотою: 0 клацнув правою, 1 вдарив
+        static constexpr std::int64_t ATTACK = 1;
         // дія предметом
         static constexpr std::int64_t CLICK_BLOCK = 0;
         // звідки зміна
@@ -166,5 +185,6 @@ namespace gc::protocol {
 
         std::optional<BlockClick> click_;
         std::optional<ItemThrow> thrown_;
+        std::optional<std::uint64_t> attacked_;
     };
 }  // namespace gc::protocol

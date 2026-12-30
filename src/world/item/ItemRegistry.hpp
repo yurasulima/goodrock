@@ -101,6 +101,7 @@ namespace gc::world {
         const Tool* toolOf(std::int16_t id) const;  // nullptr, якщо це не інструмент
         const Food* foodOf(std::int16_t id) const;  // nullptr, якщо це не їдять
         int durabilityOf(std::int16_t id) const;
+        int attackDamage(std::int16_t id) const;  // 1 це пів серця; рука чи звичайний предмет теж дають 1
         int burnTime(std::int16_t id) const;  // у тіках; 0, якщо не горить
     private:
         const Item& require(std::string_view name) const;

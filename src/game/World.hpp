@@ -15,6 +15,8 @@
 #include "Water.hpp"
 #include "WorldTime.hpp"
 #include "Spawner.hpp"
+#include "Combat.hpp"
+
 
 namespace gc::game {
     class World {
@@ -40,6 +42,10 @@ namespace gc::game {
         // що сталося з блоками: правила дописують, Server забирає й показує гравцям
         std::vector<BlockEvent>& events() {
             return events_;
+        }
+        // кого вдарили й хто загинув за останній тік
+        std::vector<MobEvent>& mobEvents() {
+            return mobEvents_;
         }
         std::mt19937& random() {
             return random_;
@@ -78,6 +84,7 @@ namespace gc::game {
         Furnaces furnaces_;
         Spawner spawner_;
         Water water_;
+        std::vector<MobEvent> mobEvents_;
         Maps maps_;
         MapPainter mapPainter_;
         world::ChunkSource source_;

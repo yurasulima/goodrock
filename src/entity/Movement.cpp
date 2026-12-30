@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <tracy/Tracy.hpp>
-
+#include "Bounds.hpp"
 #include "Components.hpp"
 #include "world/block/Blocks.hpp"
 
@@ -52,6 +52,8 @@ namespace gc::entity {
             if (v.y < 0.f && solid(blocks, p.x, y, p.z)) {
                 p.y = std::floor(y) + 1.f;
                 v.y = 0.f;
+            } else if (v.y > 0.f && solid(blocks, p.x, y + HEIGHT, p.z)) {
+                v.y = 0.f;  // підкинуло ударом, а над головою стеля
             } else {
                 p.y = y;
             }

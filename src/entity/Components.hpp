@@ -22,6 +22,19 @@ namespace gc::entity {
     // вид моба; назва з entity::MOBS
     struct Mob {
         std::string_view type;
+        float yaw = 0.f;  // куди дивиться, у градусах
+    };
+    struct Health {
+        int points;      // 1 це пів серця
+        int immune = 0;  // стільки тіків нові удари не рахуються
+    };
+    // відкинуло ударом: поки не мине час, сам не ходить
+    struct Knocked {
+        float timeLeft;
+    };
+    // загинув і падає набік; потім зникне
+    struct Dying {
+        int ticksLeft;
     };
     struct Wander {
         float timeLeft;      // секунд до зміни напрямку

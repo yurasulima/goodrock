@@ -554,6 +554,11 @@ std::vector<Stack *> pointersTo(Slots &slots) {
         if (const auto &click = transaction.click(); click && clicks_.size() < 64) {
             clicks_.push_back(*click);
         }
+
+        if (const auto &attacked = transaction.attacked(); attacked && attacks_.size() < 64) {
+            attacks_.push_back(*attacked);
+        }
+
         if (const auto &thrown = transaction.thrown()) {
             if (thrown->slot < game::Inventory::SLOTS) {
                 player_.inventory().drop(thrown->slot, thrown->count);

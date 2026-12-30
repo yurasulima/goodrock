@@ -353,7 +353,10 @@ namespace gc::world {
         registry.add("minecraft:diamond", 306, Category::ITEMS);
         registry.add("minecraft:wheat_seeds", 291, Category::NATURE, Plants{"minecraft:wheat"});
         registry.add("minecraft:wheat", 337, Category::NATURE);
-        registry.add("minecraft:iron_sword", 309, Category::EQUIPMENT, MaxStack{1});
+        registry.add("minecraft:iron_sword", 309, Category::EQUIPMENT, MaxStack{1}, Weapon{7}, Durability{250});
+        registry.add("minecraft:rotten_flesh", 277, Category::NATURE, Food{.nutrition = 4, .saturation = 0.1f});
+        registry.add("minecraft:carrot", 279, Category::NATURE, Food{.nutrition = 3, .saturation = 0.6f});
+        registry.add("minecraft:potato", 280, Category::NATURE, Food{.nutrition = 1, .saturation = 0.3f});
         registry.add("minecraft:iron_pickaxe", 299, Category::EQUIPMENT, MaxStack{1},
                      Tool{ToolKind::PICKAXE, ToolTier::IRON, 6.f}, Durability{250});
         registry.add("minecraft:bow", 302, Category::EQUIPMENT, MaxStack{1});
@@ -409,13 +412,13 @@ namespace gc::world {
         registry.add("minecraft:diamond_hoe", 335, Category::EQUIPMENT, MaxStack{1},
                      Tool{ToolKind::HOE, ToolTier::DIAMOND, 8.f}, Durability{1561});
         registry.add("minecraft:netherite_pickaxe", 621, Category::EQUIPMENT, MaxStack{1},
-                     Tool{ToolKind::PICKAXE, ToolTier::DIAMOND, 9.f}, Durability{2031});
+                     Tool{ToolKind::PICKAXE, ToolTier::DIAMOND, 9.f}, Durability{2031}, Weapon{7});
         registry.add("minecraft:netherite_axe", 622, Category::EQUIPMENT, MaxStack{1},
-                     Tool{ToolKind::AXE, ToolTier::DIAMOND, 9.f}, Durability{2031});
+                     Tool{ToolKind::AXE, ToolTier::DIAMOND, 9.f}, Durability{2031}, Weapon{8});
         registry.add("minecraft:netherite_shovel", 620, Category::EQUIPMENT, MaxStack{1},
-                     Tool{ToolKind::SHOVEL, ToolTier::DIAMOND, 9.f}, Durability{2031});
+                     Tool{ToolKind::SHOVEL, ToolTier::DIAMOND, 9.f}, Durability{2031}, Weapon{6});
         registry.add("minecraft:netherite_hoe", 623, Category::EQUIPMENT, MaxStack{1},
-                     Tool{ToolKind::HOE, ToolTier::DIAMOND, 9.f}, Durability{2031});
+                     Tool{ToolKind::HOE, ToolTier::DIAMOND, 9.f}, Durability{2031}, Weapon{7});
         registry.add("minecraft:grass_path", 198, Category::NATURE);
         registry.add("minecraft:paper", 389, Category::ITEMS);
         registry.add("minecraft:leather", 384, Category::ITEMS);
