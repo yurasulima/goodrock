@@ -47,6 +47,13 @@ TEST_CASE("підсумок тіків: середнє, найгірший і TP
     CHECK(summary.worst.start == at(70 * 50));
 }
 
+TEST_CASE("запис на диск входить у час тіка") {
+    server::TickStats stats;
+    stats.add({.start = at(0), .sessions = 1, .saving = 5, .loading = 1});
+    CHECK(stats.summary().average.saving == Catch::Approx(5));
+    CHECK(stats.summary().worst.total() == Catch::Approx(6));  // loading вже всередині sessions
+}
+
 TEST_CASE("старі тіки через хвилину забуваються") {
     server::TickStats stats;
     stats.add({.start = at(0), .world = 500});

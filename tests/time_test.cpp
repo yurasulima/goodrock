@@ -159,7 +159,7 @@ TEST_CASE("час зберігається і без зупинки сервер
     while (!store->get(server::LevelStore::KEY) && std::chrono::steady_clock::now() < deadline) {
         std::this_thread::sleep_for(std::chrono::milliseconds{1});  // пише фоновий потік
     }
-    CHECK(server::LevelStore{store}.load().time == 99);  // сотий тік зберіг час до того, як світ порахував його сам
+    CHECK(server::LevelStore{store}.load().time == 100);  // запис іде після світу, тож сотий тік зберігає вже свій час
 }
 
 TEST_CASE("зіпсований запис світу не заважає запуску, а копія лишається") {

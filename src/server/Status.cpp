@@ -22,8 +22,8 @@ namespace gc::server {
         }
 
         std::string phases(const TickTimes& t) {
-            return std::format("гравці {:.2f}, світ {:.2f}, видимість {:.2f}, мережа {:.2f}, замок {:.2f}", t.sessions,
-                               t.world, t.replication, t.network, t.lock);
+            return std::format("гравці {:.2f}, світ {:.2f}, видимість {:.2f}, мережа {:.2f}, запис {:.2f}, замок {:.2f}",
+                               t.sessions, t.world, t.replication, t.network, t.saving, t.lock);
         }
 
         // чим зайняті потоки з такою назвою
