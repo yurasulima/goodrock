@@ -56,6 +56,10 @@ namespace gc::core {
         SetThreadDescription(GetCurrentThread(), std::wstring{name.begin(), name.end()}.c_str());
     }
 
+    void raisePriority() {
+        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
+    }
+
     std::vector<ThreadUsage> threadUsage() {
         std::vector<ThreadUsage> threads;
         // Windows віддає потоки всього комп'ютера, свої вибираємо самі
@@ -83,6 +87,8 @@ namespace gc::core {
     void nameThread(std::string_view name) {
         pthread_setname_np(pthread_self(), std::string{name.substr(0, 15)}.c_str());
     }
+
+    void raisePriority() {}
 
     std::vector<ThreadUsage> threadUsage() {
         std::vector<ThreadUsage> threads;

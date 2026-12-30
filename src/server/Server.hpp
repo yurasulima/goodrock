@@ -172,7 +172,7 @@ namespace gc::server {
         LevelStore levelStore_;
         MapStore mapStore_;
         // паралельна робота всередині тіка
-        tf::Executor executor_{std::thread::hardware_concurrency(), std::make_shared<NamedWorkers>("parallel")};
+        tf::Executor executor_{std::thread::hardware_concurrency(), std::make_shared<NamedWorkers>("parallel", true)};
         // чанки й запис на диск
         tf::Executor background_{2, std::make_shared<NamedWorkers>("background")};
         game::World world_;

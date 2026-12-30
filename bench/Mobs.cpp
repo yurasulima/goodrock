@@ -20,6 +20,13 @@
 #include "world/block/Blocks.hpp"
 #include "world/item/Items.hpp"
 
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
+
 using namespace gc;
 using Clock = std::chrono::steady_clock;
 
@@ -62,13 +69,13 @@ namespace {
         return static_cast<float>(ground + 1);
     }
 
-    double micros(Clock::time_point start) {
-        return std::chrono::duration<double, std::micro>(Clock::now() - start).count();
+    double millis(Clock::time_point start) {
+        return std::chrono::duration<double, std::milli>(Clock::now() - start).count();
     }
 
     void report(std::string_view name, std::vector<double> times) {
         std::ranges::sort(times);
-        std::println("  p50 {:8.1f}  p99 {:8.1f}  max {:8.1f} мкс  {}", times[times.size() / 2],
+        std::println("  p50 {:8.4f}  p99 {:8.4f}  max {:8.4f} мс  {}", times[times.size() / 2],
                      times[times.size() * 99 / 100], times.back(), name);
     }
 
@@ -86,10 +93,10 @@ namespace {
             for (int j = 0; j < CALLS; ++j) {
                 result = fn();
             }
-            times.push_back(micros(start) / CALLS);
+            times.push_back(millis(start) / CALLS);
         }
         std::ranges::sort(times);
-        std::println("  p50 {:8.2f}  p99 {:8.2f} мкс  {}: {}", times[SAMPLES / 2], times[SAMPLES * 99 / 100], name,
+        std::println("  p50 {:8.4f}  p99 {:8.4f} мс  {}: {}", times[SAMPLES / 2], times[SAMPLES * 99 / 100], name,
                      result);
     }
 
@@ -211,7 +218,7 @@ namespace {
             before(i);
             const auto start = Clock::now();
             scene.tick();
-            times.push_back(micros(start));
+            times.push_back(millis(start));
         }
         report(name, std::move(times));
     }
@@ -314,12 +321,12 @@ namespace {
             }
             auto start = Clock::now();
             scene.tick();
-            death.push_back(micros(start));
+            death.push_back(millis(start));
             while (scene.count<entity::Mob>() > 0) {
                 start = Clock::now();
                 scene.tick();
                 if (scene.count<entity::Mob>() == 0) {
-                    vanish.push_back(micros(start));
+                    vanish.push_back(millis(start));
                 }
             }
         }
@@ -344,7 +351,7 @@ namespace {
         for (int i = 0; i < 10'000; ++i) {
             const auto start = Clock::now();
             spawner.tick(world);
-            times.push_back(micros(start));
+            times.push_back(millis(start));
             spawned += world.commands().take().size();
         }
         report(players == 1 ? "1 гравець" : "100 гравців", std::move(times));
@@ -353,6 +360,13 @@ namespace {
 }  // namespace
 
 int main(int argc, char** argv) {
+#ifdef _WIN32
+    // щоб інші програми рідше забирали процесор посеред заміру; зовсім заборонити це не можна
+    if (!SetPriorityClass(GetCurrentProcess(), HIGH_PRIORITY_CLASS) ||
+        !SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST)) {
+        std::println("пріоритет підняти не вдалося");
+    }
+#endif
     // більше не варто: у тисняві кожен зомбі перевіряє всіх сусідів, і час росте як квадрат
     const int zombies = std::clamp(argc > 1 ? std::atoi(argv[1]) : 200, 1, 2'000);
     actions();

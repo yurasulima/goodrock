@@ -376,6 +376,7 @@ namespace gc::server {
 
     void Server::run(std::stop_token token) {
         core::nameThread("tick");
+        core::raisePriority();
         constexpr std::chrono::milliseconds TICK_DURATION{50};
         constexpr std::chrono::seconds MAX_LAG{1};
         auto nextTick = std::chrono::steady_clock::now();
