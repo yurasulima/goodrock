@@ -173,7 +173,9 @@ namespace gc::server {
             spdlog::info("прибрано сесій: {}, лишилось: {}", removed, sessions_.size());
         }
 
+        const auto loadStart = Clock::now();
         loader_.collect(world_.blocks());
+        const auto loadEnd = Clock::now();
         if (blocksChanged_) {
             chunkCache_.invalidate(); // щоб нові гравці отримали вже зламаний світ
             blocksChanged_ = false;
@@ -241,6 +243,7 @@ namespace gc::server {
         sendMaps();
         sendEvents();
         sendBlockChanges();
+        const auto saveStart = Clock::now();
         if (tickCount_ % 100 == 0) {
             // раз на 5 секунд
             saver_.update(background_, world_.blocks());
@@ -253,6 +256,7 @@ namespace gc::server {
             cpu_.update();
             background_.silent_async([this] { threads_.update(); }); // опитати всі потоки довго, тому не в тіку
         }
+        const auto saveEnd = Clock::now();
         if (tickCount_ % TIME_SYNC == 0) {
             sendTime();
         }
@@ -332,7 +336,9 @@ namespace gc::server {
             .sessions = ms(t1 - t0),
             .world = ms(t2 - t1),
             .replication = ms(t3 - t2),
-            .network = ms(t4 - t3)
+            .network = ms(t4 - t3),
+            .loading = ms(loadEnd - loadStart),
+            .saving = ms(saveEnd - saveStart)
         };
         if (times.total() > 10) {
             spdlog::warn("повільний тік {:.1f}: lock={:.1f} sessions={:.1f} world={:.1f} repl={:.1f} flush={:.1f}",

@@ -43,9 +43,9 @@ namespace gc::world {
                 std::lock_guard lock{mutex_};
                 ready.swap(ready_);
             }
-            for (const auto& [cx, cz, chunk] : ready) {
+            for (auto& [cx, cz, chunk] : ready) {
                 if (chunk) {
-                    blocks.insert(cx, cz, *chunk);
+                    blocks.insert(cx, cz, std::move(*chunk));
                 } else {
                     failed_.emplace(cx, cz);
                 }

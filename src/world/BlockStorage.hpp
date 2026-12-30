@@ -97,10 +97,11 @@ namespace gc::world {
         // обходить усі чанки, тож не для кожного тіка
         StorageUsage usage() const;
         // тільки з послідовної фази
-        void insert(int cx, int cz, const Chunk& chunk) {
-            if (chunks_.try_emplace(key(cx, cz), chunk).second) {
+        void insert(int cx, int cz, Chunk chunk) {
+            const auto [it, isNew] = chunks_.try_emplace(key(cx, cz), std::move(chunk));
+            if (isNew) {
                 loaded_.emplace_back(cx, cz);
-                findRandomTicks(cx, cz, chunk);
+                findRandomTicks(cx, cz, it->second);  // chunk уже порожній
                 findFlowing(cx, cz);
             }
         }

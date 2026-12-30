@@ -19,6 +19,10 @@ namespace gc::server {
         double replication = 0;  // хто кого бачить
         double network = 0;      // стиснення й надсилання
 
+        // частини sessions, у total() вдруге не входять
+        double loading = 0;  // нові чанки стають у світ
+        double saving = 0;   // раз на 5 секунд: запис і вивантаження
+
         double total() const {
             return lock + sessions + world + replication + network;
         }
@@ -39,12 +43,20 @@ namespace gc::server {
                 history_.pop_front();
             }
 
+            if (count_ == 0 || times.total() > worst_.total()) {
+                worst_ = times;
+            }
             samples_[count_++] = times.total();
             if (count_ < samples_.size()) {
                 return;
             }
             std::ranges::sort(samples_);
             spdlog::info("тік: p50={:.3f} p99={:.3f} max={:.3f} мс", samples_[50], samples_[98], samples_[99]);
+            if (worst_.total() > 2) {
+                spdlog::info("  найгірший: lock={:.2f} sessions={:.2f} (чанки={:.2f} запис={:.2f}) world={:.2f} repl={:.2f} flush={:.2f}",
+                             worst_.lock, worst_.sessions, worst_.loading, worst_.saving, worst_.world,
+                             worst_.replication, worst_.network);
+            }
             count_ = 0;
         }
 
@@ -81,5 +93,6 @@ namespace gc::server {
         std::deque<TickTimes> history_;
         std::array<double, 100> samples_{};
         std::size_t count_ = 0;
+        TickTimes worst_;  // найдовший тік з цих ста
     };
 }  // namespace gc::server
