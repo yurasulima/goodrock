@@ -38,6 +38,7 @@ namespace gc::protocol {
         PLAYER_ACTION = 36,
 
         SET_ACTOR_DATA = 39,
+        SET_ACTOR_MOTION = 40,
 
         RESPAWN = 45,
         CONTAINER_OPEN = 46,

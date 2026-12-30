@@ -1,11 +1,17 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <string>
+#include <string_view>
+#include <thread>
 
 #include "Client.hpp"
 #include "core/Process.hpp"
+#include "core/Threads.hpp"
 #include "server/TickStats.hpp"
+#include "world/BlockStorage.hpp"
 
 using namespace gc;
 using namespace gc::test;
@@ -13,6 +19,16 @@ using namespace gc::test;
 namespace {
     std::chrono::steady_clock::time_point at(int milliseconds) {
         return std::chrono::steady_clock::time_point{} + std::chrono::milliseconds{milliseconds};
+    }
+
+    // що сервер відповів на команду
+    std::string answer(server::Server& server, Client& client, std::string_view command) {
+        client.take();
+        client.command(std::string{command});
+        server.tick();
+        const auto texts = shownTexts(client.take());
+        REQUIRE(texts.size() == 1);
+        return texts[0].message;
     }
 }  // namespace
 
@@ -100,4 +116,108 @@ TEST_CASE("справний сервер не вважає себе зламан
     server.start();
     server.stop();
     CHECK_FALSE(server.crashed());
+}
+
+TEST_CASE("процес знає, скільки пам'яті на комп'ютері") {
+    const auto memory = core::systemMemory();
+    CHECK(memory.total > 0);
+    CHECK(memory.available <= memory.total);
+    CHECK(core::processUsage().privateMemory > 0);
+}
+
+TEST_CASE("лічильник потоків бачить назву, кількість і навантаження") {
+    std::atomic<bool> stop = false;
+    core::ThreadMeter meter;
+    CHECK(meter.groups().empty());
+
+    const auto work = [&stop] {
+        core::nameThread("busy test");
+        while (!stop) {
+            // займаємо одне ядро
+        }
+    };
+    std::thread first{work};
+    std::thread second{work};
+    std::this_thread::sleep_for(std::chrono::milliseconds{300});
+    meter.update();
+    stop = true;
+    first.join();
+    second.join();
+
+    const auto groups = meter.groups();
+    const auto it = std::ranges::find(groups, "busy test", &core::ThreadGroup::name);
+    REQUIRE(it != groups.end());
+    CHECK(it->count == 2);
+    CHECK(it->load > 10);
+    CHECK(it->load < 250);
+}
+
+TEST_CASE("/os ram показує, на що пішла пам'ять") {
+    server::Server server;
+    Client client{"Перший", "1"};
+    client.join(server);
+    const auto text = answer(server, client, "/os ram");
+    INFO(text);
+    CHECK(text.contains("Виділено для себе: "));
+    CHECK(text.contains("чанки: "));
+    CHECK_FALSE(text.contains("чанки: 0.0 МБ"));
+    CHECK(text.contains("база: 0.0 МБ"));  // світ лише в пам'яті
+}
+
+TEST_CASE("/os chunks рахує чанки й куби") {
+    server::Server server;
+    Client client{"Перший", "1"};
+    client.join(server);
+    const auto text = answer(server, client, "/os chunks");
+    INFO(text);
+    CHECK(text.contains("У пам'яті: 81, "));
+    CHECK(text.contains("Кубів 16x16x16: 1944, "));  // 81 чанк по 24
+    CHECK(text.contains("Вантажаться: 0, "));
+}
+
+TEST_CASE("/os threads показує потоки сервера за назвами") {
+    server::Server server;
+    Client client{"Перший", "1"};
+    client.join(server);
+    CHECK(answer(server, client, "/os threads").contains("Ще рахую"));
+
+    for (int i = 0; i < 100; ++i) {
+        server.tick();
+    }
+    std::string text;
+    for (int i = 0; i < 100 && !text.contains("background"); ++i) {
+        std::this_thread::sleep_for(std::chrono::milliseconds{10});  // рахують у фоні
+        text = answer(server, client, "/os threads");
+    }
+    INFO(text);
+    CHECK(text.contains("background (чанки й запис на диск): 2 шт., "));
+    CHECK(text.contains("parallel (допомагають тіку): "));
+}
+
+TEST_CASE("/os із незнайомим словом підказує, що можна написати") {
+    server::Server server;
+    Client client{"Перший", "1"};
+    client.join(server);
+    CHECK(answer(server, client, "/os щось").contains("Приклади: /os, /os ram"));
+    CHECK(answer(server, client, "/os").contains("Докладніше: /os ram"));
+}
+
+TEST_CASE("облік чанків бачить зміни, воду й скрині") {
+    world::BlockStorage blocks{0};
+    const auto before = blocks.usage();
+    CHECK(before.cubes == 24);
+    CHECK(before.memory > 0);
+    CHECK(before.modified == 0);
+    CHECK(before.entities == 0);
+
+    REQUIRE(blocks.setBlock(1, 100, 1, world::blockHash("minecraft:chest", {{"minecraft:cardinal_direction", "south"}})));
+    const auto after = blocks.usage();
+    CHECK(after.modified == 1);
+    CHECK(after.entities == 1);
+    CHECK(after.uniform == before.uniform - 1);
+    CHECK(after.memory > before.memory);
+
+    blocks.beginSave();
+    CHECK(blocks.usage().modified == 0);
+    CHECK(blocks.usage().saving == 1);
 }

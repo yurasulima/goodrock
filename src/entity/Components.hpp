@@ -2,7 +2,10 @@
 
 #include <cstdint>
 #include <string_view>
-
+#include <cstddef>
+#include <entt/entity/entity.hpp>
+#include <vector>
+#include "core/Types.hpp"
 namespace gc::entity {
 
     struct Player {};
@@ -36,6 +39,22 @@ namespace gc::entity {
     struct Dying {
         int ticksLeft;
     };
+
+    struct Burning {
+        int ticksLeft;
+    };
+    // гравець, на якого можна полювати: живий і не у творчості
+    struct Prey {};
+    // моб женеться за гравцем; поки це є, він не блукає
+    struct Hunting {
+        entt::entity target;
+        int unseen = 0;                    // скільки тіків не бачив цілі
+        int cooldown = 0;                  // тіків до наступного удару
+        std::vector<core::BlockPos> path;  // куди ступати, крок за кроком
+        std::size_t next = 0;              // який крок зараз
+        bool searched = false;             // чи шукали шлях бодай раз
+    };
+
     struct Wander {
         float timeLeft;      // секунд до зміни напрямку
         std::uint32_t seed;  // власний генератор кожного моба, не 0

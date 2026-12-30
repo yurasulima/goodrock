@@ -37,6 +37,9 @@ namespace gc::server {
     };
 
 
+    // сторінка команди /os
+    enum class StatusPage { SUMMARY, MEMORY, CHUNKS, THREADS };
+
     // Один клієнт: розбирає його пакети й надсилає йому наші.
     // push, setSender, close та isClosed можна кликати з мережевих потоків, решту лише під замком Server.
     class Session {
@@ -157,8 +160,8 @@ namespace gc::server {
             return std::exchange(mapRequests_, {});
         }
 
-        bool takeStatusRequest() {
-            return std::exchange(statusRequested_, false);
+        std::optional<StatusPage> takeStatusRequest() {
+            return std::exchange(statusRequest_, std::nullopt);
         }
 
         std::optional<game::TimeChange> takeTimeChange() {
@@ -304,7 +307,7 @@ namespace gc::server {
         std::vector<std::string> commands_;
         std::vector<std::int64_t> mapRequests_;
         bool clickedAir_ = false;
-        bool statusRequested_ = false; // гравець написав /os
+        std::optional<StatusPage> statusRequest_; // гравець написав /os
         std::optional<game::TimeChange> timeChange_; // гравець написав /time
         bool respawnRequested_ = false;
 

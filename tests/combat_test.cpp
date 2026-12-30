@@ -23,6 +23,7 @@ namespace {
     struct Arena {
         game::World world{3};
         entt::entity zombie = entt::null;
+        entt::entity player = world.addPlayer({6.5f, 16.f, 8.5f});
 
         Arena() {
             spawn();
@@ -44,7 +45,7 @@ namespace {
 
         // удар із заходу: моб летить на схід
         void hit(int damage) {
-            world.commands().push(game::HurtMob{.target = zombie, .damage = damage, .from = {6.5f, 16.f, 8.5f}});
+            world.commands().push(game::HurtMob{.target = zombie, .damage = damage, .from = entity::Position{6.5f, 16.f, 8.5f}, .attacker = player});
             world.tick(0.05f);
         }
 

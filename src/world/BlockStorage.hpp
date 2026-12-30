@@ -1,5 +1,6 @@
     #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <unordered_map>
@@ -22,6 +23,18 @@ namespace gc::world {
         int x, y, z;
         std::int32_t block;
         int layer = 0;  // 0: сам блок, 1: вода, у якій він стоїть
+    };
+
+    // що лежить у завантажених чанках
+    struct StorageUsage {
+        std::size_t memory = 0;       // байтів, приблизно
+        std::size_t cubes = 0;        // 16x16x16
+        std::size_t uniform = 0;      // куби з одного блока: на них майже не йде пам'яті
+        std::size_t liquids = 0;      // куби з другим шаром для води
+        std::size_t randomTicks = 0;  // куби, де є кому рости чи сохнути
+        std::size_t entities = 0;     // скрині, печі та інші блоки з даними
+        std::size_t modified = 0;     // чанки, змінені після останнього збереження
+        std::size_t saving = 0;       // чанки, що саме зараз пишуться на диск
     };
 
     // порожні дані для щойно поставленого блока; нічого, якщо він їх не потребує
@@ -81,6 +94,8 @@ namespace gc::world {
         std::size_t size() const {
             return chunks_.size();
         }
+        // обходить усі чанки, тож не для кожного тіка
+        StorageUsage usage() const;
         // тільки з послідовної фази
         void insert(int cx, int cz, const Chunk& chunk) {
             if (chunks_.try_emplace(key(cx, cz), chunk).second) {

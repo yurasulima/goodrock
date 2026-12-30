@@ -45,6 +45,16 @@ namespace gc::server {
                 messages.clear();
             }
         }
+        // байтів ОЗП у готових повідомленнях
+        std::size_t memory() const {
+            std::size_t bytes = 0;
+            for (const auto& messages : cache_) {
+                for (const auto& message : messages) {
+                    bytes += message.capacity();
+                }
+            }
+            return bytes;
+        }
         // байти одного чанка; незавантажений вважаємо плоским
         std::vector<std::uint8_t> payload(int cx, int cz) const {
             const auto* chunk = blocks_.chunk(cx, cz);

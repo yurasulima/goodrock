@@ -4,7 +4,9 @@
 #include <rocksdb/options.h>
 #include <rocksdb/write_batch.h>
 
+#include <cstdint>
 #include <stdexcept>
+#include <string>
 
 namespace gc::storage {
     namespace {
@@ -43,5 +45,18 @@ namespace gc::storage {
         rocksdb::WriteOptions options;
         options.sync = true;  // дочекатися диска: запис однаково йде у фоновому потоці
         check(db_->Write(options, &batch));
+    }
+
+    StoreUsage RocksDbStore::usage() const {
+        const auto ask = [this](const std::string& property) {
+            std::uint64_t value = 0;
+            db_->GetIntProperty(property, &value);  // невідома властивість лишить нуль
+            return value;
+        };
+        using Properties = rocksdb::DB::Properties;
+        return {.unwritten = ask(Properties::kSizeAllMemTables),
+                .cache = ask(Properties::kBlockCacheUsage),
+                .indexes = ask(Properties::kEstimateTableReadersMem),
+                .disk = ask(Properties::kTotalSstFilesSize)};
     }
 }  // namespace gc::storage

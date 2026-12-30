@@ -2,6 +2,7 @@
 
 #include <utility>
 #include <algorithm>
+#include <bit>
 #include "block/Blocks.hpp"
 
 namespace gc::world {
@@ -214,6 +215,27 @@ namespace gc::world {
             return Sign{};
         }
         return std::nullopt;
+    }
+
+    StorageUsage BlockStorage::usage() const {
+        StorageUsage usage{.modified = modified_.size(), .saving = saving_.size()};
+        for (const auto& [id, chunk] : chunks_) {
+            usage.memory += sizeof(chunk) + chunk.entities().capacity() * sizeof(PlacedBlockEntity);
+            usage.cubes += chunk.subChunks().size();
+            usage.liquids += chunk.liquids().size();
+            usage.entities += chunk.entities().size();
+            for (const auto& cube : chunk.subChunks()) {
+                usage.memory += cube.memory();
+                usage.uniform += cube.bits() == 0 ? 1 : 0;
+            }
+            for (const auto& [number, cube] : chunk.liquids()) {
+                usage.memory += cube.memory();
+            }
+        }
+        for (const auto& [id, cubes] : randomTickCubes_) {
+            usage.randomTicks += static_cast<std::size_t>(std::popcount(cubes));
+        }
+        return usage;
     }
 
     std::vector<ChunkCopy> BlockStorage::beginSave() {

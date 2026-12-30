@@ -19,7 +19,8 @@ namespace gc::game {
     struct HurtMob {
         entt::entity target;
         int damage;
-        entity::Position from;  // звідки вдарили: моб відлетить у протилежний бік
+        std::optional<entity::Position> from{};  // звідки вдарили: моб відлетить у протилежний бік
+        entt::entity attacker = entt::null;      // хто вдарив: за ним моб і поженеться
     };
     struct SpawnItem {
         entity::Position position;

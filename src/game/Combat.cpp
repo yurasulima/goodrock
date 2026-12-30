@@ -4,6 +4,7 @@
 #include <cmath>
 #include <string_view>
 
+#include "Hunting.hpp"
 #include "World.hpp"
 #include "entity/Wander.hpp"
 #include "world/item/Items.hpp"
@@ -26,12 +27,12 @@ namespace gc::game {
         }
 
         // числа з ванільної таблиці loot_tables/entities/zombie.json
-        void dropZombieLoot(World& world, const entity::Position& feet) {
+        void dropZombieLoot(World& world, const entity::Position& feet, bool byPlayer) {
             auto& random = world.random();
             if (const int flesh = static_cast<int>(random() % 3); flesh > 0) {
                 dropItem(world, feet, "minecraft:rotten_flesh", flesh);
             }
-            if (random() % 40 == 0) {  // 2.5%
+            if (byPlayer && random() % 40 == 0) {  // 2.5%
                 constexpr std::array<std::string_view, 3> RARE{"minecraft:iron_ingot", "minecraft:carrot",
                                                                "minecraft:potato"};
                 dropItem(world, feet, RARE.at(random() % RARE.size()), 1);
@@ -52,25 +53,30 @@ namespace gc::game {
         health->immune = IMMUNE_TICKS;
 
         const auto feet = registry.get<entity::Position>(hit.target);
-        const float dx = feet.x - hit.from.x;
-        const float dz = feet.z - hit.from.z;
-        const float distance = std::hypot(dx, dz);
-        if (distance > 0.01f) {
-            registry.replace<entity::Velocity>(hit.target, dx / distance * KNOCK_SPEED, KNOCK_UP,
-                                               dz / distance * KNOCK_SPEED);
-            registry.emplace_or_replace<entity::Knocked>(hit.target, KNOCK_TIME);
-            registry.get<entity::Mob>(hit.target).yaw = entity::yawTowards(-dx, -dz);  // обличчям до кривдника
+        if (hit.from) {
+            const float dx = feet.x - hit.from->x;
+            const float dz = feet.z - hit.from->z;
+            if (const float distance = std::hypot(dx, dz); distance > 0.01f) {
+                registry.replace<entity::Velocity>(hit.target, dx / distance * KNOCK_SPEED, KNOCK_UP,
+                                                   dz / distance * KNOCK_SPEED);
+                registry.emplace_or_replace<entity::Knocked>(hit.target, KNOCK_TIME);
+                registry.get<entity::Mob>(hit.target).yaw = entity::yawTowards(-dx, -dz);  // обличчям до кривдника
+            }
         }
 
         const auto id = registry.get<entity::NetworkActor>(hit.target).runtimeId;
         if (health->points > 0) {
             world.mobEvents().push_back({.id = id, .kind = MobEvent::Kind::HURT});
+            hunt(registry, hit.target, hit.attacker);
             return;
         }
         world.mobEvents().push_back({.id = id, .kind = MobEvent::Kind::DIED});
-        registry.remove<entity::Wander>(hit.target);
+        registry.remove<entity::Wander, entity::Hunting>(hit.target);
+        if (!hit.from) {
+            registry.replace<entity::Velocity>(hit.target, 0.f, 0.f, 0.f);  // згорів на ходу: далі не йде
+        }
         registry.emplace<entity::Dying>(hit.target, DEATH_TICKS);
-        dropZombieLoot(world, feet);
+        dropZombieLoot(world, feet, hit.attacker != entt::null);
     }
 
     void tickCombat(World& world, entt::registry& registry, float dt) {

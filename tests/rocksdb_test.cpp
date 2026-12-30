@@ -19,6 +19,8 @@ TEST_CASE("RocksDB пам'ятає дані після закриття") {
         CHECK(store.get("a") == Bytes{4});
         CHECK(store.get("b") == Bytes{});
         CHECK_FALSE(store.get("c"));
+        CHECK(store.usage().disk > 0);
+        CHECK(store.usage().memory() > 0);
     }
     std::filesystem::remove_all(path);
 }

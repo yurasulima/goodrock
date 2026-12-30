@@ -22,7 +22,7 @@ namespace gc::entity {
     }
 
     void wander(entt::registry& registry, float dt) {
-        for (auto [entity, velocity, state] : registry.view<Velocity, Wander>(entt::exclude<Knocked>).each()) {
+        for (auto [entity, velocity, state] : registry.view<Velocity, Wander>(entt::exclude<Knocked, Hunting>).each()) {
             state.timeLeft -= dt;
             if (state.timeLeft <= 0.f) {
                 const float angle = random(state.seed) * 2.f * std::numbers::pi_v<float>;

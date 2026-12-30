@@ -16,6 +16,7 @@ namespace gc::storage {
 
         std::optional<Bytes> get(const std::string& key) const override;
         void put(const std::vector<Record>& records) override;
+        StoreUsage usage() const override;
 
     private:
         std::unique_ptr<rocksdb::DB> db_;

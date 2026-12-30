@@ -5,7 +5,7 @@
 #include <numbers>
 #include <string>
 #include <utility>
-
+#include "protocol/packets/MobPackets.hpp"
 #include "entity/Components.hpp"
 #include "protocol/packets/AddActorPacket.hpp"
 #include "protocol/packets/AddItemActorPacket.hpp"
@@ -92,6 +92,9 @@ namespace gc::server {
                 }
             } else if (!isKnown) {
                 session.sendPacket(protocol::AddActorPacket{id, std::string{registry.get<entity::Mob>(e).type}, at});
+                if (registry.all_of<entity::Burning>(e)) {
+                    session.sendPacket(protocol::ActorFirePacket{id, true});
+                }
             } else {
                 const auto yaw = angleByte(registry.get<entity::Mob>(e).yaw);
                 session.sendPacket(protocol::MoveActorAbsolutePacket{id, at, yaw});

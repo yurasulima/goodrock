@@ -7,10 +7,19 @@ namespace gc::core {
     struct ProcessUsage {
         std::uint64_t memory = 0;  // байтів ОЗП зараз
         std::uint64_t peakMemory = 0;
+        std::uint64_t privateMemory = 0;  // виділено лише для нас, навіть якщо воно зараз у файлі підкачки
         double cpuSeconds = 0;  // час роботи всіх потоків разом
     };
 
     ProcessUsage processUsage();
+
+    // пам'ять усього комп'ютера, у байтах
+    struct SystemMemory {
+        std::uint64_t total = 0;
+        std::uint64_t available = 0;
+    };
+
+    SystemMemory systemMemory();
 
     // Ловить Ctrl+C і закриття вікна: процес не вмирає одразу, а встигає зберегтися.
     // Викликати один раз, на початку main

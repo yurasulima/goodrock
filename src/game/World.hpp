@@ -47,6 +47,16 @@ namespace gc::game {
         std::vector<MobEvent>& mobEvents() {
             return mobEvents_;
         }
+        // кого з гравців ударили моби за останній тік
+        std::vector<PlayerHit>& playerHits() {
+            return playerHits_;
+        }
+        // чи можна на цього гравця полювати
+        void setPrey(entt::entity e, bool prey);
+        int ticks() const {
+            return ticks_;
+        }
+
         std::mt19937& random() {
             return random_;
         }
@@ -85,6 +95,7 @@ namespace gc::game {
         Spawner spawner_;
         Water water_;
         std::vector<MobEvent> mobEvents_;
+        std::vector<PlayerHit> playerHits_;
         Maps maps_;
         MapPainter mapPainter_;
         world::ChunkSource source_;

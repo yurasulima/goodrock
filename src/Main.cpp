@@ -13,6 +13,7 @@
 #include <utility>
 
 #include "core/Process.hpp"
+#include "core/Threads.hpp"
 #include "game/PlayerData.hpp"
 #include "mod/LoadedMod.hpp"
 #include "mod/ModRegistry.hpp"
@@ -85,6 +86,7 @@ int main() {
     using Clock = std::chrono::steady_clock;
     const auto startedAt = Clock::now();
     setupLogs();
+    gc::core::nameThread("main");
     gc::core::catchShutdown();
     spdlog::info("Запуск сервера");
     spdlog::info("Версія: {}", gc::protocol::GAME_VERSION);

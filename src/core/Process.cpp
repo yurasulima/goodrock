@@ -52,10 +52,12 @@ namespace gc::core {
 
     ProcessUsage processUsage() {
         ProcessUsage usage;
-        PROCESS_MEMORY_COUNTERS memory{};
-        if (K32GetProcessMemoryInfo(GetCurrentProcess(), &memory, sizeof(memory))) {
+        PROCESS_MEMORY_COUNTERS_EX memory{};
+        if (K32GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&memory),
+                                    sizeof(memory))) {
             usage.memory = memory.WorkingSetSize;
             usage.peakMemory = memory.PeakWorkingSetSize;
+            usage.privateMemory = memory.PrivateUsage;
         }
         FILETIME created, exited, kernel, user;
         if (GetProcessTimes(GetCurrentProcess(), &created, &exited, &kernel, &user)) {
@@ -66,13 +68,25 @@ namespace gc::core {
         }
         return usage;
     }
+
+    SystemMemory systemMemory() {
+        MEMORYSTATUSEX status{};
+        status.dwLength = sizeof(status);
+        if (!GlobalMemoryStatusEx(&status)) {
+            return {};
+        }
+        return {.total = status.ullTotalPhys, .available = status.ullAvailPhys};
+    }
 #else
     ProcessUsage processUsage() {
         ProcessUsage usage;
         std::uint64_t total = 0;
         std::uint64_t resident = 0;
-        if (std::ifstream{"/proc/self/statm"} >> total >> resident) {
-            usage.memory = resident * static_cast<std::uint64_t>(sysconf(_SC_PAGESIZE));
+        std::uint64_t shared = 0;
+        if (std::ifstream{"/proc/self/statm"} >> total >> resident >> shared) {
+            const auto page = static_cast<std::uint64_t>(sysconf(_SC_PAGESIZE));
+            usage.memory = resident * page;
+            usage.privateMemory = (resident - shared) * page;
         }
         rusage times{};
         if (getrusage(RUSAGE_SELF, &times) == 0) {
@@ -83,6 +97,12 @@ namespace gc::core {
             usage.cpuSeconds = seconds(times.ru_utime) + seconds(times.ru_stime);
         }
         return usage;
+    }
+
+    SystemMemory systemMemory() {
+        const auto page = static_cast<std::uint64_t>(sysconf(_SC_PAGESIZE));
+        return {.total = static_cast<std::uint64_t>(sysconf(_SC_PHYS_PAGES)) * page,
+                .available = static_cast<std::uint64_t>(sysconf(_SC_AVPHYS_PAGES)) * page};
     }
 
     void catchShutdown() {

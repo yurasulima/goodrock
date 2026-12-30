@@ -18,11 +18,13 @@
 #include <vector>
 #include "LevelStore.hpp"
 #include "MapStore.hpp"
+#include "NamedWorkers.hpp"
 #include "PlayerStore.hpp"
 #include "Replication.hpp"
 #include "Session.hpp"
 #include "TickStats.hpp"
 #include "core/Process.hpp"
+#include "core/Threads.hpp"
 #include "game/MovementLimit.hpp"
 #include "game/World.hpp"
 #include "mod/ModHost.hpp"
@@ -33,6 +35,7 @@
 
 namespace gc::server {
     // усе, що сервер пам'ятає про гравця, який уже в грі
+    enum class DeathCause { FALL, OUT_OF_WORLD, ZOMBIE };
     struct PlayerLink {
         entt::entity entity;
         std::string name;
@@ -84,6 +87,7 @@ namespace gc::server {
         void spawnMobs(int count) {
             world_.spawnMobs(count);
         }
+        void hurtPlayers();  // удари мобів
 
     private:
         void run(std::stop_token token);
@@ -100,7 +104,7 @@ namespace gc::server {
 
         // здоров'я
         void updateHealth(Session& session, PlayerLink& link);
-        void killPlayer(Session& session, PlayerLink& link, bool inVoid);
+        void killPlayer(Session& session, PlayerLink& link, DeathCause cause);
         void respawnPlayer(Session& session, PlayerLink& link);
         void sendActorEvent(Session& session, const PlayerLink& link, protocol::ActorEventPacket::Event event);
 
@@ -132,7 +136,12 @@ namespace gc::server {
         void announce(const std::string& message);
         void changeTime(Session& session, const game::TimeChange& change);  // відповідь на /time
         void sendTime();
-        void sendStatus(Session& session) const;  // відповідь на /os
+        // відповідь на /os, усе це у Status.cpp
+        void sendStatus(Session& session, StatusPage page) const;
+        std::string summaryText() const;
+        std::string memoryText() const;
+        std::string chunksText() const;
+        std::string threadsText() const;
         void sendNearby(int x, int z, const protocol::OutboundPacket& packet, const Session* except = nullptr);
         // Показує гравцям поруч, що щойно зробили правила гри. breaker: хто зламав блок і вже сам
         // намалював частинки
@@ -148,6 +157,8 @@ namespace gc::server {
         bool crashed_ = false;
         TickStats tickStats_;
         core::CpuMeter cpu_;
+        core::ThreadMeter threads_;
+        std::shared_ptr<storage::KeyValueStore> store_;
         std::chrono::steady_clock::time_point startedAt_ = std::chrono::steady_clock::now();
 
         // Далі порядок важливий: поля створюються згори вниз, а знищуються знизу вгору.
@@ -160,8 +171,10 @@ namespace gc::server {
         PlayerStore playerStore_;
         LevelStore levelStore_;
         MapStore mapStore_;
-        tf::Executor executor_;       // паралельна робота всередині тіка
-        tf::Executor background_{2};  // чанки й запис на диск
+        // паралельна робота всередині тіка
+        tf::Executor executor_{std::thread::hardware_concurrency(), std::make_shared<NamedWorkers>("parallel")};
+        // чанки й запис на диск
+        tf::Executor background_{2, std::make_shared<NamedWorkers>("background")};
         game::World world_;
         ChunkCache chunkCache_{world_.blocks()};
         mod::ModHost mods_{world_, [this](const std::string& text) { announce(text); }};

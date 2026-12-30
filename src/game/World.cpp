@@ -9,7 +9,8 @@
 #include "entity/Wander.hpp"
 #include "world/block/Blocks.hpp"
 #include "world/item/Items.hpp"
-
+#include "Burning.hpp"
+#include "Hunting.hpp"
 namespace gc::game {
     namespace {
         constexpr float ITEM_LIFETIME = 300.f; // 5 хвилин
@@ -40,7 +41,13 @@ namespace gc::game {
             commands_.push(SpawnMob{.position = {.x = x, .y = static_cast<float>(ground + 1), .z = z}});
         }
     }
-
+    void World::setPrey(entt::entity e, bool prey) {
+        if (prey) {
+            registry_.emplace_or_replace<entity::Prey>(e);
+        } else {
+            registry_.remove<entity::Prey>(e);
+        }
+    }
     void World::removeItem(entt::entity e) {
         registry_.get<entity::DroppedItem>(e).count = 0; // цього ж тіка його вже ніхто не візьме
         commands_.push(Despawn{e});
@@ -58,6 +65,8 @@ namespace gc::game {
         }
         spawner_.tick(*this);
         tickCombat(*this, registry_, dt);
+        tickBurning(*this, registry_);
+        tickHunting(*this, registry_);
         entity::wander(registry_, dt);
         entity::move(registry_, blocks_, dt);
         entity::moveItems(registry_, blocks_, dt);

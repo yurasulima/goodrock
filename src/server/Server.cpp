@@ -21,6 +21,7 @@
 #include "game/BlockBreak.hpp"
 #include "game/BlockUse.hpp"
 #include "game/Containers.hpp"
+#include "protocol/packets/MobPackets.hpp"
 #include "game/Farming.hpp"
 #include "game/Frames.hpp"
 #include "protocol/packets/BlockActorDataPacket.hpp"
@@ -97,7 +98,8 @@ namespace gc::server {
 
     Server::Server(std::shared_ptr<storage::KeyValueStore> store, std::shared_ptr<const world::Generator> generator,
                    std::uint32_t randomSeed)
-        : source_{store, std::move(generator)},
+        : store_{store},
+          source_{store, std::move(generator)},
           spawn_{spawnPoint(source_.generator())},
           saver_{store},
           playerStore_{store, spawn_},
@@ -223,12 +225,13 @@ namespace gc::server {
                     updateHealth(*session, link); // останнім: смерть забирає інвентар
                 }
                 session->showHealth(); // хоч би хто його змінив
+                world_.setPrey(link.entity, !session->player().isCreative() && !session->player().isDead());
                 watchContainer(*session, link);
                 sendReady(*session, link);
                 relayChat(*session, link);
                 runCommands(*session, link);
-                if (session->takeStatusRequest()) {
-                    sendStatus(*session);
+                if (const auto page = session->takeStatusRequest()) {
+                    sendStatus(*session, *page);
                 }
                 if (const auto change = session->takeTimeChange()) {
                     changeTime(*session, *change);
@@ -248,6 +251,7 @@ namespace gc::server {
             mapStore_.update(background_, world_.maps());
             unloadChunks();
             cpu_.update();
+            background_.silent_async([this] { threads_.update(); }); // опитати всі потоки довго, тому не в тіку
         }
         if (tickCount_ % TIME_SYNC == 0) {
             sendTime();
@@ -257,6 +261,7 @@ namespace gc::server {
 
         world_.tick(0.05f);
         sendMobEvents();
+        hurtPlayers();
         const auto t2 = Clock::now();
 
         // реплікація: світ тільки читається, кожна задача пише у свою сесію
@@ -370,6 +375,7 @@ namespace gc::server {
     }
 
     void Server::run(std::stop_token token) {
+        core::nameThread("tick");
         constexpr std::chrono::milliseconds TICK_DURATION{50};
         constexpr std::chrono::seconds MAX_LAG{1};
         auto nextTick = std::chrono::steady_clock::now();
@@ -551,7 +557,7 @@ namespace gc::server {
         const auto feet = world_.registry().get<entity::Position>(link.entity);
         if (feet.y < VOID_Y) {
             player.hurt(game::MAX_HEALTH);
-            killPlayer(session, link, true);
+            killPlayer(session, link, DeathCause::OUT_OF_WORLD);
             return;
         }
         int damage = 0;
@@ -568,7 +574,7 @@ namespace gc::server {
             link.hurtAt = tickCount_;
             player.hurt(damage);
             if (player.isDead()) {
-                killPlayer(session, link, false);
+                killPlayer(session, link, DeathCause::FALL);
             } else {
                 sendActorEvent(session, link, protocol::ActorEventPacket::Event::HURT);
             }
@@ -583,18 +589,28 @@ namespace gc::server {
         }
     }
 
-    void Server::killPlayer(Session &session, PlayerLink &link, bool inVoid) {
+    void Server::killPlayer(Session &session, PlayerLink &link, DeathCause cause) {
         link.diedAt = tickCount_;
         stopDigging(session);
         sendActorEvent(session, link, protocol::ActorEventPacket::Event::DEATH);
-        session.sendPacket(
-            protocol::DeathInfoPacket{inVoid ? "death.attack.outOfWorld" : "death.attack.fall", link.name});
-        announce("§e" + link.name + (inVoid ? " падає за межі світу" : " розбивається об землю"));
-
+        switch (cause) {
+            case DeathCause::FALL:
+                session.sendPacket(protocol::DeathInfoPacket{"death.attack.fall", link.name});
+                announce("§e" + link.name + " розбивається об землю");
+                break;
+            case DeathCause::OUT_OF_WORLD:
+                session.sendPacket(protocol::DeathInfoPacket{"death.attack.outOfWorld", link.name});
+                announce("§e" + link.name + " падає за межі світу");
+                break;
+            case DeathCause::ZOMBIE:
+                session.sendPacket(protocol::DeathInfoPacket{"death.attack.mob", link.name, "%entity.zombie.name"});
+                announce("§e" + link.name + " гине від рук зомбі");
+                break;
+        }
         session.player().inventory().dropAll();
         const auto stacks = session.player().inventory().takeDropped();
         session.sendInventory();
-        if (inVoid) {
+        if (cause == DeathCause::OUT_OF_WORLD) {
             return; // речі зникають разом із гравцем
         }
         const auto feet = world_.registry().get<entity::Position>(link.entity);
@@ -925,7 +941,7 @@ namespace gc::server {
                 }
                 const auto held = player.held().id;
                 world_.commands().push(
-                        game::HurtMob{.target = e, .damage = world::items().attackDamage(held), .from = feet});
+                        game::HurtMob{.target = e, .damage = world::items().attackDamage(held), .from = feet, .attacker = link.entity});
                 player.tire(0.1f);
 
                 if (world::items().durabilityOf(held) == 0 || !player.wearHeld()) {
@@ -941,12 +957,52 @@ namespace gc::server {
 
     void Server::sendMobEvents() {
         using Event = protocol::ActorEventPacket::Event;
-        for (const auto& [id, kind] : std::exchange(world_.mobEvents(), {})) {
-            const protocol::ActorEventPacket packet{id, kind == game::MobEvent::Kind::DIED ? Event::DEATH : Event::HURT};
-            for (const auto& [session, link] : players_) {
-                if (link.known.contains(id)) {
-                    session->sendPacket(packet);
+        using Kind = game::MobEvent::Kind;
+        for (const auto &[id, kind]: std::exchange(world_.mobEvents(), {})) {
+            for (const auto &[session, link]: players_) {
+                if (!link.known.contains(id)) {
+                    continue;
                 }
+                if (kind == Kind::IGNITED || kind == Kind::EXTINGUISHED) {
+                    session->sendPacket(protocol::ActorFirePacket{id, kind == Kind::IGNITED});
+                } else {
+                    const auto event = kind == Kind::DIED   ? Event::DEATH
+                                       : kind == Kind::HURT ? Event::HURT
+                                                            : Event::ATTACK;
+                    session->sendPacket(protocol::ActorEventPacket{id, event});
+                }
+            }
+        }
+    }
+
+    void Server::hurtPlayers() {
+        constexpr std::uint64_t IMMUNE_TICKS = 10; // як у мобів: пів секунди після удару
+        constexpr float PUSH = 0.4f; // блоків за тік
+        for (const auto &hit: std::exchange(world_.playerHits(), {})) {
+            const auto it = std::ranges::find_if(players_, [&](const auto &entry) {
+                return entry.second.entity == hit.target;
+            });
+            if (it == players_.end()) {
+                continue;
+            }
+            auto &[session, link] = *it;
+            auto &player = session->player();
+            if (player.isDead() || player.isCreative() || tickCount_ < link.hurtAt + IMMUNE_TICKS) {
+                continue;
+            }
+            link.hurtAt = tickCount_;
+            player.hurt(hit.damage);
+            player.tire(0.1f);
+            if (player.isDead()) {
+                killPlayer(*session, link, DeathCause::ZOMBIE);
+                continue;
+            }
+            sendActorEvent(*session, link, protocol::ActorEventPacket::Event::HURT);
+            const auto feet = world_.registry().get<entity::Position>(link.entity);
+            const float dx = feet.x - hit.from.x;
+            const float dz = feet.z - hit.from.z;
+            if (const float distance = std::hypot(dx, dz); distance > 0.01f) {
+                session->sendPacket(protocol::PushPlayerPacket{{dx / distance * PUSH, PUSH, dz / distance * PUSH}});
             }
         }
     }
@@ -1115,34 +1171,6 @@ namespace gc::server {
         for (auto *session: players_ | std::views::keys) {
             session->sendPacket(packet);
         }
-    }
-
-    void Server::sendStatus(Session &session) const {
-        const auto now = std::chrono::steady_clock::now();
-        const auto minutes = std::chrono::duration_cast<std::chrono::minutes>(now - startedAt_).count();
-        const auto ticks = tickStats_.summary();
-        const auto worstAgo = std::chrono::duration_cast<std::chrono::seconds>(now - ticks.worst.start).count();
-        const auto usage = core::processUsage();
-        const auto megabytes = [](std::uint64_t bytes) { return bytes / (1024 * 1024); };
-        const auto parts = [](const TickTimes &t) {
-            return std::format("гравці {:.2f}, світ {:.2f}, видимість {:.2f}, мережа {:.2f}, замок {:.2f}", t.sessions,
-                               t.world, t.replication, t.network, t.lock);
-        };
-        const auto &registry = world_.registry();
-
-        std::string text = std::format("§eСервер працює {} год {} хв§r\n", minutes / 60, minutes % 60);
-        text += std::format("TPS: {:.1f} із 20\n", ticks.perSecond);
-        text += std::format("Тік: {:.2f} мс у середньому, p99 {:.2f}, межа 50\n", ticks.average.total(), ticks.p99);
-        text += std::format("§7  {}§r\n", parts(ticks.average));
-        text += std::format("Найгірший за хвилину: {:.2f} мс, {} с тому\n", ticks.worst.total(), worstAgo);
-        text += std::format("§7  {}§r\n", parts(ticks.worst));
-        text += std::format("Процесор: {:.1f}%\n", cpu_.load());
-        text += std::format("ОЗП: {} МБ, найбільше було {} МБ\n", megabytes(usage.memory), megabytes(usage.peakMemory));
-        text += std::format("Чанків: {}, ще вантажиться {}\n", world_.blocks().size(), loader_.pending());
-        text += std::format("Гравців: {}, мобів: {}, предметів на землі: {}", players_.size(),
-                            registry.view<const entity::Wander>().size(),
-                            registry.view<const entity::DroppedItem>().size());
-        session.sendPacket(protocol::SystemTextPacket{text});
     }
 
     void Server::sendNearby(int x, int z, const protocol::OutboundPacket &packet, const Session *except) {

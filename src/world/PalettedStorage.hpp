@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 
@@ -27,6 +28,10 @@ namespace gc::world {
         }
         const std::vector<std::uint32_t>& words() const {
             return words_;
+        }
+        // байтів ОЗП
+        std::size_t memory() const {
+            return sizeof(*this) + palette_.capacity() * sizeof(palette_[0]) + words_.capacity() * sizeof(words_[0]);
         }
 
     private:

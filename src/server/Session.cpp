@@ -53,6 +53,23 @@ namespace gc::server {
             protocol::GameRule{.name = "showCoordinates", .value = true}, // координати вгорі зліва
         };
 
+        // rest: усе, що написали після /os
+        std::optional<StatusPage> parseStatusPage(std::string_view rest) {
+            if (rest.empty()) {
+                return StatusPage::SUMMARY;
+            }
+            if (rest == " ram") {
+                return StatusPage::MEMORY;
+            }
+            if (rest == " chunks") {
+                return StatusPage::CHUNKS;
+            }
+            if (rest == " threads") {
+                return StatusPage::THREADS;
+            }
+            return std::nullopt;
+        }
+
         // Радіус у блоках, у якому клієнт тримає чанки. Два зайві чанки запасу, бо він міряє
         // від самого гравця, а сервер від чанка: інакше на межі клієнт викидав би те, що ми вважаємо надісланим
         std::uint32_t visibleBlocks(std::int32_t radius) {
@@ -792,8 +809,13 @@ std::vector<Stack *> pointersTo(Slots &slots) {
 
     // поки дві команди; справжнє дерево команд буде окремо
     void Session::handleCommand(std::string_view line) {
-        if (line == "/os") {
-            statusRequested_ = true; // відповість Server: він знає про світ і тіки
+        if (line == "/os" || line.starts_with("/os ")) {
+            const auto page = parseStatusPage(line.substr(3));
+            if (page) {
+                statusRequest_ = page; // відповість Server: він знає про світ і тіки
+            } else {
+                sendPacket(protocol::SystemTextPacket{"§cПриклади: /os, /os ram, /os chunks, /os threads"});
+            }
             return;
         }
         constexpr std::string_view TIME = "/time ";
