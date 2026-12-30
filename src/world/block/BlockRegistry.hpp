@@ -79,6 +79,20 @@ namespace gc::world {
     // компонент: двері з двох половин, як їх ставити й ламати, знає game/Doors.hpp
     struct Door {};
 
+    // компонент: полублок; потребує єдиної властивості minecraft:vertical_half. Дві половини стають блоком doubled
+    struct Slab {
+        std::string_view doubled;
+    };
+    // компонент: паркан, чіпляється до сусідів; потребує чотирьох властивостей minecraft:connection_*
+    struct Fence {};
+    // компонент: хвіртка; потребує minecraft:cardinal_direction та open_bit
+    struct FenceGate {};
+    // компонент: листя, паркани до нього не чіпляються
+    struct Leaves {};
+    // компонент: земля, у якій приживається саджанець
+    struct Soil {};
+    // компонент: ставиться лише на Soil
+    struct NeedsSoil {};
     // компонент: на місце цього блока можна поставити інший
     struct Replaceable {};
 

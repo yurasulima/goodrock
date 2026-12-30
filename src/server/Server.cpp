@@ -80,6 +80,10 @@ namespace gc::server {
                     return Packet::TRAPDOOR_OPEN;
                 case game::Sound::TRAPDOOR_CLOSE:
                     return Packet::TRAPDOOR_CLOSE;
+                case game::Sound::GATE_OPEN:
+                    return Packet::GATE_OPEN;
+                case game::Sound::GATE_CLOSE:
+                    return Packet::GATE_CLOSE;
                 case game::Sound::ITEM_USED:
                     return Packet::ITEM_USE_ON;
                 case game::Sound::BUCKET_FILL:

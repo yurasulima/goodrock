@@ -5,6 +5,7 @@
 #include "Containers.hpp"
 #include "Doors.hpp"
 #include "Farming.hpp"
+#include "Fences.hpp"
 #include "Frames.hpp"
 #include "world/BlockEntity.hpp"
 #include "world/block/Blocks.hpp"
@@ -35,6 +36,7 @@ namespace gc::game {
                 return false;
             }
             updateStairs(blocks, at);
+            updateFences(blocks, at);
             world.events().push_back(BlockBroken{.at = at, .block = removed, .collapsed = collapsed});
             if (other) {
                 blocks.setBlock(x, *other, z, world::airBlock());

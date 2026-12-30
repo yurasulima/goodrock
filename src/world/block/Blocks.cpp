@@ -8,11 +8,18 @@
 namespace gc::world {
     namespace {
         // Властивості блоків. Перше значення кожної стоїть у стані, який ставить предмет
+        constexpr auto AGE_BIT = flag("age_bit");
         constexpr auto CARDINAL_DIRECTION = words("minecraft:cardinal_direction", {"south", "west", "north", "east"});
+        constexpr auto CONNECTION_EAST = flag("minecraft:connection_east");
+        constexpr auto CONNECTION_NORTH = flag("minecraft:connection_north");
+        constexpr auto CONNECTION_SOUTH = flag("minecraft:connection_south");
+        constexpr auto CONNECTION_WEST = flag("minecraft:connection_west");
         constexpr auto DIRECTION = number("direction", 3);
         constexpr auto DOOR_HINGE_BIT = flag("door_hinge_bit");
         constexpr auto FACING_DIRECTION = number("facing_direction", 5);
         constexpr auto GROUND_SIGN_DIRECTION = number("ground_sign_direction", 15);
+        constexpr auto HANGING = flag("hanging");
+        constexpr auto IN_WALL_BIT = flag("in_wall_bit");
         constexpr auto INFINIBURN_BIT = flag("infiniburn_bit");
         constexpr auto ITEM_FRAME_MAP_BIT = flag("item_frame_map_bit");
         constexpr auto ITEM_FRAME_PHOTO_BIT = flag("item_frame_photo_bit");
@@ -20,6 +27,7 @@ namespace gc::world {
         constexpr auto OPEN_BIT = flag("open_bit");
         constexpr auto PERSISTENT_BIT = flag("persistent_bit");
         constexpr auto PILLAR_AXIS = words("pillar_axis", {"y", "x", "z"});
+        constexpr auto PROPAGULE_STAGE = number("propagule_stage", 4);
         constexpr auto UPDATE_BIT = flag("update_bit");
         constexpr auto UPPER_BLOCK_BIT = flag("upper_block_bit");
         constexpr auto UPSIDE_DOWN_BIT = flag("upside_down_bit");
@@ -28,7 +36,7 @@ namespace gc::world {
         constexpr auto CORNER =
                 words("minecraft:corner", {"none", "inner_left", "inner_right", "outer_left", "outer_right"});
         constexpr auto GROWTH = number("growth", 7);
-
+        constexpr auto VERTICAL_HALF = words("minecraft:vertical_half", {"bottom", "top"});
 
         // двері й люки всіх видів мають однакові властивості
         constexpr std::initializer_list<BlockProperty> DOOR{
@@ -38,6 +46,10 @@ namespace gc::world {
         constexpr std::initializer_list<BlockProperty> LEAVES{PERSISTENT_BIT, UPDATE_BIT};
         constexpr std::initializer_list<BlockProperty> TRAPDOOR{DIRECTION, OPEN_BIT, UPSIDE_DOWN_BIT};
         constexpr std::initializer_list<BlockProperty> STAIRS{CORNER, UPSIDE_DOWN_BIT, WEIRDO_DIRECTION};
+        constexpr std::initializer_list<BlockProperty> FENCE{
+            CONNECTION_EAST, CONNECTION_NORTH, CONNECTION_SOUTH, CONNECTION_WEST
+        };
+        constexpr std::initializer_list<BlockProperty> FENCE_GATE{IN_WALL_BIT, CARDINAL_DIRECTION, OPEN_BIT};
         // колоди й стовбури, кора з усіх боків, обтесані: усі лягають однаково
         constexpr std::string_view LOGS[]{
             "minecraft:oak_log", "minecraft:stripped_oak_log",
@@ -66,19 +78,205 @@ namespace gc::world {
             "minecraft:warped_hyphae", "minecraft:stripped_warped_hyphae",
             "minecraft:bamboo_block", "minecraft:stripped_bamboo_block"
         };
+        constexpr std::string_view FENCES[]{
+            "minecraft:oak_fence", "minecraft:spruce_fence",
+            "minecraft:birch_fence", "minecraft:jungle_fence",
+            "minecraft:acacia_fence", "minecraft:dark_oak_fence",
+            "minecraft:mangrove_fence", "minecraft:poplar_fence",
+            "minecraft:cherry_fence", "minecraft:pale_oak_fence",
+            "minecraft:bamboo_fence", "minecraft:crimson_fence",
+            "minecraft:warped_fence"
+        };
+        constexpr std::string_view FENCE_GATES[]{
+            "minecraft:fence_gate", "minecraft:spruce_fence_gate",
+            "minecraft:birch_fence_gate", "minecraft:jungle_fence_gate",
+            "minecraft:acacia_fence_gate", "minecraft:dark_oak_fence_gate",
+            "minecraft:mangrove_fence_gate", "minecraft:poplar_fence_gate",
+            "minecraft:cherry_fence_gate", "minecraft:pale_oak_fence_gate",
+            "minecraft:bamboo_fence_gate", "minecraft:crimson_fence_gate",
+            "minecraft:warped_fence_gate"
+        };
+        constexpr std::string_view SAPLINGS[]{
+            "minecraft:oak_sapling", "minecraft:spruce_sapling",
+            "minecraft:birch_sapling", "minecraft:jungle_sapling",
+            "minecraft:acacia_sapling", "minecraft:dark_oak_sapling",
+            "minecraft:poplar_sapling", "minecraft:cherry_sapling",
+            "minecraft:pale_oak_sapling"
+        };
+
+        // листя і саджанець, який з нього інколи випадає
+        struct LeavesKind {
+            std::string_view name;
+            std::string_view sapling;
+            float chance = 0.05f;
+        };
+
+        constexpr LeavesKind LEAVES_KINDS[]{
+            {"minecraft:oak_leaves", "minecraft:oak_sapling"},
+            {"minecraft:spruce_leaves", "minecraft:spruce_sapling"},
+            {"minecraft:birch_leaves", "minecraft:birch_sapling"},
+            {"minecraft:jungle_leaves", "minecraft:jungle_sapling", 0.025f},
+            {"minecraft:acacia_leaves", "minecraft:acacia_sapling"},
+            {"minecraft:dark_oak_leaves", "minecraft:dark_oak_sapling"},
+            {"minecraft:mangrove_leaves", ""},  // її пагони ростуть під листям, а не випадають
+            {"minecraft:red_poplar_leaves", "minecraft:poplar_sapling"},
+            {"minecraft:orange_poplar_leaves", "minecraft:poplar_sapling"},
+            {"minecraft:yellow_poplar_leaves", "minecraft:poplar_sapling"},
+            {"minecraft:cherry_leaves", "minecraft:cherry_sapling"},
+            {"minecraft:pale_oak_leaves", "minecraft:pale_oak_sapling"},
+            {"minecraft:azalea_leaves", "minecraft:azalea"},
+            {"minecraft:azalea_leaves_flowered", "minecraft:flowering_azalea"},
+        };
+        constexpr Mineable WOOL_SLAB{0.8f};
+        constexpr Mineable WOODEN_SLAB{2.f, ToolKind::AXE};
+        constexpr Mineable STONE_SLAB{2.f, ToolKind::PICKAXE, ToolTier::WOOD};
+        constexpr Mineable DEEPSLATE_SLAB{3.5f, ToolKind::PICKAXE, ToolTier::WOOD};
+        constexpr Mineable ROCK_SLAB{1.5f, ToolKind::PICKAXE, ToolTier::WOOD};
+        constexpr Mineable CONCRETE_SLAB{1.8f, ToolKind::PICKAXE, ToolTier::WOOD};
+        constexpr Mineable END_STONE_SLAB{3.f, ToolKind::PICKAXE, ToolTier::WOOD};
+        constexpr Mineable COPPER_SLAB{3.f, ToolKind::PICKAXE, ToolTier::STONE};
+        constexpr Mineable CALCITE_SLAB{0.75f, ToolKind::PICKAXE, ToolTier::WOOD};
+        constexpr Mineable PACKED_ICE_SLAB{0.5f, ToolKind::PICKAXE, ToolTier::WOOD};
+        constexpr Mineable SNOW_SLAB{0.5f, ToolKind::SHOVEL, ToolTier::WOOD};
+
+        // полублок і цілий блок, яким він стає з другою половиною
+        struct SlabKind {
+            std::string_view name;
+            std::string_view doubled;
+            Mineable mineable;
+        };
+
+        constexpr SlabKind SLABS[]{
+            {"minecraft:white_wool_slab", "minecraft:white_wool_double_slab", WOOL_SLAB},
+            {"minecraft:red_wool_slab", "minecraft:red_wool_double_slab", WOOL_SLAB},
+            {"minecraft:blue_wool_slab", "minecraft:blue_wool_double_slab", WOOL_SLAB},
+            {"minecraft:oak_slab", "minecraft:oak_double_slab", WOODEN_SLAB},
+            {"minecraft:spruce_slab", "minecraft:spruce_double_slab", WOODEN_SLAB},
+            {"minecraft:birch_slab", "minecraft:birch_double_slab", WOODEN_SLAB},
+            {"minecraft:jungle_slab", "minecraft:jungle_double_slab", WOODEN_SLAB},
+            {"minecraft:acacia_slab", "minecraft:acacia_double_slab", WOODEN_SLAB},
+            {"minecraft:dark_oak_slab", "minecraft:dark_oak_double_slab", WOODEN_SLAB},
+            {"minecraft:cobblestone_slab", "minecraft:cobblestone_double_slab", STONE_SLAB},
+            {"minecraft:normal_stone_slab", "minecraft:normal_stone_double_slab", STONE_SLAB},
+            {"minecraft:smooth_stone_slab", "minecraft:smooth_stone_double_slab", STONE_SLAB},
+            {"minecraft:mossy_cobblestone_slab", "minecraft:mossy_cobblestone_double_slab", STONE_SLAB},
+            {"minecraft:stone_brick_slab", "minecraft:stone_brick_double_slab", STONE_SLAB},
+            {"minecraft:brick_slab", "minecraft:brick_double_slab", STONE_SLAB},
+            {"minecraft:sandstone_slab", "minecraft:sandstone_double_slab", STONE_SLAB},
+            {"minecraft:cobbled_deepslate_slab", "minecraft:cobbled_deepslate_double_slab", DEEPSLATE_SLAB},
+            {"minecraft:mangrove_slab", "minecraft:mangrove_double_slab", WOODEN_SLAB},
+            {"minecraft:poplar_slab", "minecraft:poplar_double_slab", WOODEN_SLAB},
+            {"minecraft:cherry_slab", "minecraft:cherry_double_slab", WOODEN_SLAB},
+            {"minecraft:pale_oak_slab", "minecraft:pale_oak_double_slab", WOODEN_SLAB},
+            {"minecraft:bamboo_slab", "minecraft:bamboo_double_slab", WOODEN_SLAB},
+            {"minecraft:bamboo_mosaic_slab", "minecraft:bamboo_mosaic_double_slab", WOODEN_SLAB},
+            {"minecraft:mossy_stone_brick_slab", "minecraft:mossy_stone_brick_double_slab", ROCK_SLAB},
+            {"minecraft:cut_sandstone_slab", "minecraft:cut_sandstone_double_slab", STONE_SLAB},
+            {"minecraft:smooth_sandstone_slab", "minecraft:smooth_sandstone_double_slab", STONE_SLAB},
+            {"minecraft:red_sandstone_slab", "minecraft:red_sandstone_double_slab", STONE_SLAB},
+            {"minecraft:cut_red_sandstone_slab", "minecraft:cut_red_sandstone_double_slab", STONE_SLAB},
+            {"minecraft:smooth_red_sandstone_slab", "minecraft:smooth_red_sandstone_double_slab", STONE_SLAB},
+            {"minecraft:granite_slab", "minecraft:granite_double_slab", ROCK_SLAB},
+            {"minecraft:polished_granite_slab", "minecraft:polished_granite_double_slab", ROCK_SLAB},
+            {"minecraft:diorite_slab", "minecraft:diorite_double_slab", ROCK_SLAB},
+            {"minecraft:polished_diorite_slab", "minecraft:polished_diorite_double_slab", ROCK_SLAB},
+            {"minecraft:andesite_slab", "minecraft:andesite_double_slab", ROCK_SLAB},
+            {"minecraft:polished_andesite_slab", "minecraft:polished_andesite_double_slab", ROCK_SLAB},
+            {"minecraft:nether_brick_slab", "minecraft:nether_brick_double_slab", STONE_SLAB},
+            {"minecraft:red_nether_brick_slab", "minecraft:red_nether_brick_double_slab", STONE_SLAB},
+            {"minecraft:end_stone_brick_slab", "minecraft:end_stone_brick_double_slab", END_STONE_SLAB},
+            {"minecraft:quartz_slab", "minecraft:quartz_double_slab", STONE_SLAB},
+            {"minecraft:smooth_quartz_slab", "minecraft:smooth_quartz_double_slab", STONE_SLAB},
+            {"minecraft:purpur_slab", "minecraft:purpur_double_slab", STONE_SLAB},
+            {"minecraft:prismarine_slab", "minecraft:prismarine_double_slab", ROCK_SLAB},
+            {"minecraft:dark_prismarine_slab", "minecraft:dark_prismarine_double_slab", ROCK_SLAB},
+            {"minecraft:prismarine_brick_slab", "minecraft:prismarine_brick_double_slab", ROCK_SLAB},
+            {"minecraft:crimson_slab", "minecraft:crimson_double_slab", WOODEN_SLAB},
+            {"minecraft:warped_slab", "minecraft:warped_double_slab", WOODEN_SLAB},
+            {"minecraft:blackstone_slab", "minecraft:blackstone_double_slab", STONE_SLAB},
+            {"minecraft:polished_blackstone_slab", "minecraft:polished_blackstone_double_slab", STONE_SLAB},
+            {"minecraft:polished_blackstone_brick_slab", "minecraft:polished_blackstone_brick_double_slab", STONE_SLAB},
+            {"minecraft:polished_deepslate_slab", "minecraft:polished_deepslate_double_slab", DEEPSLATE_SLAB},
+            {"minecraft:deepslate_tile_slab", "minecraft:deepslate_tile_double_slab", DEEPSLATE_SLAB},
+            {"minecraft:deepslate_brick_slab", "minecraft:deepslate_brick_double_slab", DEEPSLATE_SLAB},
+            {"minecraft:tuff_slab", "minecraft:tuff_double_slab", ROCK_SLAB},
+            {"minecraft:polished_tuff_slab", "minecraft:polished_tuff_double_slab", ROCK_SLAB},
+            {"minecraft:tuff_brick_slab", "minecraft:tuff_brick_double_slab", ROCK_SLAB},
+            {"minecraft:cinnabar_slab", "minecraft:cinnabar_double_slab", ROCK_SLAB},
+            {"minecraft:polished_cinnabar_slab", "minecraft:polished_cinnabar_double_slab", ROCK_SLAB},
+            {"minecraft:cinnabar_brick_slab", "minecraft:cinnabar_brick_double_slab", ROCK_SLAB},
+            {"minecraft:sulfur_slab", "minecraft:sulfur_double_slab", ROCK_SLAB},
+            {"minecraft:polished_sulfur_slab", "minecraft:polished_sulfur_double_slab", ROCK_SLAB},
+            {"minecraft:sulfur_brick_slab", "minecraft:sulfur_brick_double_slab", ROCK_SLAB},
+            {"minecraft:calcite_slab", "minecraft:calcite_double_slab", CALCITE_SLAB},
+            {"minecraft:polished_calcite_slab", "minecraft:polished_calcite_double_slab", CALCITE_SLAB},
+            {"minecraft:polished_calcite_brick_slab", "minecraft:polished_calcite_brick_double_slab", CALCITE_SLAB},
+            {"minecraft:mud_brick_slab", "minecraft:mud_brick_double_slab", ROCK_SLAB},
+            {"minecraft:packed_ice_brick_slab", "minecraft:packed_ice_brick_double_slab", PACKED_ICE_SLAB},
+            {"minecraft:snow_brick_slab", "minecraft:snow_brick_double_slab", SNOW_SLAB},
+            {"minecraft:resin_brick_slab", "minecraft:resin_brick_double_slab", ROCK_SLAB},
+            {"minecraft:cut_copper_slab", "minecraft:double_cut_copper_slab", COPPER_SLAB},
+            {"minecraft:exposed_cut_copper_slab", "minecraft:exposed_double_cut_copper_slab", COPPER_SLAB},
+            {"minecraft:weathered_cut_copper_slab", "minecraft:weathered_double_cut_copper_slab", COPPER_SLAB},
+            {"minecraft:oxidized_cut_copper_slab", "minecraft:oxidized_double_cut_copper_slab", COPPER_SLAB},
+            {"minecraft:waxed_cut_copper_slab", "minecraft:waxed_double_cut_copper_slab", COPPER_SLAB},
+            {"minecraft:waxed_exposed_cut_copper_slab", "minecraft:waxed_exposed_double_cut_copper_slab", COPPER_SLAB},
+            {"minecraft:waxed_weathered_cut_copper_slab", "minecraft:waxed_weathered_double_cut_copper_slab", COPPER_SLAB},
+            {"minecraft:waxed_oxidized_cut_copper_slab", "minecraft:waxed_oxidized_double_cut_copper_slab", COPPER_SLAB},
+            {"minecraft:light_gray_wool_slab", "minecraft:light_gray_wool_double_slab", WOOL_SLAB},
+            {"minecraft:gray_wool_slab", "minecraft:gray_wool_double_slab", WOOL_SLAB},
+            {"minecraft:black_wool_slab", "minecraft:black_wool_double_slab", WOOL_SLAB},
+            {"minecraft:brown_wool_slab", "minecraft:brown_wool_double_slab", WOOL_SLAB},
+            {"minecraft:orange_wool_slab", "minecraft:orange_wool_double_slab", WOOL_SLAB},
+            {"minecraft:yellow_wool_slab", "minecraft:yellow_wool_double_slab", WOOL_SLAB},
+            {"minecraft:lime_wool_slab", "minecraft:lime_wool_double_slab", WOOL_SLAB},
+            {"minecraft:green_wool_slab", "minecraft:green_wool_double_slab", WOOL_SLAB},
+            {"minecraft:cyan_wool_slab", "minecraft:cyan_wool_double_slab", WOOL_SLAB},
+            {"minecraft:light_blue_wool_slab", "minecraft:light_blue_wool_double_slab", WOOL_SLAB},
+            {"minecraft:purple_wool_slab", "minecraft:purple_wool_double_slab", WOOL_SLAB},
+            {"minecraft:magenta_wool_slab", "minecraft:magenta_wool_double_slab", WOOL_SLAB},
+            {"minecraft:pink_wool_slab", "minecraft:pink_wool_double_slab", WOOL_SLAB},
+            {"minecraft:white_concrete_slab", "minecraft:white_concrete_double_slab", CONCRETE_SLAB},
+            {"minecraft:light_gray_concrete_slab", "minecraft:light_gray_concrete_double_slab", CONCRETE_SLAB},
+            {"minecraft:gray_concrete_slab", "minecraft:gray_concrete_double_slab", CONCRETE_SLAB},
+            {"minecraft:black_concrete_slab", "minecraft:black_concrete_double_slab", CONCRETE_SLAB},
+            {"minecraft:brown_concrete_slab", "minecraft:brown_concrete_double_slab", CONCRETE_SLAB},
+            {"minecraft:red_concrete_slab", "minecraft:red_concrete_double_slab", CONCRETE_SLAB},
+            {"minecraft:orange_concrete_slab", "minecraft:orange_concrete_double_slab", CONCRETE_SLAB},
+            {"minecraft:yellow_concrete_slab", "minecraft:yellow_concrete_double_slab", CONCRETE_SLAB},
+            {"minecraft:lime_concrete_slab", "minecraft:lime_concrete_double_slab", CONCRETE_SLAB},
+            {"minecraft:green_concrete_slab", "minecraft:green_concrete_double_slab", CONCRETE_SLAB},
+            {"minecraft:cyan_concrete_slab", "minecraft:cyan_concrete_double_slab", CONCRETE_SLAB},
+            {"minecraft:light_blue_concrete_slab", "minecraft:light_blue_concrete_double_slab", CONCRETE_SLAB},
+            {"minecraft:blue_concrete_slab", "minecraft:blue_concrete_double_slab", CONCRETE_SLAB},
+            {"minecraft:purple_concrete_slab", "minecraft:purple_concrete_double_slab", CONCRETE_SLAB},
+            {"minecraft:magenta_concrete_slab", "minecraft:magenta_concrete_double_slab", CONCRETE_SLAB},
+            {"minecraft:pink_concrete_slab", "minecraft:pink_concrete_double_slab", CONCRETE_SLAB},
+        };
     } // namespace
 
     // Решта ванільних блоків з їхніми властивостями чекає в data/blocks.json
     BlockRegistry vanillaBlocks() {
         BlockRegistry registry;
 
-
+        for (const auto &[name, doubled, mineable]: SLABS) {
+            registry.add(name, {VERTICAL_HALF}, mineable, Slab{doubled}, Waterloggable{});
+            registry.add(doubled, {VERTICAL_HALF}, mineable, Loot{.item = name, .count = 2});
+        }
         registry.add("minecraft:oak_stairs", STAIRS, Mineable{2.f, ToolKind::AXE}, Stairs{}, Waterloggable{});
         registry.add("minecraft:spruce_stairs", STAIRS, Mineable{2.f, ToolKind::AXE}, Stairs{}, Waterloggable{});
         registry.add("minecraft:birch_stairs", STAIRS, Mineable{2.f, ToolKind::AXE}, Stairs{}, Waterloggable{});
         registry.add("minecraft:jungle_stairs", STAIRS, Mineable{2.f, ToolKind::AXE}, Stairs{}, Waterloggable{});
         registry.add("minecraft:acacia_stairs", STAIRS, Mineable{2.f, ToolKind::AXE}, Stairs{}, Waterloggable{});
         registry.add("minecraft:dark_oak_stairs", STAIRS, Mineable{2.f, ToolKind::AXE}, Stairs{}, Waterloggable{});
+        registry.add("minecraft:mangrove_stairs", STAIRS, Mineable{2.f, ToolKind::AXE}, Stairs{}, Waterloggable{});
+        registry.add("minecraft:poplar_stairs", STAIRS, Mineable{2.f, ToolKind::AXE}, Stairs{}, Waterloggable{});
+        registry.add("minecraft:cherry_stairs", STAIRS, Mineable{2.f, ToolKind::AXE}, Stairs{}, Waterloggable{});
+        registry.add("minecraft:pale_oak_stairs", STAIRS, Mineable{2.f, ToolKind::AXE}, Stairs{}, Waterloggable{});
+        registry.add("minecraft:bamboo_stairs", STAIRS, Mineable{2.f, ToolKind::AXE}, Stairs{}, Waterloggable{});
+        registry.add("minecraft:bamboo_mosaic_stairs", STAIRS, Mineable{2.f, ToolKind::AXE}, Stairs{}, Waterloggable{});
+        registry.add("minecraft:crimson_stairs", STAIRS, Mineable{2.f, ToolKind::AXE}, Stairs{}, Waterloggable{});
+        registry.add("minecraft:warped_stairs", STAIRS, Mineable{2.f, ToolKind::AXE}, Stairs{}, Waterloggable{});
         // stone_stairs це сходинки з бруківки, а з каменю normal_stone_stairs
         registry.add("minecraft:stone_stairs", STAIRS, Mineable{2.f, ToolKind::PICKAXE, ToolTier::WOOD}, Stairs{},
                      Waterloggable{});
@@ -96,7 +294,6 @@ namespace gc::world {
                      Stairs{}, Waterloggable{});
 
 
-
         registry.add("minecraft:wheat", {GROWTH}, Mineable{0.f}, Collision{false}, RandomTicks{},
                      Crop{"minecraft:wheat_seeds"}, NeedsGround{});
 
@@ -108,16 +305,17 @@ namespace gc::world {
         registry.add("minecraft:flowing_water", {LIQUID_DEPTH}, Collision{false}, Replaceable{}, Liquid{});
         registry.add("minecraft:bedrock", {INFINIBURN_BIT});
 
-        registry.add("minecraft:grass_block", Mineable{0.6f, ToolKind::SHOVEL}, Loot{"minecraft:dirt"});
+        registry.add("minecraft:grass_block", Mineable{0.6f, ToolKind::SHOVEL}, Loot{"minecraft:dirt"}, Soil{});
         registry.add("minecraft:grass_path", Mineable{0.65f, ToolKind::SHOVEL}, Loot{"minecraft:dirt"});
-        registry.add("minecraft:farmland", {MOISTURIZED_AMOUNT}, Mineable{0.6f, ToolKind::SHOVEL}, Loot{"minecraft:dirt"},
-                     RandomTicks{}, Farmland{});
-        registry.add("minecraft:dirt", Mineable{0.5f, ToolKind::SHOVEL});
+        registry.add("minecraft:farmland", {MOISTURIZED_AMOUNT}, Mineable{0.6f, ToolKind::SHOVEL},
+                     Loot{"minecraft:dirt"},
+                     RandomTicks{}, Farmland{}, Soil{});
+        registry.add("minecraft:dirt", Mineable{0.5f, ToolKind::SHOVEL}, Soil{});
         registry.add("minecraft:sand", Mineable{0.5f, ToolKind::SHOVEL});
         registry.add("minecraft:gravel", Mineable{0.6f, ToolKind::SHOVEL});
-        registry.add("minecraft:coarse_dirt", Mineable{0.5f, ToolKind::SHOVEL});
-        registry.add("minecraft:podzol", Mineable{0.5f, ToolKind::SHOVEL}, Loot{"minecraft:dirt"});
-        registry.add("minecraft:mycelium", Mineable{0.6f, ToolKind::SHOVEL}, Loot{"minecraft:dirt"});
+        registry.add("minecraft:coarse_dirt", Mineable{0.5f, ToolKind::SHOVEL}, Soil{});
+        registry.add("minecraft:podzol", Mineable{0.5f, ToolKind::SHOVEL}, Loot{"minecraft:dirt"}, Soil{});
+        registry.add("minecraft:mycelium", Mineable{0.6f, ToolKind::SHOVEL}, Loot{"minecraft:dirt"}, Soil{});
         registry.add("minecraft:red_sand", Mineable{0.5f, ToolKind::SHOVEL});
         registry.add("minecraft:clay", Mineable{0.6f, ToolKind::SHOVEL}, Loot{"minecraft:clay_ball"});
         registry.add("minecraft:stone", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD},
@@ -135,9 +333,12 @@ namespace gc::world {
             registry.add(name, {PILLAR_AXIS}, Mineable{2.f, ToolKind::AXE}, Pillar{});
         }
         registry.add("minecraft:coal_ore", Mineable{3.f, ToolKind::PICKAXE, ToolTier::WOOD}, Loot{"minecraft:coal"});
-        registry.add("minecraft:iron_ore", Mineable{3.f, ToolKind::PICKAXE, ToolTier::STONE}, Loot{"minecraft:raw_iron"});
-        registry.add("minecraft:gold_ore", Mineable{3.f, ToolKind::PICKAXE, ToolTier::IRON}, Loot{"minecraft:raw_gold"});
-        registry.add("minecraft:diamond_ore", Mineable{3.f, ToolKind::PICKAXE, ToolTier::IRON}, Loot{"minecraft:diamond"});
+        registry.add("minecraft:iron_ore", Mineable{3.f, ToolKind::PICKAXE, ToolTier::STONE},
+                     Loot{"minecraft:raw_iron"});
+        registry.add("minecraft:gold_ore", Mineable{3.f, ToolKind::PICKAXE, ToolTier::IRON},
+                     Loot{"minecraft:raw_gold"});
+        registry.add("minecraft:diamond_ore", Mineable{3.f, ToolKind::PICKAXE, ToolTier::IRON},
+                     Loot{"minecraft:diamond"});
         registry.add("minecraft:deepslate_coal_ore", Mineable{4.5f, ToolKind::PICKAXE, ToolTier::WOOD},
                      Loot{"minecraft:coal"});
         registry.add("minecraft:deepslate_iron_ore", Mineable{4.5f, ToolKind::PICKAXE, ToolTier::STONE},
@@ -146,12 +347,23 @@ namespace gc::world {
                      Loot{"minecraft:raw_gold"});
         registry.add("minecraft:deepslate_diamond_ore", Mineable{4.5f, ToolKind::PICKAXE, ToolTier::IRON},
                      Loot{"minecraft:diamond"});
-        registry.add("minecraft:oak_leaves", LEAVES, Mineable{0.2f, ToolKind::HOE}, Loot{}, Waterloggable{});
-        registry.add("minecraft:birch_leaves", LEAVES, Mineable{0.2f, ToolKind::HOE}, Loot{}, Waterloggable{});
-        registry.add("minecraft:spruce_leaves", LEAVES, Mineable{0.2f, ToolKind::HOE}, Loot{}, Waterloggable{});
-        registry.add("minecraft:jungle_leaves", LEAVES, Mineable{0.2f, ToolKind::HOE}, Loot{}, Waterloggable{});
-        registry.add("minecraft:acacia_leaves", LEAVES, Mineable{0.2f, ToolKind::HOE}, Loot{}, Waterloggable{});
-        registry.add("minecraft:dark_oak_leaves", LEAVES, Mineable{0.2f, ToolKind::HOE}, Loot{}, Waterloggable{});
+        for (const auto& [name, sapling, chance] : LEAVES_KINDS) {
+            registry.add(name, LEAVES, Mineable{0.2f, ToolKind::HOE}, Loot{sapling, chance}, Leaves{}, Waterloggable{});
+        }
+        for (const auto name : SAPLINGS) {
+            registry.add(name, {AGE_BIT}, Mineable{0.f}, Collision{false}, NeedsGround{}, NeedsSoil{});
+        }
+        registry.add("minecraft:mangrove_propagule", {HANGING, PROPAGULE_STAGE}, Mineable{0.f}, Collision{false},
+                     NeedsGround{}, NeedsSoil{}, Waterloggable{});
+        registry.add("minecraft:crimson_fungus", Mineable{0.f}, Collision{false}, NeedsGround{}, NeedsSoil{});
+        registry.add("minecraft:warped_fungus", Mineable{0.f}, Collision{false}, NeedsGround{}, NeedsSoil{});
+        registry.add("minecraft:azalea", Mineable{0.f}, NeedsGround{}, NeedsSoil{});
+        registry.add("minecraft:flowering_azalea", Mineable{0.f}, NeedsGround{}, NeedsSoil{});
+        registry.add("minecraft:mangrove_roots", Mineable{0.7f, ToolKind::AXE}, Waterloggable{});
+        registry.add("minecraft:muddy_mangrove_roots", {PILLAR_AXIS}, Mineable{0.7f, ToolKind::SHOVEL}, Pillar{},
+                     Soil{});
+        registry.add("minecraft:nether_wart_block", Mineable{1.f, ToolKind::HOE});
+        registry.add("minecraft:warped_wart_block", Mineable{1.f, ToolKind::HOE});
         registry.add("minecraft:oak_planks", Mineable{2.f, ToolKind::AXE});
         registry.add("minecraft:birch_planks", Mineable{2.f, ToolKind::AXE});
         registry.add("minecraft:spruce_planks", Mineable{2.f, ToolKind::AXE});
@@ -167,9 +379,9 @@ namespace gc::world {
         registry.add("minecraft:crafting_table", Mineable{2.5f, ToolKind::AXE}, OpensWindow{WindowType::WORKBENCH});
 
         registry.add("minecraft:ender_chest", {CARDINAL_DIRECTION}, Mineable{22.5f, ToolKind::PICKAXE, ToolTier::WOOD},
-             Loot{.item = "minecraft:obsidian", .count = 8}, HoldsPersonal{}, FacesPlayer{},
-             OpensWindow{WindowType::CHEST}, Waterloggable{});
-        
+                     Loot{.item = "minecraft:obsidian", .count = 8}, HoldsPersonal{}, FacesPlayer{},
+                     OpensWindow{WindowType::CHEST}, Waterloggable{});
+
         registry.add("minecraft:frame", {FACING_DIRECTION, ITEM_FRAME_MAP_BIT, ITEM_FRAME_PHOTO_BIT}, Mineable{0.25f},
                      Collision{false}, Displays{}, Waterloggable{});
 
@@ -206,6 +418,13 @@ namespace gc::world {
         registry.add("minecraft:waxed_oxidized_copper_door", DOOR, Mineable{3.f, ToolKind::PICKAXE}, Opens{}, Door{});
         // без Opens: залізні відкриває лише редстоун
         registry.add("minecraft:iron_door", DOOR, Mineable{5.f, ToolKind::PICKAXE}, Door{});
+
+        for (const auto name : FENCES) {
+            registry.add(name, FENCE, Mineable{2.f, ToolKind::AXE}, Fence{}, Waterloggable{});
+        }
+        for (const auto name : FENCE_GATES) {
+            registry.add(name, FENCE_GATE, Mineable{2.f, ToolKind::AXE}, Opens{}, FenceGate{}, Waterloggable{});
+        }
 
         registry.add("minecraft:trapdoor", TRAPDOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Trapdoor{});
         registry.add("minecraft:spruce_trapdoor", TRAPDOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Trapdoor{});
@@ -254,6 +473,96 @@ namespace gc::world {
         registry.add("minecraft:diamond_block", Mineable{5.f, ToolKind::PICKAXE, ToolTier::IRON});
         registry.add("minecraft:glowstone", Mineable{0.3f}, Loot{"minecraft:glowstone_dust"});
         registry.add("minecraft:sea_lantern", Mineable{0.3f}, Loot{"minecraft:prismarine_crystals"});
+
+        // матеріали полублоків
+        registry.add("minecraft:mangrove_planks", Mineable{2.f, ToolKind::AXE});
+        registry.add("minecraft:poplar_planks", Mineable{2.f, ToolKind::AXE});
+        registry.add("minecraft:cherry_planks", Mineable{2.f, ToolKind::AXE});
+        registry.add("minecraft:pale_oak_planks", Mineable{2.f, ToolKind::AXE});
+        registry.add("minecraft:bamboo_planks", Mineable{2.f, ToolKind::AXE});
+        registry.add("minecraft:bamboo_mosaic", Mineable{2.f, ToolKind::AXE});
+        registry.add("minecraft:mossy_stone_bricks", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:cut_sandstone", Mineable{0.8f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:smooth_sandstone", Mineable{2.f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:red_sandstone", Mineable{0.8f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:cut_red_sandstone", Mineable{0.8f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:smooth_red_sandstone", Mineable{2.f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:granite", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:polished_granite", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:diorite", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:polished_diorite", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:andesite", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:polished_andesite", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:nether_brick", Mineable{2.f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:red_nether_brick", Mineable{2.f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:end_bricks", Mineable{3.f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:quartz_block", {PILLAR_AXIS}, Mineable{0.8f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:smooth_quartz", {PILLAR_AXIS}, Mineable{2.f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:purpur_block", {PILLAR_AXIS}, Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:prismarine", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:dark_prismarine", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:prismarine_bricks", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:crimson_planks", Mineable{2.f, ToolKind::AXE});
+        registry.add("minecraft:warped_planks", Mineable{2.f, ToolKind::AXE});
+        registry.add("minecraft:blackstone", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:polished_blackstone", Mineable{2.f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:polished_blackstone_bricks", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:polished_deepslate", Mineable{3.5f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:deepslate_tiles", Mineable{3.5f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:deepslate_bricks", Mineable{3.5f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:tuff", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:polished_tuff", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:tuff_bricks", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:cinnabar", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:polished_cinnabar", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:cinnabar_bricks", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:sulfur", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:polished_sulfur", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:sulfur_bricks", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:calcite", Mineable{0.75f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:polished_calcite", Mineable{0.75f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:polished_calcite_bricks", Mineable{0.75f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:mud_bricks", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:packed_ice_bricks", Mineable{0.5f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:snow_bricks", Mineable{0.5f, ToolKind::SHOVEL, ToolTier::WOOD});
+        registry.add("minecraft:resin_bricks", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:cut_copper", Mineable{3.f, ToolKind::PICKAXE, ToolTier::STONE});
+        registry.add("minecraft:exposed_cut_copper", Mineable{3.f, ToolKind::PICKAXE, ToolTier::STONE});
+        registry.add("minecraft:weathered_cut_copper", Mineable{3.f, ToolKind::PICKAXE, ToolTier::STONE});
+        registry.add("minecraft:oxidized_cut_copper", Mineable{3.f, ToolKind::PICKAXE, ToolTier::STONE});
+        registry.add("minecraft:waxed_cut_copper", Mineable{3.f, ToolKind::PICKAXE, ToolTier::STONE});
+        registry.add("minecraft:waxed_exposed_cut_copper", Mineable{3.f, ToolKind::PICKAXE, ToolTier::STONE});
+        registry.add("minecraft:waxed_weathered_cut_copper", Mineable{3.f, ToolKind::PICKAXE, ToolTier::STONE});
+        registry.add("minecraft:waxed_oxidized_cut_copper", Mineable{3.f, ToolKind::PICKAXE, ToolTier::STONE});
+        registry.add("minecraft:light_gray_wool", Mineable{0.8f});
+        registry.add("minecraft:gray_wool", Mineable{0.8f});
+        registry.add("minecraft:black_wool", Mineable{0.8f});
+        registry.add("minecraft:brown_wool", Mineable{0.8f});
+        registry.add("minecraft:orange_wool", Mineable{0.8f});
+        registry.add("minecraft:yellow_wool", Mineable{0.8f});
+        registry.add("minecraft:lime_wool", Mineable{0.8f});
+        registry.add("minecraft:green_wool", Mineable{0.8f});
+        registry.add("minecraft:cyan_wool", Mineable{0.8f});
+        registry.add("minecraft:light_blue_wool", Mineable{0.8f});
+        registry.add("minecraft:purple_wool", Mineable{0.8f});
+        registry.add("minecraft:magenta_wool", Mineable{0.8f});
+        registry.add("minecraft:pink_wool", Mineable{0.8f});
+        registry.add("minecraft:white_concrete", Mineable{1.8f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:light_gray_concrete", Mineable{1.8f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:gray_concrete", Mineable{1.8f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:black_concrete", Mineable{1.8f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:brown_concrete", Mineable{1.8f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:red_concrete", Mineable{1.8f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:orange_concrete", Mineable{1.8f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:yellow_concrete", Mineable{1.8f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:lime_concrete", Mineable{1.8f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:green_concrete", Mineable{1.8f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:cyan_concrete", Mineable{1.8f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:light_blue_concrete", Mineable{1.8f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:blue_concrete", Mineable{1.8f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:purple_concrete", Mineable{1.8f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:magenta_concrete", Mineable{1.8f, ToolKind::PICKAXE, ToolTier::WOOD});
+        registry.add("minecraft:pink_concrete", Mineable{1.8f, ToolKind::PICKAXE, ToolTier::WOOD});
 
         return registry;
     }

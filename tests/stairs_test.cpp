@@ -95,7 +95,7 @@ TEST_CASE("сходинки: стани збігаються з ванільни
         }
         CHECK(types.valueOf(*block, "немає такої") == 0);
     }
-    CHECK(kinds == 13);
+    CHECK(kinds == 21);
 }
 
 TEST_CASE("сходинки: піднімаються від гравця, а вгорі чи на стелі перевернуті") {
@@ -222,5 +222,5 @@ TEST_CASE("сходинки: випадають самі, кам'яні лише
             CHECK(recipe.height == 3);
         }
     }
-    CHECK(recipes == 13);
+    CHECK(recipes == 21);
 }

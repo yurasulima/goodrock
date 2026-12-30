@@ -54,8 +54,11 @@ TEST_CASE("ResourcePackStackPacket serialization", "[packets]") {
     BinaryWriter writer;
     packet.write(writer);
     REQUIRE(packet.id() == PacketId::RESOURCE_PACK_STACK);
-    // не обов'язкові, 0 паків, версія "*", 0 експериментів, не вмикались, байт editor-паків
-    CHECK(writer.data() == std::vector<std::uint8_t>{0, 0, 1, '*', 0, 0, 0, 0, 0, 0});
+    // не обов'язкові, 0 паків, версія гри, 0 експериментів, не вмикались, байт editor-паків
+    std::vector<std::uint8_t> expected{0, 0, static_cast<std::uint8_t>(GAME_VERSION.size())};
+    expected.insert(expected.end(), GAME_VERSION.begin(), GAME_VERSION.end());
+    expected.insert(expected.end(), {0, 0, 0, 0, 0, 0});
+    CHECK(writer.data() == expected);
 }
 
 TEST_CASE("CreativeContentPacket serialization", "[packets]") {

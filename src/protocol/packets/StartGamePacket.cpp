@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include "protocol/Constants.hpp"
+#include "protocol/VanillaBlockDefinitions.hpp"
 
 namespace gc::protocol {
     void StartGamePacket::write(BinaryWriter& w) const {
@@ -75,7 +76,9 @@ namespace gc::protocol {
         w.boolean(true);         // TODO: server-authoritative block breaking
         w.le(static_cast<std::uint64_t>(time_));
         w.varint(0);             // TODO: enchantment seed
-        w.varuint(0);            // TODO: custom blocks
+        // без цих описів клієнт не знає вовняних, бетонних та інших нових блоків
+        w.varuint(BLOCK_DEFINITION_COUNT);
+        w.bytes(vanillaBlockDefinitions());
         w.string("");            // TODO: multiplayer correlation id
         w.boolean(true);         // TODO: server-authoritative inventory
         w.string(GAME_VERSION);

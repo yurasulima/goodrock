@@ -14,7 +14,7 @@ namespace gc::game {
         bool collapsed = false;  // не ламали навмисно: зникла опора
     };
 
-    enum class Sound { DOOR_OPEN, DOOR_CLOSE, TRAPDOOR_OPEN, TRAPDOOR_CLOSE, ITEM_USED, BUCKET_FILL, BUCKET_EMPTY, FART };
+    enum class Sound { DOOR_OPEN, DOOR_CLOSE, TRAPDOOR_OPEN, TRAPDOOR_CLOSE, GATE_OPEN, GATE_CLOSE, ITEM_USED, BUCKET_FILL, BUCKET_EMPTY, FART };
 
     struct SoundMade {
         core::BlockPos at;
