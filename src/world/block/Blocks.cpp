@@ -202,7 +202,7 @@ namespace gc::world {
             {"minecraft:jungle_leaves", "minecraft:jungle_sapling", 0.025f},
             {"minecraft:acacia_leaves", "minecraft:acacia_sapling"},
             {"minecraft:dark_oak_leaves", "minecraft:dark_oak_sapling"},
-            {"minecraft:mangrove_leaves", ""},  // її пагони ростуть під листям, а не випадають
+            {"minecraft:mangrove_leaves", ""}, // її пагони ростуть під листям, а не випадають
             {"minecraft:red_poplar_leaves", "minecraft:poplar_sapling"},
             {"minecraft:orange_poplar_leaves", "minecraft:poplar_sapling"},
             {"minecraft:yellow_poplar_leaves", "minecraft:poplar_sapling"},
@@ -305,8 +305,14 @@ namespace gc::world {
             {"minecraft:oxidized_cut_copper_slab", "minecraft:oxidized_double_cut_copper_slab", COPPER_SLAB},
             {"minecraft:waxed_cut_copper_slab", "minecraft:waxed_double_cut_copper_slab", COPPER_SLAB},
             {"minecraft:waxed_exposed_cut_copper_slab", "minecraft:waxed_exposed_double_cut_copper_slab", COPPER_SLAB},
-            {"minecraft:waxed_weathered_cut_copper_slab", "minecraft:waxed_weathered_double_cut_copper_slab", COPPER_SLAB},
-            {"minecraft:waxed_oxidized_cut_copper_slab", "minecraft:waxed_oxidized_double_cut_copper_slab", COPPER_SLAB},
+            {
+                "minecraft:waxed_weathered_cut_copper_slab", "minecraft:waxed_weathered_double_cut_copper_slab",
+                COPPER_SLAB
+            },
+            {
+                "minecraft:waxed_oxidized_cut_copper_slab", "minecraft:waxed_oxidized_double_cut_copper_slab",
+                COPPER_SLAB
+            },
             {"minecraft:light_gray_wool_slab", "minecraft:light_gray_wool_double_slab", WOOL_SLAB},
             {"minecraft:gray_wool_slab", "minecraft:gray_wool_double_slab", WOOL_SLAB},
             {"minecraft:black_wool_slab", "minecraft:black_wool_double_slab", WOOL_SLAB},
@@ -440,10 +446,10 @@ namespace gc::world {
                      Loot{"minecraft:raw_gold"});
         registry.add("minecraft:deepslate_diamond_ore", Mineable{4.5f, ToolKind::PICKAXE, ToolTier::IRON},
                      Loot{"minecraft:diamond"});
-        for (const auto& [name, sapling, chance] : LEAVES_KINDS) {
+        for (const auto &[name, sapling, chance]: LEAVES_KINDS) {
             registry.add(name, LEAVES, Mineable{0.2f, ToolKind::HOE}, Loot{sapling, chance}, Leaves{}, Waterloggable{});
         }
-        for (const auto name : SAPLINGS) {
+        for (const auto name: SAPLINGS) {
             registry.add(name, {AGE_BIT}, Mineable{0.f}, Collision{false}, NeedsGround{}, NeedsSoil{});
         }
         registry.add("minecraft:mangrove_propagule", {HANGING, PROPAGULE_STAGE}, Mineable{0.f}, Collision{false},
@@ -471,14 +477,24 @@ namespace gc::world {
                      Collision{false}, HoldsText{}, Waterloggable{});
         registry.add("minecraft:crafting_table", Mineable{2.5f, ToolKind::AXE}, OpensWindow{WindowType::WORKBENCH});
 
-        registry.add("minecraft:ender_chest", {CARDINAL_DIRECTION}, Mineable{22.5f, ToolKind::PICKAXE, ToolTier::WOOD},
-                     Loot{.item = "minecraft:obsidian", .count = 8}, HoldsPersonal{}, FacesPlayer{},
-                     OpensWindow{WindowType::CHEST}, Waterloggable{});
+        registry.add(
+            "minecraft:ender_chest",
+       {CARDINAL_DIRECTION},
+                Mineable{22.5f, ToolKind::PICKAXE, ToolTier::WOOD},
+                Loot{.item = "minecraft:obsidian", .count = 8},
+                HoldsPersonal{},
+                FacesPlayer{},
+                OpensWindow{WindowType::CHEST},
+                Waterloggable{},
+                Transparent{},
+                Glows{7}
+        );
 
         registry.add("minecraft:frame", {FACING_DIRECTION, ITEM_FRAME_MAP_BIT, ITEM_FRAME_PHOTO_BIT}, Mineable{0.25f},
                      Collision{false}, Displays{}, Waterloggable{});
-        for (const auto name : {"minecraft:torch", "minecraft:soul_torch", "minecraft:copper_torch"}) {
-            registry.add(name, {TORCH_FACING_DIRECTION}, Mineable{0.f}, Collision{false}, Torch{});
+        for (const auto name: {"minecraft:torch", "minecraft:soul_torch", "minecraft:copper_torch"}) {
+            registry.add(name, {TORCH_FACING_DIRECTION}, Mineable{0.f}, Collision{false}, Torch{},
+                         Glows{name == std::string_view{"minecraft:soul_torch"} ? 10 : 14});
         }
         // піч: розпалена це окремий блок, предмета в неї немає
         constexpr Smelter FURNACE{.cold = "minecraft:furnace", .hot = "minecraft:lit_furnace"};
@@ -487,7 +503,7 @@ namespace gc::world {
         registry.add(FURNACE.cold, {CARDINAL_DIRECTION}, FURNACE_STONE, FURNACE, FacesPlayer{},
                      OpensWindow{WindowType::FURNACE});
         registry.add(FURNACE.hot, {CARDINAL_DIRECTION}, FURNACE_STONE, FURNACE, FacesPlayer{},
-                     OpensWindow{WindowType::FURNACE}, Loot{FURNACE.cold});
+                     OpensWindow{WindowType::FURNACE}, Loot{FURNACE.cold}, Glows{13});
 
 
         registry.add("minecraft:wooden_door", DOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Door{});
@@ -514,10 +530,10 @@ namespace gc::world {
         // без Opens: залізні відкриває лише редстоун
         registry.add("minecraft:iron_door", DOOR, Mineable{5.f, ToolKind::PICKAXE}, Door{});
 
-        for (const auto name : FENCES) {
+        for (const auto name: FENCES) {
             registry.add(name, FENCE, Mineable{2.f, ToolKind::AXE}, Fence{}, Waterloggable{});
         }
-        for (const auto name : FENCE_GATES) {
+        for (const auto name: FENCE_GATES) {
             registry.add(name, FENCE_GATE, Mineable{2.f, ToolKind::AXE}, Opens{}, FenceGate{}, Waterloggable{});
         }
 
@@ -559,15 +575,15 @@ namespace gc::world {
         registry.add("minecraft:stone_bricks", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD});
         registry.add("minecraft:smooth_stone", Mineable{2.f, ToolKind::PICKAXE, ToolTier::WOOD});
         registry.add("minecraft:brick_block", Mineable{2.f, ToolKind::PICKAXE, ToolTier::WOOD});
-        registry.add("minecraft:glass", Mineable{0.3f}, Loot{});
+        registry.add("minecraft:glass", Mineable{0.3f}, Loot{}, Transparent{});
         registry.add("minecraft:white_wool", Mineable{0.8f});
         registry.add("minecraft:red_wool", Mineable{0.8f});
         registry.add("minecraft:blue_wool", Mineable{0.8f});
         registry.add("minecraft:iron_block", Mineable{5.f, ToolKind::PICKAXE, ToolTier::STONE});
         registry.add("minecraft:gold_block", Mineable{3.f, ToolKind::PICKAXE, ToolTier::IRON});
         registry.add("minecraft:diamond_block", Mineable{5.f, ToolKind::PICKAXE, ToolTier::IRON});
-        registry.add("minecraft:glowstone", Mineable{0.3f}, Loot{"minecraft:glowstone_dust"});
-        registry.add("minecraft:sea_lantern", Mineable{0.3f}, Loot{"minecraft:prismarine_crystals"});
+        registry.add("minecraft:glowstone", Mineable{0.3f}, Loot{"minecraft:glowstone_dust"}, Glows{15});
+        registry.add("minecraft:sea_lantern", Mineable{0.3f}, Loot{"minecraft:prismarine_crystals"}, Glows{15});
 
         // матеріали полублоків
         registry.add("minecraft:mangrove_planks", Mineable{2.f, ToolKind::AXE});

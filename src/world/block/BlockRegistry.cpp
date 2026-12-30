@@ -12,6 +12,9 @@ namespace gc::world {
         const bool solid = !collision || collision->solid;
 
         const bool opens = types_.all_of<Opens>(type);
+        const bool opaque = solid && !types_.any_of<Transparent, Leaves, Stairs, Slab, Fence, FenceGate, Door,
+                                                    Trapdoor, Pairs>(type);
+        const auto* glows = types_.try_get<Glows>(type);
 
         int total = 1;
         for (const auto& property : properties) {
@@ -30,7 +33,12 @@ namespace gc::world {
             const bool open = opens && std::ranges::any_of(states, [](const BlockState& state) {
                                   return state.key == "open_bit" && state.value == decltype(state.value){true};
                               });
-            if (!states_.emplace(hash, Block{.type = type, .hash = hash, .index = index, .solid = solid && !open})
+            if (!states_.emplace(hash, Block{.type = type,
+                                           .hash = hash,
+                                           .index = index,
+                                           .solid = solid && !open,
+                                           .opaque = opaque,
+                                           .glow = glows ? glows->level : 0})
                          .second) {
                 throw std::logic_error("блок уже є в реєстрі: " + std::string{name});
             }
