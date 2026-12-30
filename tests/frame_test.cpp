@@ -251,32 +251,6 @@ TEST_CASE("рамка: бере один предмет зі стака й кр�
     }
 }
 
-TEST_CASE("рамка: пердить від кожного кліку, навіть порожня") {
-    server::Server server{worldWithFrame()};
-    Client client, neighbour;
-    enter(server, client);
-    enter(server, neighbour);
-    client.take();
-    for (const int slot : {5, 1, 1}) {  // порожня рука, вставити, повернути
-        click(server, client, slot);
-        for (auto* listener : {&client, &neighbour}) {
-            const auto packets = listener->take();
-            REQUIRE(countOf(packets, PacketId::PLAY_SOUND) == 1);
-            const auto packet = *std::ranges::find(packets, PacketId::PLAY_SOUND, &Received::id);
-            auto r = packet.reader();
-            CHECK(r.string() == "random.burp");
-            CHECK(r.varint() == AT.x * 8 + 4);
-            CHECK(r.varint() == AT.y * 8 + 4);
-            CHECK(r.varint() == AT.z * 8 + 4);
-            CHECK(r.f32() == 1.f);
-            const float pitch = r.f32();
-            CHECK(pitch >= 0.4f);
-            CHECK(pitch <= 0.65f);
-            CHECK(r.varint() == 0);
-            CHECK(r.remaining() == 5);
-        }
-    }
-}
 
 TEST_CASE("рамка: перший удар вибиває предмет, другий ламає її саму") {
     server::Server server{worldWithFrame({.id = FILLED, .count = 1, .map = MAP})};

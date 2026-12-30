@@ -126,6 +126,66 @@ namespace gc::world {
             "minecraft:magenta_concrete_stairs", "minecraft:pink_concrete_stairs",
         };
 
+        // більшість сходинок знімає будь-яке кайло, тому інструмент вказано лише там, де він інший
+        struct StairsKind {
+            std::string_view name;
+            float hardness;
+            ToolKind tool = ToolKind::PICKAXE;
+            ToolTier tier = ToolTier::WOOD;
+        };
+
+        constexpr StairsKind STAIRS_KINDS[]{
+            {"minecraft:mossy_stone_brick_stairs", 1.5f},
+            {"minecraft:smooth_sandstone_stairs", 2.f},
+            {"minecraft:red_sandstone_stairs", 0.8f},
+            {"minecraft:smooth_red_sandstone_stairs", 2.f},
+            {"minecraft:granite_stairs", 1.5f},
+            {"minecraft:polished_granite_stairs", 1.5f},
+            {"minecraft:diorite_stairs", 1.5f},
+            {"minecraft:polished_diorite_stairs", 1.5f},
+            {"minecraft:andesite_stairs", 1.5f},
+            {"minecraft:polished_andesite_stairs", 1.5f},
+            {"minecraft:nether_brick_stairs", 2.f},
+            {"minecraft:red_nether_brick_stairs", 2.f},
+            {"minecraft:quartz_stairs", 0.8f},
+            {"minecraft:smooth_quartz_stairs", 2.f},
+            {"minecraft:purpur_stairs", 1.5f},
+            {"minecraft:prismarine_stairs", 1.5f},
+            {"minecraft:dark_prismarine_stairs", 1.5f},
+            {"minecraft:blackstone_stairs", 1.5f},
+            {"minecraft:polished_blackstone_stairs", 2.f},
+            {"minecraft:polished_blackstone_brick_stairs", 1.5f},
+            {"minecraft:polished_deepslate_stairs", 3.5f},
+            {"minecraft:deepslate_tile_stairs", 3.5f},
+            {"minecraft:deepslate_brick_stairs", 3.5f},
+            {"minecraft:tuff_stairs", 1.5f},
+            {"minecraft:polished_tuff_stairs", 1.5f},
+            {"minecraft:tuff_brick_stairs", 1.5f},
+            {"minecraft:cinnabar_stairs", 1.5f},
+            {"minecraft:polished_cinnabar_stairs", 1.5f},
+            {"minecraft:cinnabar_brick_stairs", 1.5f},
+            {"minecraft:sulfur_stairs", 1.5f},
+            {"minecraft:polished_sulfur_stairs", 1.5f},
+            {"minecraft:sulfur_brick_stairs", 1.5f},
+            {"minecraft:calcite_stairs", 0.75f},
+            {"minecraft:polished_calcite_stairs", 0.75f},
+            {"minecraft:polished_calcite_brick_stairs", 0.75f},
+            {"minecraft:mud_brick_stairs", 1.5f},
+            {"minecraft:packed_ice_brick_stairs", 0.5f},
+            {"minecraft:snow_brick_stairs", 0.5f, ToolKind::SHOVEL},
+            {"minecraft:resin_brick_stairs", 1.5f},
+            {"minecraft:cut_copper_stairs", 3.f, ToolKind::PICKAXE, ToolTier::STONE},
+            {"minecraft:exposed_cut_copper_stairs", 3.f, ToolKind::PICKAXE, ToolTier::STONE},
+            {"minecraft:weathered_cut_copper_stairs", 3.f, ToolKind::PICKAXE, ToolTier::STONE},
+            {"minecraft:oxidized_cut_copper_stairs", 3.f, ToolKind::PICKAXE, ToolTier::STONE},
+            {"minecraft:waxed_cut_copper_stairs", 3.f, ToolKind::PICKAXE, ToolTier::STONE},
+            {"minecraft:waxed_exposed_cut_copper_stairs", 3.f, ToolKind::PICKAXE, ToolTier::STONE},
+            {"minecraft:waxed_weathered_cut_copper_stairs", 3.f, ToolKind::PICKAXE, ToolTier::STONE},
+            {"minecraft:waxed_oxidized_cut_copper_stairs", 3.f, ToolKind::PICKAXE, ToolTier::STONE},
+            {"minecraft:end_brick_stairs", 3.f},
+            {"minecraft:prismarine_bricks_stairs", 1.5f},
+        };
+
         // листя і саджанець, який з нього інколи випадає
         struct LeavesKind {
             std::string_view name;
@@ -314,6 +374,9 @@ namespace gc::world {
                      Waterloggable{});
         registry.add("minecraft:cobbled_deepslate_stairs", STAIRS, Mineable{3.5f, ToolKind::PICKAXE, ToolTier::WOOD},
                      Stairs{}, Waterloggable{});
+        for (const auto &[name, hardness, tool, tier]: STAIRS_KINDS) {
+            registry.add(name, STAIRS, Mineable{hardness, tool, tier}, Stairs{}, Waterloggable{});
+        }
         for (const std::string_view name: WOOL_STAIRS) {
             registry.add(name, STAIRS, Mineable{0.8f}, Stairs{}, Waterloggable{});
         }
