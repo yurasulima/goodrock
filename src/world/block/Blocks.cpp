@@ -104,6 +104,28 @@ namespace gc::world {
             "minecraft:pale_oak_sapling"
         };
 
+        constexpr std::string_view WOOL_STAIRS[]{
+            "minecraft:white_wool_stairs", "minecraft:light_gray_wool_stairs",
+            "minecraft:gray_wool_stairs", "minecraft:black_wool_stairs",
+            "minecraft:brown_wool_stairs", "minecraft:red_wool_stairs",
+            "minecraft:orange_wool_stairs", "minecraft:yellow_wool_stairs",
+            "minecraft:lime_wool_stairs", "minecraft:green_wool_stairs",
+            "minecraft:cyan_wool_stairs", "minecraft:light_blue_wool_stairs",
+            "minecraft:blue_wool_stairs", "minecraft:purple_wool_stairs",
+            "minecraft:magenta_wool_stairs", "minecraft:pink_wool_stairs",
+        };
+
+        constexpr std::string_view CONCRETE_STAIRS[]{
+            "minecraft:white_concrete_stairs", "minecraft:light_gray_concrete_stairs",
+            "minecraft:gray_concrete_stairs", "minecraft:black_concrete_stairs",
+            "minecraft:brown_concrete_stairs", "minecraft:red_concrete_stairs",
+            "minecraft:orange_concrete_stairs", "minecraft:yellow_concrete_stairs",
+            "minecraft:lime_concrete_stairs", "minecraft:green_concrete_stairs",
+            "minecraft:cyan_concrete_stairs", "minecraft:light_blue_concrete_stairs",
+            "minecraft:blue_concrete_stairs", "minecraft:purple_concrete_stairs",
+            "minecraft:magenta_concrete_stairs", "minecraft:pink_concrete_stairs",
+        };
+
         // листя і саджанець, який з нього інколи випадає
         struct LeavesKind {
             std::string_view name;
@@ -292,6 +314,12 @@ namespace gc::world {
                      Waterloggable{});
         registry.add("minecraft:cobbled_deepslate_stairs", STAIRS, Mineable{3.5f, ToolKind::PICKAXE, ToolTier::WOOD},
                      Stairs{}, Waterloggable{});
+        for (const std::string_view name: WOOL_STAIRS) {
+            registry.add(name, STAIRS, Mineable{0.8f}, Stairs{}, Waterloggable{});
+        }
+        for (const std::string_view name: CONCRETE_STAIRS) {
+            registry.add(name, STAIRS, Mineable{1.8f, ToolKind::PICKAXE, ToolTier::WOOD}, Stairs{}, Waterloggable{});
+        }
 
 
         registry.add("minecraft:wheat", {GROWTH}, Mineable{0.f}, Collision{false}, RandomTicks{},

@@ -95,7 +95,7 @@ TEST_CASE("сходинки: стани збігаються з ванільни
         }
         CHECK(types.valueOf(*block, "немає такої") == 0);
     }
-    CHECK(kinds == 21);
+    CHECK(kinds == 53);
 }
 
 TEST_CASE("сходинки: піднімаються від гравця, а вгорі чи на стелі перевернуті") {
@@ -222,5 +222,18 @@ TEST_CASE("сходинки: випадають самі, кам'яні лише
             CHECK(recipe.height == 3);
         }
     }
-    CHECK(recipes == 21);
+    CHECK(recipes == 53);
+}
+
+TEST_CASE("сходинки з вовни знімають рукою, з бетону лише кайлом") {
+    const auto types = world::vanillaBlocks();
+    const auto* pickaxe = world::items().toolOf(world::itemId("minecraft:wooden_pickaxe"));
+    const auto* wool = types.find("minecraft:pink_wool_stairs");
+    const auto* concrete = types.find("minecraft:light_blue_concrete_stairs");
+    REQUIRE(pickaxe != nullptr);
+    REQUIRE(wool != nullptr);
+    REQUIRE(concrete != nullptr);
+    CHECK(world::dropOf(types, *wool, nullptr)->name == "minecraft:pink_wool_stairs");
+    CHECK(world::dropOf(types, *concrete, nullptr) == nullptr);
+    CHECK(world::dropOf(types, *concrete, pickaxe)->name == "minecraft:light_blue_concrete_stairs");
 }

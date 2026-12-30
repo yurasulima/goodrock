@@ -48,6 +48,38 @@ namespace gc::world {
         registry.add("minecraft:brick_stairs", 108, Category::CONSTRUCTION);
         registry.add("minecraft:sandstone_stairs", 128, Category::CONSTRUCTION);
         registry.add("minecraft:cobbled_deepslate_stairs", -381, Category::CONSTRUCTION);
+        registry.add("minecraft:white_wool_stairs", -1150, Category::CONSTRUCTION);
+        registry.add("minecraft:light_gray_wool_stairs", -1159, Category::CONSTRUCTION);
+        registry.add("minecraft:gray_wool_stairs", -1158, Category::CONSTRUCTION);
+        registry.add("minecraft:black_wool_stairs", -1164, Category::CONSTRUCTION);
+        registry.add("minecraft:brown_wool_stairs", -1163, Category::CONSTRUCTION);
+        registry.add("minecraft:red_wool_stairs", -1149, Category::CONSTRUCTION);
+        registry.add("minecraft:orange_wool_stairs", -1152, Category::CONSTRUCTION);
+        registry.add("minecraft:yellow_wool_stairs", -1155, Category::CONSTRUCTION);
+        registry.add("minecraft:lime_wool_stairs", -1156, Category::CONSTRUCTION);
+        registry.add("minecraft:green_wool_stairs", -1162, Category::CONSTRUCTION);
+        registry.add("minecraft:cyan_wool_stairs", -1160, Category::CONSTRUCTION);
+        registry.add("minecraft:light_blue_wool_stairs", -1154, Category::CONSTRUCTION);
+        registry.add("minecraft:blue_wool_stairs", -1151, Category::CONSTRUCTION);
+        registry.add("minecraft:purple_wool_stairs", -1161, Category::CONSTRUCTION);
+        registry.add("minecraft:magenta_wool_stairs", -1153, Category::CONSTRUCTION);
+        registry.add("minecraft:pink_wool_stairs", -1157, Category::CONSTRUCTION);
+        registry.add("minecraft:white_concrete_stairs", -1200, Category::CONSTRUCTION);
+        registry.add("minecraft:light_gray_concrete_stairs", -1209, Category::CONSTRUCTION);
+        registry.add("minecraft:gray_concrete_stairs", -1208, Category::CONSTRUCTION);
+        registry.add("minecraft:black_concrete_stairs", -1214, Category::CONSTRUCTION);
+        registry.add("minecraft:brown_concrete_stairs", -1213, Category::CONSTRUCTION);
+        registry.add("minecraft:red_concrete_stairs", -1199, Category::CONSTRUCTION);
+        registry.add("minecraft:orange_concrete_stairs", -1202, Category::CONSTRUCTION);
+        registry.add("minecraft:yellow_concrete_stairs", -1205, Category::CONSTRUCTION);
+        registry.add("minecraft:lime_concrete_stairs", -1206, Category::CONSTRUCTION);
+        registry.add("minecraft:green_concrete_stairs", -1212, Category::CONSTRUCTION);
+        registry.add("minecraft:cyan_concrete_stairs", -1210, Category::CONSTRUCTION);
+        registry.add("minecraft:light_blue_concrete_stairs", -1204, Category::CONSTRUCTION);
+        registry.add("minecraft:blue_concrete_stairs", -1201, Category::CONSTRUCTION);
+        registry.add("minecraft:purple_concrete_stairs", -1211, Category::CONSTRUCTION);
+        registry.add("minecraft:magenta_concrete_stairs", -1203, Category::CONSTRUCTION);
+        registry.add("minecraft:pink_concrete_stairs", -1207, Category::CONSTRUCTION);
 
 
         registry.add("minecraft:bucket", 363, Category::ITEMS, MaxStack{16}, Bucket{});
