@@ -12,7 +12,7 @@ namespace gc::world {
         constexpr Tag PLANKS{"minecraft:planks"};
         constexpr Tag STONES{"minecraft:stone_tool_materials"};
         constexpr Tag LOGS{"minecraft:logs_that_burn"};
-
+        constexpr Tag COALS{"minecraft:coals"};
         // чотири блоки квадратом
         struct Square {
             const char* result;
@@ -332,6 +332,12 @@ namespace gc::world {
 
         RecipeBook vanillaRecipes() {
             RecipeBook book;
+            book.shaped({"minecraft:torch", 4},
+            {
+                "C",
+                "|"
+            },
+            {{'C', COALS}, {'|', "minecraft:stick"}});
             for (const auto &[slab, block]: SLABS) {
                 book.shaped({slab, 6}, {"BBB"}, {{'B', block}});
             }

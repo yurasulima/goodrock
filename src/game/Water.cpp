@@ -90,7 +90,7 @@ namespace gc::game {
                 if (block && types.has<world::Liquid>(*block)) {
                     return {Kind::WATER, std::min(block->index, FALLING)};  // властивість одна, номер стану це рівень
                 }
-                return {block && types.has<world::NeedsGround>(*block) ? Kind::PLANT : Kind::WALL};
+                return {block && isWashable(types, *block) ? Kind::PLANT : Kind::WALL};
             }
 
             const world::BlockStorage& blocks_;

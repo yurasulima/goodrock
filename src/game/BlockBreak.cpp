@@ -10,7 +10,7 @@
 #include "world/BlockEntity.hpp"
 #include "world/block/Blocks.hpp"
 #include "world/item/Items.hpp"
-
+#include "Torches.hpp"
 #include "Stairs.hpp"
 
 namespace gc::game {
@@ -55,6 +55,9 @@ namespace gc::game {
                 remove(world, frame, true);
                 dropLoot(world, frame, hanging);
             }
+            for (const auto& torch : torchesOn(blocks, at)) {
+                washAway(world, torch);
+            }
             return true;
         }
     }  // namespace
@@ -73,7 +76,9 @@ namespace gc::game {
     bool removeBlock(World& world, core::BlockPos at) {
         return remove(world, at, false);
     }
-
+    bool isWashable(const world::BlockRegistry& types, const world::Block& block) {
+        return types.has<world::NeedsGround>(block) || types.has<world::Torch>(block);
+    }
     void washAway(World& world, core::BlockPos at) {
         const auto block = world.blocks().getBlock(at.x, at.y, at.z);
         if (remove(world, at, true)) {

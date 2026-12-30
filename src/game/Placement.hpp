@@ -85,6 +85,11 @@ namespace gc::game {
         if (types.has<world::Displays>(*state)) {
             return types.with(*state, {{"facing_direction", static_cast<std::int32_t>(how.face)}});  // спиною до стіни
         }
+        if (types.has<world::Torch>(*state)) {
+            // клацнули по східній грані: опора на захід від факела
+            static constexpr std::array<std::string_view, 6> SUPPORTS{"unknown", "top", "south", "north", "east", "west"};
+            return types.with(*state, {{"torch_facing_direction", SUPPORTS.at(static_cast<std::size_t>(how.face))}});
+        }
         if (types.has<world::Leaves>(*state)) {
             return types.with(*state, {{"persistent_bit", true}});  // поставлене гравцем не опадає
         }

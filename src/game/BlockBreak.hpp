@@ -15,6 +15,8 @@ namespace gc::game {
     bool removeBlock(World& world, core::BlockPos at);
 
     void popItem(World& world, core::BlockPos at, const world::ItemStack& stack);
+    // чи змиває вода цей блок: рослину або факел
+    bool isWashable(const world::BlockRegistry& types, const world::Block& block);
 
     // вода змила рослину: та випадає предметом, як і від удару рукою
     void washAway(World& world, core::BlockPos at);

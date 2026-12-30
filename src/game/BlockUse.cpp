@@ -14,6 +14,9 @@
 #include "world/block/Blocks.hpp"
 #include "world/item/Items.hpp"
 #include "Fences.hpp"
+#include "Torches.hpp"
+
+
 namespace gc::game {
     namespace {
         // Кожне правило відповідає nullopt, якщо клік не про нього: тоді пробуємо наступне
@@ -192,7 +195,7 @@ namespace gc::game {
                 return true;  // скриня чи листя просто стали мокрими
             }
             const auto* block = types.find(blocks.getBlock(at.x, at.y, at.z));
-            if (block && types.has<world::NeedsGround>(*block)) {
+            if (block && isWashable(types, *block)) {
                 washAway(world, at);
             }
             return isReplaceable(blocks, at.x, at.y, at.z) && blocks.setBlock(at.x, at.y, at.z, liquid);
@@ -315,7 +318,14 @@ namespace gc::game {
                 }
             }
 
-            const Placement how{.face = use.face, .upperHalf = use.upperHalf, .yaw = use.yaw};
+            Placement how{.face = use.face, .upperHalf = use.upperHalf, .yaw = use.yaw};
+            if (block && types.has<world::Torch>(*block)) {
+                const auto face = torchFace(blocks, at, overGrass ? 1 : use.face);
+                if (!face) {
+                    return {UseResult::REFUSED, {at}};
+                }
+                how.face = *face;
+            }
             const auto state = placedState(types, placed, how);
             const auto* future = types.find(state);
             const auto box = future ? boxOf(types, *future) : entity::Box{};

@@ -136,6 +136,7 @@ namespace gc::world {
                 {"crafting_table", WOOD},
                 {"frame", WOOD},
                 {"bookshelf", WOOD},
+{"torch", YELLOW},
         };
     }  // namespace
 

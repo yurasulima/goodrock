@@ -37,7 +37,9 @@ namespace gc::world {
                 words("minecraft:corner", {"none", "inner_left", "inner_right", "outer_left", "outer_right"});
         constexpr auto GROWTH = number("growth", 7);
         constexpr auto VERTICAL_HALF = words("minecraft:vertical_half", {"bottom", "top"});
-
+        // де блок, на якому тримається факел; «top»: під ним
+        constexpr auto TORCH_FACING_DIRECTION =
+                words("torch_facing_direction", {"unknown", "west", "east", "north", "south", "top"});
         // двері й люки всіх видів мають однакові властивості
         constexpr std::initializer_list<BlockProperty> DOOR{
             DOOR_HINGE_BIT, CARDINAL_DIRECTION, OPEN_BIT,
@@ -475,7 +477,9 @@ namespace gc::world {
 
         registry.add("minecraft:frame", {FACING_DIRECTION, ITEM_FRAME_MAP_BIT, ITEM_FRAME_PHOTO_BIT}, Mineable{0.25f},
                      Collision{false}, Displays{}, Waterloggable{});
-
+        for (const auto name : {"minecraft:torch", "minecraft:soul_torch", "minecraft:copper_torch"}) {
+            registry.add(name, {TORCH_FACING_DIRECTION}, Mineable{0.f}, Collision{false}, Torch{});
+        }
         // піч: розпалена це окремий блок, предмета в неї немає
         constexpr Smelter FURNACE{.cold = "minecraft:furnace", .hot = "minecraft:lit_furnace"};
         constexpr Mineable FURNACE_STONE{3.5f, ToolKind::PICKAXE, ToolTier::WOOD};

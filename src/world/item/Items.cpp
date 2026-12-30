@@ -359,7 +359,9 @@ namespace gc::world {
         registry.add("minecraft:bow", 302, Category::EQUIPMENT, MaxStack{1});
         registry.add("minecraft:elytra", 574, Category::EQUIPMENT, MaxStack{1});
         registry.add("minecraft:stick", 323, Category::ITEMS, Burns{100});
-
+        registry.add("minecraft:torch", 50, Category::ITEMS);
+        registry.add("minecraft:soul_torch", -268, Category::ITEMS);
+        registry.add("minecraft:copper_torch", -1082, Category::ITEMS);
         registry.add("minecraft:iron_axe", 300, Category::EQUIPMENT, MaxStack{1},
                      Tool{ToolKind::AXE, ToolTier::IRON, 6.f}, Durability{250});
         registry.add("minecraft:iron_shovel", 298, Category::EQUIPMENT, MaxStack{1},
@@ -612,7 +614,7 @@ namespace gc::world {
                 registry.tag("minecraft:logs_that_burn", {item.name});
             }
         }
-
+        registry.tag("minecraft:coals", {"minecraft:coal", "minecraft:charcoal"});
         // групи для рецептів
         registry.tag("minecraft:planks",
                      {"minecraft:oak_planks", "minecraft:birch_planks", "minecraft:spruce_planks",
@@ -665,4 +667,5 @@ namespace gc::world {
         const auto* loot = blocks.get<Loot>(block);
         return items().find(loot ? loot->item : blocks.get<BlockType>(block)->name);
     }
+
 }  // namespace gc::world
