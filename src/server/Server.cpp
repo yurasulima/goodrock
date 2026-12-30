@@ -173,7 +173,9 @@ namespace gc::server {
             spdlog::info("прибрано сесій: {}, лишилось: {}", removed, sessions_.size());
         }
 
+        const auto loadStart = Clock::now();
         loader_.collect(world_.blocks());
+        const auto loadEnd = Clock::now();
         if (blocksChanged_) {
             chunkCache_.invalidate(); // щоб нові гравці отримали вже зламаний світ
             blocksChanged_ = false;
@@ -241,22 +243,9 @@ namespace gc::server {
         sendMaps();
         sendEvents();
         sendBlockChanges();
-        if (tickCount_ % 100 == 0) {
-            // раз на 5 секунд
-            saver_.update(background_, world_.blocks());
-            for (const auto &session: players_ | std::views::keys) {
-                savePlayer(*session);
-            }
-            levelStore_.save(background_, {.time = world_.time()});
-            mapStore_.update(background_, world_.maps());
-            unloadChunks();
-            cpu_.update();
-            background_.silent_async([this] { threads_.update(); }); // опитати всі потоки довго, тому не в тіку
-        }
         if (tickCount_ % TIME_SYNC == 0) {
             sendTime();
         }
-        playerStore_.update(background_);
         const auto t1 = Clock::now();
 
         world_.tick(0.05f);
@@ -325,6 +314,23 @@ namespace gc::server {
         }
         const auto t4 = Clock::now();
 
+        // Запис останнім: за замірами поруч із ним тік часом завмирав на 4-5 мс, а коли запис у кінці, то ні.
+        // Причину не доведено. Тут гравці вже отримали свої пакети, а до наступного тіка ще є час
+        if (tickCount_ % 100 == 0) {
+            // раз на 5 секунд
+            unloadChunks();
+            cpu_.update();
+            background_.silent_async([this] { threads_.update(); }); // опитати всі потоки довго, тому не в тіку
+            for (const auto &session: players_ | std::views::keys) {
+                savePlayer(*session);
+            }
+            saver_.update(background_, world_.blocks());
+            levelStore_.save(background_, {.time = world_.time()});
+            mapStore_.update(background_, world_.maps());
+        }
+        playerStore_.update(background_);
+        const auto t5 = Clock::now();
+
         const auto ms = [](auto d) { return std::chrono::duration<double, std::milli>(d).count(); };
         const TickTimes times{
             .start = start,
@@ -332,11 +338,14 @@ namespace gc::server {
             .sessions = ms(t1 - t0),
             .world = ms(t2 - t1),
             .replication = ms(t3 - t2),
-            .network = ms(t4 - t3)
+            .network = ms(t4 - t3),
+            .saving = ms(t5 - t4),
+            .loading = ms(loadEnd - loadStart)
         };
         if (times.total() > 10) {
-            spdlog::warn("повільний тік {:.1f}: lock={:.1f} sessions={:.1f} world={:.1f} repl={:.1f} flush={:.1f}",
-                         times.total(), times.lock, times.sessions, times.world, times.replication, times.network);
+            spdlog::warn("повільний тік {:.1f}: lock={:.1f} sessions={:.1f} world={:.1f} repl={:.1f} flush={:.1f} запис={:.1f}",
+                         times.total(), times.lock, times.sessions, times.world, times.replication, times.network,
+                         times.saving);
         }
         tickStats_.add(times);
         FrameMark;
