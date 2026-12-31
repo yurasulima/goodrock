@@ -20,7 +20,7 @@ namespace gc::game {
             if (types.has<world::Stairs>(*block)) {
                 return onTop && types.isOn(*block, "upside_down_bit");
             }
-            if (types.has<world::Fence>(*block) || types.has<world::Wall>(*block)) {
+            if (types.has<world::Fence>(*block) || types.has<world::Wall>(*block) || types.has<world::Pane>(*block)) {
                 return onTop;
             }
             return !types.has<world::Leaves>(*block) && !types.has<world::FenceGate>(*block) &&

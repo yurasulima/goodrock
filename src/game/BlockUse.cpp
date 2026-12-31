@@ -272,6 +272,11 @@ namespace gc::game {
         entity::Box boxOf(const world::BlockRegistry& types, const world::Block& block) {
             constexpr float FROM = 0.375f;
             constexpr float TO = 0.625f;
+
+            if (types.has<world::Pane>(block)) {
+                return {.minX = 0.4375f, .minZ = 0.4375f, .maxX = 0.5625f, .maxZ = 0.5625f};
+            }
+
             if (types.has<world::Fence>(block)) {
                 return {.minX = FROM, .minZ = FROM, .maxX = TO, .maxZ = TO};
             }
@@ -330,7 +335,12 @@ namespace gc::game {
                 }
                 how.face = *face;
             }
-            const auto state = placedState(types, placed, how);
+            auto state = placedState(types, placed, how);
+            const auto* old = types.find(blocks.getBlock(at.x, at.y, at.z));
+            const auto* powder = block ? types.get<world::Hardens>(*block) : nullptr;
+            if (powder && old && types.has<world::Liquid>(*old)) {
+                state = types.find(powder->into)->hash;  // поставили просто у воду
+            }
             const auto* future = types.find(state);
             const auto box = future ? boxOf(types, *future) : entity::Box{};
 

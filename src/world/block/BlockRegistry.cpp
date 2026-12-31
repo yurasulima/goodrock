@@ -12,7 +12,7 @@ namespace gc::world {
         const bool solid = !collision || collision->solid;
 
         const bool opens = types_.all_of<Opens>(type);
-        const bool opaque = solid && !types_.any_of<Transparent, Leaves, Stairs, Slab, Fence, Wall, FenceGate,
+        const bool opaque = solid && !types_.any_of<Transparent, Leaves, Stairs, Slab, Fence, Wall, FenceGate, Pane,
                                                     Door, Trapdoor, Pairs>(type);
         const auto* glows = types_.try_get<Glows>(type);
 

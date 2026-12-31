@@ -42,6 +42,56 @@ namespace gc::world {
                 {"minecraft:polished_calcite_bricks", 4, "minecraft:polished_calcite"},
                 {"minecraft:snow_bricks", 4, "minecraft:snow"},
         };
+        // сухий бетон і барвник, який дає йому колір
+        struct PowderOf {
+            const char* powder;
+            const char* dye;
+        };
+        constexpr PowderOf POWDERS[]{
+            {"minecraft:white_concrete_powder", "minecraft:white_dye"},
+            {"minecraft:light_gray_concrete_powder", "minecraft:light_gray_dye"},
+            {"minecraft:gray_concrete_powder", "minecraft:gray_dye"},
+            {"minecraft:black_concrete_powder", "minecraft:black_dye"},
+            {"minecraft:brown_concrete_powder", "minecraft:brown_dye"},
+            {"minecraft:red_concrete_powder", "minecraft:red_dye"},
+            {"minecraft:orange_concrete_powder", "minecraft:orange_dye"},
+            {"minecraft:yellow_concrete_powder", "minecraft:yellow_dye"},
+            {"minecraft:lime_concrete_powder", "minecraft:lime_dye"},
+            {"minecraft:green_concrete_powder", "minecraft:green_dye"},
+            {"minecraft:cyan_concrete_powder", "minecraft:cyan_dye"},
+            {"minecraft:light_blue_concrete_powder", "minecraft:light_blue_dye"},
+            {"minecraft:blue_concrete_powder", "minecraft:blue_dye"},
+            {"minecraft:purple_concrete_powder", "minecraft:purple_dye"},
+            {"minecraft:magenta_concrete_powder", "minecraft:magenta_dye"},
+            {"minecraft:pink_concrete_powder", "minecraft:pink_dye"},
+    };
+
+
+                // кольорове скло, панель із нього й барвник
+        struct GlassOf {
+            const char* glass;
+            const char* pane;
+            const char* dye;
+        };
+        constexpr GlassOf STAINED_GLASS[]{
+                {"minecraft:white_stained_glass", "minecraft:white_stained_glass_pane", "minecraft:white_dye"},
+                {"minecraft:light_gray_stained_glass", "minecraft:light_gray_stained_glass_pane", "minecraft:light_gray_dye"},
+                {"minecraft:gray_stained_glass", "minecraft:gray_stained_glass_pane", "minecraft:gray_dye"},
+                {"minecraft:black_stained_glass", "minecraft:black_stained_glass_pane", "minecraft:black_dye"},
+                {"minecraft:brown_stained_glass", "minecraft:brown_stained_glass_pane", "minecraft:brown_dye"},
+                {"minecraft:red_stained_glass", "minecraft:red_stained_glass_pane", "minecraft:red_dye"},
+                {"minecraft:orange_stained_glass", "minecraft:orange_stained_glass_pane", "minecraft:orange_dye"},
+                {"minecraft:yellow_stained_glass", "minecraft:yellow_stained_glass_pane", "minecraft:yellow_dye"},
+                {"minecraft:lime_stained_glass", "minecraft:lime_stained_glass_pane", "minecraft:lime_dye"},
+                {"minecraft:green_stained_glass", "minecraft:green_stained_glass_pane", "minecraft:green_dye"},
+                {"minecraft:cyan_stained_glass", "minecraft:cyan_stained_glass_pane", "minecraft:cyan_dye"},
+                {"minecraft:light_blue_stained_glass", "minecraft:light_blue_stained_glass_pane", "minecraft:light_blue_dye"},
+                {"minecraft:blue_stained_glass", "minecraft:blue_stained_glass_pane", "minecraft:blue_dye"},
+                {"minecraft:purple_stained_glass", "minecraft:purple_stained_glass_pane", "minecraft:purple_dye"},
+                {"minecraft:magenta_stained_glass", "minecraft:magenta_stained_glass_pane", "minecraft:magenta_dye"},
+                {"minecraft:pink_stained_glass", "minecraft:pink_stained_glass_pane", "minecraft:pink_dye"},
+        };
+
 
         [[noreturn]] void fail(Result result, std::string_view why) {
             throw std::logic_error("рецепт " + std::string{result.item} + ": " + std::string{why});
@@ -378,6 +428,24 @@ namespace gc::world {
 
         RecipeBook vanillaRecipes() {
             RecipeBook book;
+
+
+
+            book.shaped({"minecraft:glass_pane", 16}, {"GGG", "GGG"}, {{'G', "minecraft:glass"}});
+            book.shaped({"minecraft:tinted_glass", 2},
+                        {
+                            " A ",
+                            "AGA",
+                            " A "
+                        },
+                        {{'A', "minecraft:amethyst_shard"}, {'G', "minecraft:glass"}});
+            for (const auto& [glass, pane, dye] : STAINED_GLASS) {
+                book.shaped({glass, 8}, {"GGG", "GDG", "GGG"}, {{'G', "minecraft:glass"}, {'D', dye}});
+                book.shaped({pane, 16}, {"GGG", "GGG"}, {{'G', glass}});
+                book.shaped({pane, 8}, {"PPP", "PDP", "PPP"}, {{'P', "minecraft:glass_pane"}, {'D', dye}});
+            }
+
+
             book.shaped({"minecraft:torch", 4},
             {
                 "C",
@@ -677,6 +745,12 @@ namespace gc::world {
                         {{'I', "minecraft:iron_ingot"}});
             book.shaped({"minecraft:bread"}, {"WWW"}, {{'W', "minecraft:wheat"}});
             book.shapeless({"minecraft:iron_ingot", 9}, {"minecraft:iron_block"});
+
+            for (const auto& [powder, dye] : POWDERS) {
+                book.shapeless({powder, 8}, {dye, "minecraft:sand", "minecraft:sand", "minecraft:sand", "minecraft:sand",
+                                             "minecraft:gravel", "minecraft:gravel", "minecraft:gravel", "minecraft:gravel"});
+            }
+
             book.smelt({"minecraft:stone"}, "minecraft:cobblestone");
             book.smelt({"minecraft:smooth_stone"}, "minecraft:stone");
             book.smelt({"minecraft:glass"}, "minecraft:sand");

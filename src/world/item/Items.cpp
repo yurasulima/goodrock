@@ -643,6 +643,77 @@ namespace gc::world {
         registry.add("minecraft:magenta_concrete_slab", -1229, Category::CONSTRUCTION);
         registry.add("minecraft:pink_concrete", -633, Category::CONSTRUCTION);
         registry.add("minecraft:pink_concrete_slab", -1230, Category::CONSTRUCTION);
+        registry.add("minecraft:white_concrete_powder", 237, Category::CONSTRUCTION);
+        registry.add("minecraft:light_gray_concrete_powder", -716, Category::CONSTRUCTION);
+        registry.add("minecraft:gray_concrete_powder", -715, Category::CONSTRUCTION);
+        registry.add("minecraft:black_concrete_powder", -723, Category::CONSTRUCTION);
+        registry.add("minecraft:brown_concrete_powder", -720, Category::CONSTRUCTION);
+        registry.add("minecraft:red_concrete_powder", -722, Category::CONSTRUCTION);
+        registry.add("minecraft:orange_concrete_powder", -709, Category::CONSTRUCTION);
+        registry.add("minecraft:yellow_concrete_powder", -712, Category::CONSTRUCTION);
+        registry.add("minecraft:lime_concrete_powder", -713, Category::CONSTRUCTION);
+        registry.add("minecraft:green_concrete_powder", -721, Category::CONSTRUCTION);
+        registry.add("minecraft:cyan_concrete_powder", -717, Category::CONSTRUCTION);
+        registry.add("minecraft:light_blue_concrete_powder", -711, Category::CONSTRUCTION);
+        registry.add("minecraft:blue_concrete_powder", -719, Category::CONSTRUCTION);
+        registry.add("minecraft:purple_concrete_powder", -718, Category::CONSTRUCTION);
+        registry.add("minecraft:magenta_concrete_powder", -710, Category::CONSTRUCTION);
+        registry.add("minecraft:pink_concrete_powder", -714, Category::CONSTRUCTION);
+
+        registry.add("minecraft:white_dye", 413, Category::NATURE);
+        registry.add("minecraft:light_gray_dye", 405, Category::NATURE);
+        registry.add("minecraft:gray_dye", 406, Category::NATURE);
+        registry.add("minecraft:black_dye", 398, Category::NATURE);
+        registry.add("minecraft:brown_dye", 401, Category::NATURE);
+        registry.add("minecraft:red_dye", 399, Category::NATURE);
+        registry.add("minecraft:orange_dye", 412, Category::NATURE);
+        registry.add("minecraft:yellow_dye", 409, Category::NATURE);
+        registry.add("minecraft:lime_dye", 408, Category::NATURE);
+        registry.add("minecraft:green_dye", 400, Category::NATURE);
+        registry.add("minecraft:cyan_dye", 404, Category::NATURE);
+        registry.add("minecraft:light_blue_dye", 410, Category::NATURE);
+        registry.add("minecraft:blue_dye", 402, Category::NATURE);
+        registry.add("minecraft:purple_dye", 403, Category::NATURE);
+        registry.add("minecraft:magenta_dye", 411, Category::NATURE);
+        registry.add("minecraft:pink_dye", 407, Category::NATURE);
+
+                registry.add("minecraft:tinted_glass", -334, Category::CONSTRUCTION);
+        registry.add("minecraft:glass_pane", 102, Category::CONSTRUCTION);
+        registry.add("minecraft:amethyst_shard", 639, Category::ITEMS);
+        registry.add("minecraft:white_stained_glass", 241, Category::CONSTRUCTION);
+        registry.add("minecraft:light_gray_stained_glass", -680, Category::CONSTRUCTION);
+        registry.add("minecraft:gray_stained_glass", -679, Category::CONSTRUCTION);
+        registry.add("minecraft:black_stained_glass", -687, Category::CONSTRUCTION);
+        registry.add("minecraft:brown_stained_glass", -684, Category::CONSTRUCTION);
+        registry.add("minecraft:red_stained_glass", -686, Category::CONSTRUCTION);
+        registry.add("minecraft:orange_stained_glass", -673, Category::CONSTRUCTION);
+        registry.add("minecraft:yellow_stained_glass", -676, Category::CONSTRUCTION);
+        registry.add("minecraft:lime_stained_glass", -677, Category::CONSTRUCTION);
+        registry.add("minecraft:green_stained_glass", -685, Category::CONSTRUCTION);
+        registry.add("minecraft:cyan_stained_glass", -681, Category::CONSTRUCTION);
+        registry.add("minecraft:light_blue_stained_glass", -675, Category::CONSTRUCTION);
+        registry.add("minecraft:blue_stained_glass", -683, Category::CONSTRUCTION);
+        registry.add("minecraft:purple_stained_glass", -682, Category::CONSTRUCTION);
+        registry.add("minecraft:magenta_stained_glass", -674, Category::CONSTRUCTION);
+        registry.add("minecraft:pink_stained_glass", -678, Category::CONSTRUCTION);
+        registry.add("minecraft:white_stained_glass_pane", 160, Category::CONSTRUCTION);
+        registry.add("minecraft:light_gray_stained_glass_pane", -650, Category::CONSTRUCTION);
+        registry.add("minecraft:gray_stained_glass_pane", -649, Category::CONSTRUCTION);
+        registry.add("minecraft:black_stained_glass_pane", -657, Category::CONSTRUCTION);
+        registry.add("minecraft:brown_stained_glass_pane", -654, Category::CONSTRUCTION);
+        registry.add("minecraft:red_stained_glass_pane", -656, Category::CONSTRUCTION);
+        registry.add("minecraft:orange_stained_glass_pane", -643, Category::CONSTRUCTION);
+        registry.add("minecraft:yellow_stained_glass_pane", -646, Category::CONSTRUCTION);
+        registry.add("minecraft:lime_stained_glass_pane", -647, Category::CONSTRUCTION);
+        registry.add("minecraft:green_stained_glass_pane", -655, Category::CONSTRUCTION);
+        registry.add("minecraft:cyan_stained_glass_pane", -651, Category::CONSTRUCTION);
+        registry.add("minecraft:light_blue_stained_glass_pane", -645, Category::CONSTRUCTION);
+        registry.add("minecraft:blue_stained_glass_pane", -653, Category::CONSTRUCTION);
+        registry.add("minecraft:purple_stained_glass_pane", -652, Category::CONSTRUCTION);
+        registry.add("minecraft:magenta_stained_glass_pane", -644, Category::CONSTRUCTION);
+        registry.add("minecraft:pink_stained_glass_pane", -648, Category::CONSTRUCTION);
+
+
 
         const auto blocks = vanillaBlocks();
         for (const auto& item : registry.all()) {

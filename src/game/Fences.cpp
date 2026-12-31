@@ -3,7 +3,7 @@
 #include <array>
 #include <cstdint>
 #include <string_view>
-
+#include <type_traits>
 namespace gc::game {
     namespace {
         using core::BlockPos;
@@ -20,14 +20,24 @@ namespace gc::game {
                  {"minecraft:connection_south", "wall_connection_type_south", 0, 1, 3},
                  {"minecraft:connection_north", "wall_connection_type_north", 0, -1, 2}}};
 
-        // Kind: хто чіпляється, Fence чи Wall
+        // Kind: хто чіпляється, Fence, Wall чи Pane
         template <class Kind>
         bool connects(const world::BlockRegistry& types, const world::Block* other, const Side& side) {
             if (!other) {
                 return false;
             }
-            if (types.has<world::Fence>(*other) || types.has<world::Wall>(*other)) {
-                return types.has<Kind>(*other);
+            constexpr bool isPane = std::is_same_v<Kind, world::Pane>;
+            constexpr bool isFence = std::is_same_v<Kind, world::Fence>;
+            if (types.has<world::Fence>(*other)) {
+                return isFence;
+            }
+            if (types.has<world::Wall>(*other) || types.has<world::Pane>(*other)) {
+                return !isFence;  // панелі й кам'яні забори чіпляються одне до одного
+            }
+            if constexpr (isPane) {
+                if (types.has<world::FenceGate>(*other)) {
+                    return false;
+                }
             }
             if (types.has<world::FenceGate>(*other)) {
                 // чіпляється до країв стулки, а не до проходу
@@ -57,7 +67,7 @@ namespace gc::game {
             if (types.has<world::Wall>(*above)) {
                 return types.valueOf(*above, side.wall) != 0;
             }
-            if (types.has<world::Fence>(*above)) {
+            if (types.has<world::Fence>(*above) || types.has<world::Pane>(*above)) {
                 return types.isOn(*above, side.key);
             }
             if (types.has<world::FenceGate>(*above)) {
@@ -90,11 +100,12 @@ namespace gc::game {
             return types.has<world::Fence>(*above) || types.has<world::FenceGate>(*above) ||
                    types.has<world::HoldsText>(*above);
         }
-
+        // Kind: Fence чи Pane, властивості в них однакові
+        template <class Kind>
         const world::Block* joinedFence(const world::BlockStorage& blocks, BlockPos at, const world::Block* fence) {
             const auto& types = blocks.types();
             for (const auto& side : CONNECTIONS) {
-                const bool joins = connects<world::Fence>(types, neighbour(blocks, at, side), side);
+                const bool joins = connects<Kind>(types, neighbour(blocks, at, side), side);
                 fence = types.find(types.with(*fence, {{side.key, joins}}));
             }
             return fence;
@@ -137,7 +148,9 @@ namespace gc::game {
             }
             const auto* changed = block;
             if (types.has<world::Fence>(*block)) {
-                changed = joinedFence(blocks, at, block);
+                changed = joinedFence<world::Fence>(blocks, at, block);
+            } else if (types.has<world::Pane>(*block)) {
+                changed = joinedFence<world::Pane>(blocks, at, block);
             } else if (types.has<world::Wall>(*block)) {
                 changed = joinedWall(blocks, at, block);
             } else if (types.has<world::FenceGate>(*block)) {

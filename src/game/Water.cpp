@@ -42,7 +42,7 @@ namespace gc::game {
         struct Cell {
             Kind kind;
             int level = DRY;
-
+            bool hardens = false;  // сухий бетон
             bool isSource() const {
                 return level == SOURCE;
             }
@@ -89,6 +89,9 @@ namespace gc::game {
                 const auto* block = types.find(hash);
                 if (block && types.has<world::Liquid>(*block)) {
                     return {Kind::WATER, std::min(block->index, FALLING)};  // властивість одна, номер стану це рівень
+                }
+                if (block && types.has<world::Hardens>(*block)) {
+                    return {.kind = Kind::WALL, .hardens = true};
                 }
                 return {block && isWashable(types, *block) ? Kind::PLANT : Kind::WALL};
             }
@@ -193,7 +196,19 @@ namespace gc::game {
             }
             blocks.setBlock(at.x, at.y, at.z, waterBlock(blocks.types(), level));
         }
-
+        // сухий бетон твердне від води збоку або згори, але не знизу
+        void harden(World& world, Reader& read, const BlockPos& at) {
+            const bool wet = read.at(above(at)).level != DRY ||
+                             std::ranges::any_of(SIDES, [&](const BlockPos& side) { return read.at(at + side).level != DRY; });
+            if (!wet) {
+                return;
+            }
+            auto& blocks = world.blocks();
+            const auto& types = blocks.types();
+            const auto* powder = types.find(blocks.getBlock(at.x, at.y, at.z));
+            const auto* solid = types.find(types.get<world::Hardens>(*powder)->into);
+            blocks.setBlock(at.x, at.y, at.z, solid->hash);
+        }
         // один крок однієї клітинки
         void step(World& world, Reader& read, const BlockPos& at) {
             const auto cell = read.at(at);
@@ -259,8 +274,12 @@ namespace gc::game {
         // будимо воду біля всього, що змінилося: і від гравців, і від самої течії
         for (const auto& at : world.blocks().takeTouched()) {
             for (const auto& pos : {at, below(at), above(at), at + SIDES[0], at + SIDES[1], at + SIDES[2], at + SIDES[3]}) {
-                if (read.at(pos).level != DRY) {
+                const auto cell = read.at(pos);
+                if (cell.level != DRY) {
                     last.push_back(pos);
+                }
+                if (cell.hardens) {
+                    harden(world, read, pos);
                 }
             }
         }

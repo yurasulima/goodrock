@@ -95,6 +95,28 @@ namespace gc::world {
             "minecraft:bamboo_fence", "minecraft:crimson_fence",
             "minecraft:warped_fence"
         };
+        struct GlassKind {
+            std::string_view block;
+            std::string_view pane;
+        };
+        constexpr GlassKind STAINED_GLASS[]{
+            {"minecraft:white_stained_glass", "minecraft:white_stained_glass_pane"},
+            {"minecraft:light_gray_stained_glass", "minecraft:light_gray_stained_glass_pane"},
+            {"minecraft:gray_stained_glass", "minecraft:gray_stained_glass_pane"},
+            {"minecraft:black_stained_glass", "minecraft:black_stained_glass_pane"},
+            {"minecraft:brown_stained_glass", "minecraft:brown_stained_glass_pane"},
+            {"minecraft:red_stained_glass", "minecraft:red_stained_glass_pane"},
+            {"minecraft:orange_stained_glass", "minecraft:orange_stained_glass_pane"},
+            {"minecraft:yellow_stained_glass", "minecraft:yellow_stained_glass_pane"},
+            {"minecraft:lime_stained_glass", "minecraft:lime_stained_glass_pane"},
+            {"minecraft:green_stained_glass", "minecraft:green_stained_glass_pane"},
+            {"minecraft:cyan_stained_glass", "minecraft:cyan_stained_glass_pane"},
+            {"minecraft:light_blue_stained_glass", "minecraft:light_blue_stained_glass_pane"},
+            {"minecraft:blue_stained_glass", "minecraft:blue_stained_glass_pane"},
+            {"minecraft:purple_stained_glass", "minecraft:purple_stained_glass_pane"},
+            {"minecraft:magenta_stained_glass", "minecraft:magenta_stained_glass_pane"},
+            {"minecraft:pink_stained_glass", "minecraft:pink_stained_glass_pane"},
+        };
         constexpr std::string_view FENCE_GATES[]{
             "minecraft:fence_gate", "minecraft:spruce_fence_gate",
             "minecraft:birch_fence_gate", "minecraft:jungle_fence_gate",
@@ -631,6 +653,15 @@ namespace gc::world {
         registry.add("minecraft:stone_bricks", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD});
         registry.add("minecraft:smooth_stone", Mineable{2.f, ToolKind::PICKAXE, ToolTier::WOOD});
         registry.add("minecraft:brick_block", Mineable{2.f, ToolKind::PICKAXE, ToolTier::WOOD});
+
+
+        registry.add("minecraft:glass_pane", FENCE, Mineable{0.3f}, Loot{}, Pane{}, Waterloggable{});
+        registry.add("minecraft:tinted_glass", Mineable{0.3f});  // випадає сама і не пропускає світла
+        for (const auto& [block, pane] : STAINED_GLASS) {
+            registry.add(block, Mineable{0.3f}, Loot{}, Transparent{});
+            registry.add(pane, FENCE, Mineable{0.3f}, Loot{}, Pane{}, Waterloggable{});
+        }
+
         registry.add("minecraft:glass", Mineable{0.3f}, Loot{}, Transparent{});
         registry.add("minecraft:white_wool", Mineable{0.8f});
         registry.add("minecraft:red_wool", Mineable{0.8f});
@@ -730,7 +761,22 @@ namespace gc::world {
         registry.add("minecraft:purple_concrete", Mineable{1.8f, ToolKind::PICKAXE, ToolTier::WOOD});
         registry.add("minecraft:magenta_concrete", Mineable{1.8f, ToolKind::PICKAXE, ToolTier::WOOD});
         registry.add("minecraft:pink_concrete", Mineable{1.8f, ToolKind::PICKAXE, ToolTier::WOOD});
-
+        registry.add("minecraft:white_concrete_powder", Mineable{0.5f, ToolKind::SHOVEL}, Hardens{"minecraft:white_concrete"});
+        registry.add("minecraft:light_gray_concrete_powder", Mineable{0.5f, ToolKind::SHOVEL}, Hardens{"minecraft:light_gray_concrete"});
+        registry.add("minecraft:gray_concrete_powder", Mineable{0.5f, ToolKind::SHOVEL}, Hardens{"minecraft:gray_concrete"});
+        registry.add("minecraft:black_concrete_powder", Mineable{0.5f, ToolKind::SHOVEL}, Hardens{"minecraft:black_concrete"});
+        registry.add("minecraft:brown_concrete_powder", Mineable{0.5f, ToolKind::SHOVEL}, Hardens{"minecraft:brown_concrete"});
+        registry.add("minecraft:red_concrete_powder", Mineable{0.5f, ToolKind::SHOVEL}, Hardens{"minecraft:red_concrete"});
+        registry.add("minecraft:orange_concrete_powder", Mineable{0.5f, ToolKind::SHOVEL}, Hardens{"minecraft:orange_concrete"});
+        registry.add("minecraft:yellow_concrete_powder", Mineable{0.5f, ToolKind::SHOVEL}, Hardens{"minecraft:yellow_concrete"});
+        registry.add("minecraft:lime_concrete_powder", Mineable{0.5f, ToolKind::SHOVEL}, Hardens{"minecraft:lime_concrete"});
+        registry.add("minecraft:green_concrete_powder", Mineable{0.5f, ToolKind::SHOVEL}, Hardens{"minecraft:green_concrete"});
+        registry.add("minecraft:cyan_concrete_powder", Mineable{0.5f, ToolKind::SHOVEL}, Hardens{"minecraft:cyan_concrete"});
+        registry.add("minecraft:light_blue_concrete_powder", Mineable{0.5f, ToolKind::SHOVEL}, Hardens{"minecraft:light_blue_concrete"});
+        registry.add("minecraft:blue_concrete_powder", Mineable{0.5f, ToolKind::SHOVEL}, Hardens{"minecraft:blue_concrete"});
+        registry.add("minecraft:purple_concrete_powder", Mineable{0.5f, ToolKind::SHOVEL}, Hardens{"minecraft:purple_concrete"});
+        registry.add("minecraft:magenta_concrete_powder", Mineable{0.5f, ToolKind::SHOVEL}, Hardens{"minecraft:magenta_concrete"});
+        registry.add("minecraft:pink_concrete_powder", Mineable{0.5f, ToolKind::SHOVEL}, Hardens{"minecraft:pink_concrete"});
         return registry;
     }
 } // namespace gc::world

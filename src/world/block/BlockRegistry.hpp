@@ -90,6 +90,10 @@ namespace gc::world {
     struct Wall {};
     // компонент: хвіртка; потребує minecraft:cardinal_direction, open_bit та in_wall_bit
     struct FenceGate {};
+
+    // компонент: скляна панель, чіпляється до сусідів; потребує чотирьох властивостей minecraft:connection_*
+    struct Pane {};
+
     // компонент: листя, паркани до нього не чіпляються
     struct Leaves {};
     // компонент: земля, у якій приживається саджанець
@@ -98,6 +102,10 @@ namespace gc::world {
     struct NeedsSoil {};
     // компонент: на місце цього блока можна поставити інший
     struct Replaceable {};
+    // компонент: сухий бетон; від води поруч стає блоком into
+    struct Hardens {
+        std::string_view into;
+    };
 
     // компонент: вода, стояча чи текуча; потребує єдиної властивості liquid_depth
     struct Liquid {};
