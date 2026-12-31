@@ -11,6 +11,9 @@
 #include "world/item/Items.hpp"
 #include "Burning.hpp"
 #include "Hunting.hpp"
+#include "mobs/Mobs.hpp"
+
+
 namespace gc::game {
     namespace {
         constexpr float ITEM_LIFETIME = 300.f; // 5 хвилин
@@ -89,9 +92,8 @@ namespace gc::game {
                 const auto id = nextId_++;
                 registry_.emplace<entity::Position>(e, spawn->position);
                 registry_.emplace<entity::Velocity>(e, 0.f, 0.f, 0.f);
-                registry_.emplace<entity::Mob>(e, spawn->type);
-                registry_.emplace<entity::Health>(e, MOB_HEALTH);
-                if (spawn->walks) {
+                mobs().build(spawn->type, registry_, e);
+                if (spawn->walks && registry_.all_of<entity::Walks>(e)) {
                     registry_.emplace<entity::Wander>(e, 0.f, static_cast<std::uint32_t>(id) * 2654435761u);
                 }
                 if (spawn->natural) {

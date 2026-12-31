@@ -46,6 +46,7 @@ TEST_CASE("моб обирає напрямок, іде 2 блоки за сек
     entt::registry registry;
     const auto e = registry.create();
     registry.emplace<Velocity>(e, 0.f, -3.f, 0.f);
+    registry.emplace<Walks>(e, 2.f);
     registry.emplace<Wander>(e, 0.f, 12345u);
 
     wander(registry, 0.05f);

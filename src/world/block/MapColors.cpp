@@ -87,6 +87,7 @@ namespace gc::world {
                 {"ender_chest", STONE},
                 {"brick_block", RED},
 {"brick_stairs", RED},
+{"brick_wall", RED},
 {"brick_slab", RED},
 {"brick_double_slab", RED},
                 {"oxidized", {22, 126, 134}},

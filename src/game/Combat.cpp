@@ -1,6 +1,5 @@
 #include "Combat.hpp"
 
-#include <array>
 #include <cmath>
 #include <string_view>
 
@@ -26,16 +25,19 @@ namespace gc::game {
                     .item = {.id = world::itemId(name), .count = static_cast<std::uint8_t>(count)}});
         }
 
-        // числа з ванільної таблиці loot_tables/entities/zombie.json
-        void dropZombieLoot(World& world, const entity::Position& feet, bool byPlayer) {
+        void dropLoot(World& world, const entity::Drops& drops, const entity::Position& feet, bool byPlayer) {
             auto& random = world.random();
-            if (const int flesh = static_cast<int>(random() % 3); flesh > 0) {
-                dropItem(world, feet, "minecraft:rotten_flesh", flesh);
-            }
-            if (byPlayer && random() % 40 == 0) {  // 2.5%
-                constexpr std::array<std::string_view, 3> RARE{"minecraft:iron_ingot", "minecraft:carrot",
-                                                               "minecraft:potato"};
-                dropItem(world, feet, RARE.at(random() % RARE.size()), 1);
+            for (const auto& drop : drops.list) {
+                if (drop.byPlayerOnly && !byPlayer) {
+                    continue;
+                }
+                if (static_cast<float>(random() % 1000) >= drop.chance * 1000.f) {
+                    continue;  // не пощастило
+                }
+                const auto spread = static_cast<unsigned>(drop.max - drop.min + 1);
+                if (const int count = drop.min + static_cast<int>(random() % spread); count > 0) {
+                    dropItem(world, feet, drop.items.at(random() % drop.items.size()), count);
+                }
             }
         }
     }  // namespace
@@ -76,7 +78,9 @@ namespace gc::game {
             registry.replace<entity::Velocity>(hit.target, 0.f, 0.f, 0.f);  // згорів на ходу: далі не йде
         }
         registry.emplace<entity::Dying>(hit.target, DEATH_TICKS);
-        dropZombieLoot(world, feet, hit.attacker != entt::null);
+        if (const auto* drops = registry.try_get<entity::Drops>(hit.target)) {
+            dropLoot(world, *drops, feet, hit.attacker != entt::null);
+        }
     }
 
     void tickCombat(World& world, entt::registry& registry, float dt) {

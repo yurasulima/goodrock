@@ -30,7 +30,8 @@ namespace gc::game {
         };
         if (isSunny(world.time())) {
             // лише ті, хто вміє ходити: нерухомі моби з модів стоять як статуї, їм сонце не шкодить
-            for (auto [e, position, wander] : registry.view<const entity::Position, const entity::Wander>().each()) {
+            for (auto [e, position, wander] :
+        registry.view<const entity::Position, const entity::Wander, const entity::BurnsInSun>().each()) {
                 const bool isTurn = (world.ticks() + static_cast<int>(entt::to_entity(e))) % PERIOD == 0;
                 if (!isTurn || isInWater(world.blocks(), position) || !isUnderSky(world.blocks(), position)) {
                     continue;

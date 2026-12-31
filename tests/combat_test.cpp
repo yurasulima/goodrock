@@ -32,7 +32,7 @@ namespace {
         void spawn(bool walks = false) {
             world.commands().push(game::SpawnMob{.position = FEET, .walks = walks});
             world.tick(0.05f);
-            for (const auto e : world.registry().view<const entity::Mob>(entt::exclude<entity::Dying>)) {
+            for (const auto e : world.registry().view<const entity::Hunts>(entt::exclude<entity::Dying>)) {
                 zombie = e;
             }
         }

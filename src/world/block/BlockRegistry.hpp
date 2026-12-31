@@ -86,7 +86,9 @@ namespace gc::world {
     };
     // компонент: паркан, чіпляється до сусідів; потребує чотирьох властивостей minecraft:connection_*
     struct Fence {};
-    // компонент: хвіртка; потребує minecraft:cardinal_direction та open_bit
+    // компонент: кам'яний забір; потребує чотирьох властивостей wall_connection_type_* та wall_post_bit
+    struct Wall {};
+    // компонент: хвіртка; потребує minecraft:cardinal_direction, open_bit та in_wall_bit
     struct FenceGate {};
     // компонент: листя, паркани до нього не чіпляються
     struct Leaves {};

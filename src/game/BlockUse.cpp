@@ -61,6 +61,7 @@ namespace gc::game {
                 blocks.setBlock(x, *other, z, types.with(*half, {{"open_bit", open}}));
             }
             blocks.setBlock(x, y, z, changed);
+            updateFences(blocks, use.at);  // люк, що лежав на кам'яному заборі, більше його не накриває
 
             auto sound = open ? Sound::TRAPDOOR_OPEN : Sound::TRAPDOOR_CLOSE;
             if (types.has<world::Door>(*block)) {
@@ -267,12 +268,15 @@ namespace gc::game {
             return {UseResult::ITEM_SPENT};
         }
 
-        // де саме в клітинці стоятиме блок: паркан і хвіртка тонкі, поруч із ними вміщається гравець
+        // де саме в клітинці стоятиме блок: паркан, кам'яний забір і хвіртка тонкі, поруч із ними вміщається гравець
         entity::Box boxOf(const world::BlockRegistry& types, const world::Block& block) {
             constexpr float FROM = 0.375f;
             constexpr float TO = 0.625f;
             if (types.has<world::Fence>(block)) {
                 return {.minX = FROM, .minZ = FROM, .maxX = TO, .maxZ = TO};
+            }
+            if (types.has<world::Wall>(block)) {
+                return {.minX = 0.25f, .minZ = 0.25f, .maxX = 0.75f, .maxZ = 0.75f};
             }
             if (types.has<world::FenceGate>(block)) {
                 return gateAlongX(types, block) ? entity::Box{.minZ = FROM, .maxZ = TO}

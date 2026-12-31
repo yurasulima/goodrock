@@ -16,4 +16,6 @@ namespace gc::game {
 
     // чи досить тут темно для монстра
     bool isDark(const world::BlockStorage& blocks, core::BlockPos at, bool night);
+    // чи є під ногами трава й чи досить світла для тварини
+    bool isLitGrass(const world::BlockStorage& blocks, core::BlockPos at, bool night);
 }  // namespace gc::game

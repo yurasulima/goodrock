@@ -8,7 +8,7 @@
 #include <utility>
 
 #include "Picture.hpp"
-#include "entity/Mobs.hpp"
+#include "game/mobs/Mobs.hpp"
 #include "protocol/packets/TextPacket.hpp"
 #include "world/item/Items.hpp"
 
@@ -70,7 +70,7 @@ namespace gc::mod {
     }
 
     bool ModServer::spawnMob(std::string_view mob, goodrock::Position where, bool walks) {
-        const auto type = entity::findMob(mob);
+        const auto type = game::mobs().find(mob);
         if (type.empty()) {
             return false;
         }

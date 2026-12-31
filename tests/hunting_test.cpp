@@ -37,7 +37,7 @@ namespace {
             world.commands().push(game::SpawnMob{.position = zombieAt, .walks = walks});
             world.setTime(time);
             world.tick(0.05f);
-            for (const auto e : world.registry().view<const entity::Mob>()) {
+            for (const auto e : world.registry().view<const entity::Hunts>()) {
                 zombie = e;
             }
         }
@@ -106,7 +106,7 @@ TEST_CASE("крізь глуху стіну не бачить, крізь скл
         field.wall(11, -20, 40, 5, block);
         field.world.commands().push(game::SpawnMob{.position = {8.5f, 16.f, 8.5f}});
         field.run(1);
-        for (const auto e : field.world.registry().view<const entity::Mob>()) {
+        for (const auto e : field.world.registry().view<const entity::Hunts>()) {
             field.zombie = e;
         }
         field.world.setPrey(field.player, true);
@@ -213,7 +213,7 @@ TEST_CASE("зграя не збивається в одну точку") {
         field.world.commands().push(game::SpawnMob{.position = {8.5f, 16.f, 8.5f}});
     }
     field.run(300);
-    const auto view = field.world.registry().view<const entity::Mob, const entity::Position>();
+    const auto view = field.world.registry().view<const entity::Hunts, const entity::Position>();
     for (const auto a : view) {
         const auto& p = view.get<const entity::Position>(a);
         CHECK(std::hypot(p.x - 20.5f, p.z - 8.5f) < 3.f);

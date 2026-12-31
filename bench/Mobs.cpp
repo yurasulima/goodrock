@@ -288,7 +288,7 @@ namespace {
             scene.addZombies(zombies);
             run("кожного б'ють раз на секунду", scene, [&](int i) {
                 int number = 0;
-                for (const auto e : scene.world.registry().view<const entity::Mob>()) {
+                for (const auto e : scene.world.registry().view<const entity::Hunts>()) {
                     if (number++ % 20 == i % 20) {
                         scene.world.commands().push(
                                 game::HurtMob{.target = e, .damage = 0, .from = CENTER, .attacker = scene.players[0]});
@@ -315,17 +315,17 @@ namespace {
             scene.addPlayer(CENTER);
             scene.addZombies(zombies);
             scene.tick();
-            for (const auto e : scene.world.registry().view<const entity::Mob>()) {
+            for (const auto e : scene.world.registry().view<const entity::Hunts>()) {
                 scene.world.commands().push(game::HurtMob{
-                        .target = e, .damage = game::MOB_HEALTH, .from = CENTER, .attacker = scene.players[0]});
+                        .target = e, .damage = 1000, .from = CENTER, .attacker = scene.players[0]});
             }
             auto start = Clock::now();
             scene.tick();
             death.push_back(millis(start));
-            while (scene.count<entity::Mob>() > 0) {
+            while (scene.count<entity::Hunts>() > 0) {
                 start = Clock::now();
                 scene.tick();
-                if (scene.count<entity::Mob>() == 0) {
+                if (scene.count<entity::Hunts>() == 0) {
                     vanish.push_back(millis(start));
                 }
             }

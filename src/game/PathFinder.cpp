@@ -78,8 +78,9 @@ namespace gc::game {
         const auto& types = blocks.types();
         const auto* floor = types.find(blocks.getBlock(feet.x, feet.y - 1, feet.z));
         // паркан вищий за блок, на нього не вистрибнути
-        return floor && floor->solid && !types.has<world::Fence>(*floor) && !types.has<world::FenceGate>(*floor) &&
-               isFree(blocks, feet.x, feet.y, feet.z) && isFree(blocks, feet.x, feet.y + 1, feet.z);
+        return floor && floor->solid && !types.has<world::Fence>(*floor) && !types.has<world::Wall>(*floor) &&
+               !types.has<world::FenceGate>(*floor) && isFree(blocks, feet.x, feet.y, feet.z) &&
+               isFree(blocks, feet.x, feet.y + 1, feet.z);
     }
 
     // A*: щоразу беремо місце, через яке шлях обіцяє бути найкоротшим

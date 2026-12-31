@@ -45,4 +45,12 @@ namespace gc::game {
     bool isDark(const world::BlockStorage& blocks, core::BlockPos at, bool night) {
         return (night || world::skyLight(blocks, at) <= 7) && world::blockLight(blocks, at) == 0;
     }
+
+    bool isLitGrass(const world::BlockStorage& blocks, core::BlockPos at, bool night) {
+        constexpr int BRIGHT = 7;
+        if (blocks.getBlock(at.x, at.y - 1, at.z) != world::blocks::GRASS.hash) {
+            return false;
+        }
+        return (!night && world::skyLight(blocks, at) >= BRIGHT) || world::blockLight(blocks, at) >= BRIGHT;
+    }
 }  // namespace gc::game

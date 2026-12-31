@@ -91,7 +91,8 @@ namespace gc::server {
                     session.sendPacket(protocol::ItemCountPacket{id, item->count});
                 }
             } else if (!isKnown) {
-                session.sendPacket(protocol::AddActorPacket{id, std::string{registry.get<entity::Mob>(e).type}, at});
+                const auto& body = registry.get<entity::Body>(e);
+                session.sendPacket(protocol::AddActorPacket{id, registry.get<entity::Mob>(e).type, at, body.width, body.height});
                 if (registry.all_of<entity::Burning>(e)) {
                     session.sendPacket(protocol::ActorFirePacket{id, true});
                 }

@@ -54,7 +54,47 @@ namespace gc::entity {
         std::size_t next = 0;              // який крок зараз
         bool searched = false;             // чи шукали шлях бодай раз
     };
+    // Уміння: їх перелічено у файлі моба (game/mobs), під час гри вони не змінюються
 
+    // блукає, коли немає справ
+    struct Walks {
+        float speed;  // блоків за секунду
+    };
+    // женеться за гравцями й б'є
+    struct Hunts {
+        float notice;  // звідки помічає, у блоках
+        float lose;    // далі забуває
+        int damage;    // 1 це пів серця
+        float speed;   // блоків за секунду, коли женеться
+    };
+    // удень під відкритим небом займається
+    struct BurnsInSun {};
+    // один рядок таблиці дропу
+    struct Drop {
+        std::vector<std::string_view> items;  // випаде щось одне з них
+        int min = 1;
+        int max = 1;
+        float chance = 1.f;         // від 0 до 1
+        bool byPlayerOnly = false;  // лише коли вбив гравець
+    };
+    // що лишає після смерті
+    struct Drops {
+        std::vector<Drop> list;
+    };
+    // розмір у блоках: за ним клієнт вирішує, чи влучив удар
+    struct Body {
+        float width;
+        float height;
+    };
+    // з'являється сам; без цього лише від мода чи server.json
+    struct Spawns {
+        enum class Place { DARK, GRASS };  // у темряві чи на освітленій траві
+
+        Place place;
+        int weight;  // чим більше, тим частіше за інших у тому самому місці
+        int packMin;
+        int packMax;
+    };
     struct Wander {
         float timeLeft;      // секунд до зміни напрямку
         std::uint32_t seed;  // власний генератор кожного моба, не 0

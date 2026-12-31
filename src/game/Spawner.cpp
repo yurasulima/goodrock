@@ -4,23 +4,27 @@
 #include <cmath>
 #include <cstdlib>
 #include <limits>
-
+#include <optional>
+#include <string_view>
+#include "mobs/Mobs.hpp"
 #include "Spawning.hpp"
 #include "World.hpp"
-
 namespace gc::game {
     namespace {
+        using Place = entity::Spawns::Place;
+
         constexpr int RADIUS = 6;                  // у скількох чанках від гравця щось з'являється
         constexpr int SIDE = RADIUS * 2 + 1;
         constexpr unsigned CHUNK_CHANCE = 200;     // чанк пробує в середньому раз на стільки тіків
         constexpr float TOO_CLOSE = 24.f;          // ближче до гравця ніхто не з'являється
 
         constexpr int MAX_MOBS = 200;              // на весь світ
-        constexpr int MAX_NEARBY = 8;              // у квадраті 9x9 чанків, окремо надворі й у печерах
+        // у квадраті 9x9 чанків, окремо надворі й у печерах
+        constexpr int MAX_MONSTERS = 8;
+        constexpr int MAX_ANIMALS = 4;
         constexpr float NEARBY = 4.5f * 16.f;      // половина цього квадрата
 
-        constexpr int PACK_MIN = 2;
-        constexpr int PACK_MAX = 4;
+
         constexpr int PACK_SPREAD = 4;             // як далеко від першого стають решта
 
         constexpr float DESPAWN_FROM = 32.f;       // ближче не зникають ніколи
@@ -41,6 +45,35 @@ namespace gc::game {
 
         bool isInside(int dx, int dz) {
             return dx * dx + dz * dz <= RADIUS * RADIUS;
+        }
+
+
+        struct Choice {
+            std::string_view type;
+            entity::Spawns spawns;
+        };
+
+        // хто саме з'явиться: у кого weight більший, той випадає частіше
+        std::optional<Choice> choose(std::mt19937& random, Place place) {
+            const auto kinds = mobs().samples().view<const entity::Mob, const entity::Spawns>();
+            int total = 0;
+            for (auto [kind, mob, spawns] : kinds.each()) {
+                total += spawns.place == place ? spawns.weight : 0;
+            }
+            if (total == 0) {
+                return std::nullopt;
+            }
+            int left = roll(random, 1, total);
+            for (auto [kind, mob, spawns] : kinds.each()) {
+                if (spawns.place != place) {
+                    continue;
+                }
+                left -= spawns.weight;
+                if (left <= 0) {
+                    return Choice{.type = mob.type, .spawns = spawns};
+                }
+            }
+            return std::nullopt;
         }
     }  // namespace
 
@@ -83,35 +116,47 @@ namespace gc::game {
         }
     }
 
+
+
     void Spawner::trySpawn(World& world, int cx, int cz) {
         const int x = cx * 16 + roll(world.random(), 0, 15);
         const int z = cz * 16 + roll(world.random(), 0, 15);
+        const auto spots = standingSpots(world.blocks(), x, z);
+        if (!spots.empty()) {
+            spawnPack(world, spots.front(), Place::GRASS, true);  // тварини лише надворі
+        }
         bool surface = true;  // найвища підлога надворі, решта вже печери й підвали
-        for (const auto& spot : standingSpots(world.blocks(), x, z)) {
-            spawnPack(world, spot, surface);
+        for (const auto& spot : spots) {
+            spawnPack(world, spot, Place::DARK, surface);
             surface = false;
         }
     }
 
-    void Spawner::spawnPack(World& world, core::BlockPos first, bool surface) {
+    void Spawner::spawnPack(World& world, core::BlockPos first, Place place, bool surface) {
         const auto center = feetAt(first);
         int total = 0;
         int nearby = 0;
-        for (auto [e, position, natural] : world.registry().view<const entity::Position, const entity::Natural>().each()) {
+        for (auto [e, position, natural, spawns] :
+             world.registry().view<const entity::Position, const entity::Natural, const entity::Spawns>().each()) {
             ++total;
-            nearby += natural.surface == surface && std::abs(position.x - center.x) <= NEARBY &&
+            nearby += spawns.place == place && natural.surface == surface && std::abs(position.x - center.x) <= NEARBY &&
                       std::abs(position.z - center.z) <= NEARBY;
         }
         // спершу ліміти: порахувати мобів дешевше, ніж світло
-        if (total >= MAX_MOBS || nearby >= MAX_NEARBY || !canAppear(world, first)) {
+        const int limit = place == Place::GRASS ? MAX_ANIMALS : MAX_MONSTERS;
+        if (total >= MAX_MOBS || nearby >= limit || !canAppear(world, first, place)) {
             return;
         }
 
         auto& random = world.random();
-        const int size = roll(random, PACK_MIN, PACK_MAX);
+        const auto choice = choose(random, place);
+        if (!choice) {
+            return;
+        }
+        const int size = roll(random, choice->spawns.packMin, choice->spawns.packMax);
         for (int i = 0; i < size && total < MAX_MOBS; ++i) {
             // що більше їх поруч, то менший шанс на ще одного
-            if (roll(random, 1, MAX_NEARBY) <= nearby) {
+            if (roll(random, 1, limit) <= nearby) {
                 continue;
             }
             auto at = first;
@@ -121,19 +166,24 @@ namespace gc::game {
                 const auto spots = standingSpots(world.blocks(), x, z);
                 // на схилі підлога в сусіда трохи вище чи нижче
                 const auto level = std::ranges::find_if(spots, [&](core::BlockPos spot) { return std::abs(spot.y - first.y) <= 2; });
-                if (level == spots.end() || !canAppear(world, *level)) {
+                if (level == spots.end() || !canAppear(world, *level, place)) {
                     continue;
                 }
                 at = *level;
             }
-            world.commands().push(SpawnMob{.position = feetAt(at), .natural = entity::Natural{.surface = surface}});
+            world.commands().push(SpawnMob{
+                    .position = feetAt(at), .type = choice->type, .natural = entity::Natural{.surface = surface}});
             ++nearby;
             ++total;
         }
     }
 
-    bool Spawner::canAppear(const World& world, core::BlockPos at) const {
-        return nearestPlayer(feetAt(at)) >= TOO_CLOSE * TOO_CLOSE && isDark(world.blocks(), at, isNight(world.time()));
+    bool Spawner::canAppear(const World& world, core::BlockPos at, Place place) const {
+        if (nearestPlayer(feetAt(at)) < TOO_CLOSE * TOO_CLOSE) {
+            return false;
+        }
+        const bool night = isNight(world.time());
+        return place == Place::GRASS ? isLitGrass(world.blocks(), at, night) : isDark(world.blocks(), at, night);
     }
 
     float Spawner::nearestPlayer(entity::Position to) const {

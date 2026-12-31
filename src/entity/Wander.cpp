@@ -22,12 +22,13 @@ namespace gc::entity {
     }
 
     void wander(entt::registry& registry, float dt) {
-        for (auto [entity, velocity, state] : registry.view<Velocity, Wander>(entt::exclude<Knocked, Hunting>).each()) {
+        for (auto [entity, velocity, state, walks] :
+       registry.view<Velocity, Wander, const Walks>(entt::exclude<Knocked, Hunting>).each()) {
             state.timeLeft -= dt;
             if (state.timeLeft <= 0.f) {
                 const float angle = random(state.seed) * 2.f * std::numbers::pi_v<float>;
-                velocity.x = std::cos(angle) * 2.f;  // 2 блоки за секунду
-                velocity.z = std::sin(angle) * 2.f;
+                velocity.x = std::cos(angle) * walks.speed;
+                velocity.z = std::sin(angle) * walks.speed;
                 state.timeLeft = 1.f + random(state.seed) * 3.f;
             }
             if (auto* mob = registry.try_get<Mob>(entity)) {
@@ -41,6 +42,7 @@ namespace gc::entity {
     void spawnMobs(entt::registry& registry, int count) {
         for (int i = 0; i < count; ++i) {
             const auto e = registry.create();
+            registry.emplace<Walks>(e, 2.f);
             registry.emplace<Position>(e, 0.f, 16.f, 0.f);
             registry.emplace<Velocity>(e, 0.f, 0.f, 0.f);
             registry.emplace<Wander>(e, 0.f, static_cast<std::uint32_t>(i + 1) * 2654435761u);

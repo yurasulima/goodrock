@@ -6,7 +6,7 @@
 #include <unordered_map>
 
 #include "Client.hpp"
-#include "entity/Mobs.hpp"
+#include "game/mobs/Mobs.hpp"
 
 using namespace gc;
 using namespace gc::test;
@@ -25,7 +25,7 @@ namespace {
             registry.emplace<entity::Position>(e, x, 16.f, 0.f);
             registry.emplace<entity::Velocity>(e, 0.f, 0.f, 0.f);
             registry.emplace<entity::NetworkActor>(e, 5u);
-            registry.emplace<entity::Mob>(e, entity::MOBS[0]);
+            game::mobs().build("minecraft:zombie", registry, e);
             return e;
         }
 

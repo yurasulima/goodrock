@@ -26,8 +26,8 @@ namespace gc::protocol {
         writer.varuint(0);      // атрибути
 
         writer.varuint(2);      // metadata: розмір тіла, щоб клієнт знав, куди влучати
-        writeFloat(writer, WIDTH_KEY, 0.6f);
-        writeFloat(writer, HEIGHT_KEY, 1.9f);
+        writeFloat(writer, WIDTH_KEY, width_);
+        writeFloat(writer, HEIGHT_KEY, height_);
 
         writer.varuint(0);      // int properties
         writer.varuint(0);      // float properties

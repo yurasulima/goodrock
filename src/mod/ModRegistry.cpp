@@ -10,7 +10,7 @@
 #include <utility>
 #include <variant>
 
-#include "entity/Mobs.hpp"
+#include "game/mobs/Mobs.hpp"
 #include "world/BlockStorage.hpp"
 #include "world/block/BlockRegistry.hpp"
 #include "world/block/Blocks.hpp"
@@ -149,7 +149,7 @@ namespace gc::mod {
                 return blocks_->find(name) != nullptr;
             }
             bool hasMob(std::string_view name) const override {
-                return !entity::findMob(name).empty();
+                return !game::mobs().find(name).empty();
             }
             void addGenerator(std::string_view name, goodrock::GeneratorFactory make) override {
                 generators_.add(std::string{name}, ModFactory{library_, blocks_, std::move(make)});

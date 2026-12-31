@@ -99,7 +99,11 @@ TEST_CASE("/os відповідає одним повідомленням лиш
     INFO(texts[0].message);
     CHECK(texts[0].author.empty());
     CHECK(texts[0].message.contains("Чанків: 81, ще вантажиться 0"));
-    CHECK(texts[0].message.contains("Гравців: 2, мобів: 7, предметів на землі: 0"));
+    const std::string_view before = "Гравців: 2, мобів: ";
+    const auto at = texts[0].message.find(before);
+    REQUIRE(at != std::string::npos);
+    CHECK(std::stoi(texts[0].message.substr(at + before.size())) >= 7);  // могли прийти ще й овечки
+    CHECK(texts[0].message.contains("предметів на землі: 0"));
     CHECK(shownTexts(other.take()).empty());
 
     server.tick();

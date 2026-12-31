@@ -10,13 +10,8 @@
 
 namespace gc::game {
     namespace {
-        // числа з ванільного файла zombie.json
-        constexpr float NOTICE = 25.f;        // звідки помічає
-        constexpr float LOSE = 35.f;          // далі забуває
-        constexpr int FORGET_TICKS = 17 * 20; // стільки пам'ятає того, кого не бачить
-        constexpr int DAMAGE = 3;             // на звичайній складності
 
-        constexpr float SPEED = 2.3f;         // блоків за секунду
+        constexpr int FORGET_TICKS = 17 * 20; // стільки пам'ятає того, кого не бачить
         constexpr float JUMP = 9.6f;          // з кроком тіка виходить 1.2 блока
         constexpr float REACH = 1.4f;         // два тіла по 0.3 і ще 0.8 руки
         constexpr float CLOSE = 0.9f;         // ближче не підходить
@@ -63,13 +58,14 @@ namespace gc::game {
             if (prey.begin() == prey.end()) {
                 return;
             }
-            for (auto [e, position, wander] :
-                 registry.view<const entity::Position, const entity::Wander>(entt::exclude<entity::Hunting>).each()) {
+            for (auto [e, position, wander, hunts] :
+                 registry.view<const entity::Position, const entity::Wander, const entity::Hunts>(entt::exclude<entity::Hunting>)
+                         .each()) {
                 if (!isTurn(world, e, LOOK_TICKS)) {
                     continue;
                 }
                 std::optional<entt::entity> target;
-                float nearest = NOTICE;
+                float nearest = hunts.notice;
                 for (const auto player : prey) {
                     const auto& at = prey.get<const entity::Position>(player);
                     const float away = distance(position, at);
@@ -91,7 +87,7 @@ namespace gc::game {
             }
             const auto& from = registry.get<entity::Position>(e);
             const auto& to = registry.get<entity::Position>(hunting.target);
-            if (distance(from, to) > LOSE) {
+            if (distance(from, to) > registry.get<entity::Hunts>(e).lose) {
                 return false;
             }
             ++hunting.unseen;
@@ -158,8 +154,9 @@ namespace gc::game {
     }  // namespace
 
     void hunt(entt::registry& registry, entt::entity mob, entt::entity target) {
-        // хто стоїть на місці (без Wander), той не полює; творчий режим і мертвих не чіпають
-        if (registry.valid(target) && registry.all_of<entity::Prey>(target) && registry.all_of<entity::Wander>(mob)) {
+        // корова (без Hunts) і той, хто стоїть на місці (без Wander), не полюють; творчий режим і мертвих не чіпають
+        if (registry.valid(target) && registry.all_of<entity::Prey>(target) &&
+            registry.all_of<entity::Wander, entity::Hunts>(mob)) {
             registry.emplace_or_replace<entity::Hunting>(mob, entity::Hunting{.target = target});
         }
     }
@@ -167,8 +164,8 @@ namespace gc::game {
     void tickHunting(World& world, entt::registry& registry) {
         findPrey(world, registry);
         const auto& blocks = world.blocks();
-        for (auto [e, hunting, position, velocity, mob] :
-             registry.view<entity::Hunting, const entity::Position, entity::Velocity, entity::Mob>().each()) {
+        for (auto [e, hunting, hunts, position, velocity, mob] :
+          registry.view<entity::Hunting, const entity::Hunts, const entity::Position, entity::Velocity, entity::Mob>().each()) {
             if (!isStillHunting(world, registry, e, hunting)) {
                 velocity.x = 0.f;
                 velocity.z = 0.f;
@@ -189,7 +186,7 @@ namespace gc::game {
             if (hunting.cooldown == 0 && sameLevel && std::abs(dx) < REACH && std::abs(dz) < REACH && sees(blocks, position, target)) {
                 hunting.cooldown = ATTACK_TICKS;
                 world.mobEvents().push_back({.id = registry.get<entity::NetworkActor>(e).runtimeId, .kind = MobEvent::Kind::ATTACKED});
-                world.playerHits().push_back({.target = hunting.target, .damage = DAMAGE, .from = position});
+                world.playerHits().push_back({.target = hunting.target, .damage = hunts.damage, .from = position});
             }
 
             velocity.x = 0.f;
@@ -200,8 +197,8 @@ namespace gc::game {
                 const float px = point->x - position.x;
                 const float pz = point->z - position.z;
                 if (const float away = std::hypot(px, pz); away > 0.01f) {
-                    velocity.x = px / away * SPEED;
-                    velocity.z = pz / away * SPEED;
+                    velocity.x = px / away * hunts.speed;
+                    velocity.z = pz / away * hunts.speed;
                     mob.yaw = entity::yawTowards(px, pz);
                 }
                 if (onGround && point->y > position.y + 0.5f) {

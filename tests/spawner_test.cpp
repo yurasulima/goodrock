@@ -15,7 +15,7 @@ namespace {
 
     std::vector<entity::Position> monsters(const game::World& world) {
         std::vector<entity::Position> found;
-        for (auto [e, position, natural] : world.registry().view<const entity::Position, const entity::Natural>().each()) {
+        for (auto [e, position, natural, hunts] : world.registry().view<const entity::Position, const entity::Natural, const entity::Hunts>().each()) {
             found.push_back(position);
         }
         return found;
@@ -52,7 +52,7 @@ TEST_CASE("зомбі з'являються не ближче 24 блоків в
         world.tick(0.05f);
         const auto commands = world.commands().take();
         for (const auto& command : commands) {
-            if (const auto* spawn = std::get_if<game::SpawnMob>(&command)) {
+            if (const auto* spawn = std::get_if<game::SpawnMob>(&command); spawn && spawn->type == "minecraft:zombie") {
                 ++seen;
                 CHECK(distance(spawn->position, player) >= 24.f);
                 const core::BlockPos feet{static_cast<int>(std::floor(spawn->position.x)), static_cast<int>(spawn->position.y),

@@ -330,6 +330,52 @@ namespace gc::world {
             {"minecraft:warped_planks", "minecraft:warped_door", "minecraft:warped_trapdoor", "minecraft:warped_fence", "minecraft:warped_fence_gate"},
         };
 
+        // кам'яний забір і блок, з якого його роблять
+        struct WallOf {
+            const char *wall;
+            const char *block;
+        };
+
+        constexpr WallOf WALLS[]{
+            {"minecraft:cobblestone_wall", "minecraft:cobblestone"},
+            {"minecraft:mossy_cobblestone_wall", "minecraft:mossy_cobblestone"},
+            {"minecraft:granite_wall", "minecraft:granite"},
+            {"minecraft:diorite_wall", "minecraft:diorite"},
+            {"minecraft:andesite_wall", "minecraft:andesite"},
+            {"minecraft:sandstone_wall", "minecraft:sandstone"},
+            {"minecraft:red_sandstone_wall", "minecraft:red_sandstone"},
+            {"minecraft:stone_brick_wall", "minecraft:stone_bricks"},
+            {"minecraft:mossy_stone_brick_wall", "minecraft:mossy_stone_bricks"},
+            {"minecraft:brick_wall", "minecraft:brick_block"},
+            {"minecraft:nether_brick_wall", "minecraft:nether_brick"},
+            {"minecraft:red_nether_brick_wall", "minecraft:red_nether_brick"},
+            {"minecraft:end_stone_brick_wall", "minecraft:end_bricks"},
+            {"minecraft:prismarine_wall", "minecraft:prismarine"},
+            {"minecraft:blackstone_wall", "minecraft:blackstone"},
+            {"minecraft:polished_blackstone_wall", "minecraft:polished_blackstone"},
+            {"minecraft:polished_blackstone_brick_wall", "minecraft:polished_blackstone_bricks"},
+            {"minecraft:cobbled_deepslate_wall", "minecraft:cobbled_deepslate"},
+            {"minecraft:deepslate_tile_wall", "minecraft:deepslate_tiles"},
+            {"minecraft:polished_deepslate_wall", "minecraft:polished_deepslate"},
+            {"minecraft:deepslate_brick_wall", "minecraft:deepslate_bricks"},
+            {"minecraft:tuff_wall", "minecraft:tuff"},
+            {"minecraft:tuff_brick_wall", "minecraft:tuff_bricks"},
+            {"minecraft:polished_tuff_wall", "minecraft:polished_tuff"},
+            {"minecraft:cinnabar_wall", "minecraft:cinnabar"},
+            {"minecraft:polished_cinnabar_wall", "minecraft:polished_cinnabar"},
+            {"minecraft:cinnabar_brick_wall", "minecraft:cinnabar_bricks"},
+            {"minecraft:sulfur_wall", "minecraft:sulfur"},
+            {"minecraft:polished_sulfur_wall", "minecraft:polished_sulfur"},
+            {"minecraft:sulfur_brick_wall", "minecraft:sulfur_bricks"},
+            {"minecraft:calcite_wall", "minecraft:calcite"},
+            {"minecraft:polished_calcite_wall", "minecraft:polished_calcite"},
+            {"minecraft:polished_calcite_brick_wall", "minecraft:polished_calcite_bricks"},
+            {"minecraft:mud_brick_wall", "minecraft:mud_bricks"},
+            {"minecraft:packed_ice_brick_wall", "minecraft:packed_ice_bricks"},
+            {"minecraft:snow_brick_wall", "minecraft:snow_bricks"},
+            {"minecraft:resin_brick_wall", "minecraft:resin_bricks"},
+        };
+
         RecipeBook vanillaRecipes() {
             RecipeBook book;
             book.shaped({"minecraft:torch", 4},
@@ -356,6 +402,9 @@ namespace gc::world {
                 book.shaped({fence, 3}, {"P|P", "P|P"}, {{'P', planks}, {'|', "minecraft:stick"}});
                 book.shaped({gate}, {"|P|", "|P|"}, {{'P', planks}, {'|', "minecraft:stick"}});
             }
+            for (const auto &[wall, block]: WALLS) {
+                book.shaped({wall, 6}, {"BBB", "BBB"}, {{'B', block}});
+            }
             for (const auto &[stairs, block]: STAIRS) {
                 book.shaped({stairs, 4},
                             {
@@ -365,7 +414,7 @@ namespace gc::world {
                             },
                             {{'B', block}});
             }
-
+            book.smelt({"minecraft:cooked_mutton"}, "minecraft:mutton");
             book.shaped({"minecraft:stick", 4},
                         {
                             "P",

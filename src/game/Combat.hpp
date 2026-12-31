@@ -21,7 +21,6 @@ namespace gc::game {
         int damage;
         entity::Position from;
     };
-    inline constexpr int MOB_HEALTH = 20;  // у зомбі; коли з'являться інші види, стане таблицею
 
     // registry належить world: ззовні світ віддає його лише для читання
     void hurtMob(World& world, entt::registry& registry, const HurtMob& hit);

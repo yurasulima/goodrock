@@ -7,12 +7,11 @@
 #include <vector>
 
 #include "entity/Components.hpp"
-#include "entity/Mobs.hpp"
 #include <optional>
 namespace gc::game {
     struct SpawnMob {
         entity::Position position;
-        std::string_view type = entity::MOBS[0];  // лише назва з entity::MOBS
+        std::string_view type = "minecraft:zombie";
         bool walks = true;                        // false: стоїть на місці
         std::optional<entity::Natural> natural{};  // є лише в тих, кого привів Spawner
     };

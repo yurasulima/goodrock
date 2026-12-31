@@ -31,6 +31,11 @@ namespace gc::world {
         constexpr auto UPDATE_BIT = flag("update_bit");
         constexpr auto UPPER_BLOCK_BIT = flag("upper_block_bit");
         constexpr auto UPSIDE_DOWN_BIT = flag("upside_down_bit");
+        constexpr auto WALL_EAST = words("wall_connection_type_east", {"none", "short", "tall"});
+        constexpr auto WALL_NORTH = words("wall_connection_type_north", {"none", "short", "tall"});
+        constexpr auto WALL_SOUTH = words("wall_connection_type_south", {"none", "short", "tall"});
+        constexpr auto WALL_WEST = words("wall_connection_type_west", {"none", "short", "tall"});
+        constexpr auto WALL_POST_BIT = flag("wall_post_bit");
         constexpr auto WEIRDO_DIRECTION = number("weirdo_direction", 3);
         constexpr auto MOISTURIZED_AMOUNT = number("moisturized_amount", 7);
         constexpr auto CORNER =
@@ -52,6 +57,7 @@ namespace gc::world {
             CONNECTION_EAST, CONNECTION_NORTH, CONNECTION_SOUTH, CONNECTION_WEST
         };
         constexpr std::initializer_list<BlockProperty> FENCE_GATE{IN_WALL_BIT, CARDINAL_DIRECTION, OPEN_BIT};
+        constexpr std::initializer_list<BlockProperty> WALL{WALL_EAST, WALL_NORTH, WALL_SOUTH, WALL_WEST, WALL_POST_BIT};
         // колоди й стовбури, кора з усіх боків, обтесані: усі лягають однаково
         constexpr std::string_view LOGS[]{
             "minecraft:oak_log", "minecraft:stripped_oak_log",
@@ -186,6 +192,53 @@ namespace gc::world {
             {"minecraft:waxed_oxidized_cut_copper_stairs", 3.f, ToolKind::PICKAXE, ToolTier::STONE},
             {"minecraft:end_brick_stairs", 3.f},
             {"minecraft:prismarine_bricks_stairs", 1.5f},
+        };
+
+        // кам'яний забір; випадає лише від інструмента, хоча б дерев'яного
+        struct WallKind {
+            std::string_view name;
+            float hardness;
+            ToolKind tool = ToolKind::PICKAXE;
+        };
+
+        constexpr WallKind WALL_KINDS[]{
+            {"minecraft:cobblestone_wall", 2.f},
+            {"minecraft:mossy_cobblestone_wall", 2.f},
+            {"minecraft:granite_wall", 1.5f},
+            {"minecraft:diorite_wall", 1.5f},
+            {"minecraft:andesite_wall", 1.5f},
+            {"minecraft:sandstone_wall", 0.8f},
+            {"minecraft:red_sandstone_wall", 0.8f},
+            {"minecraft:stone_brick_wall", 1.5f},
+            {"minecraft:mossy_stone_brick_wall", 1.5f},
+            {"minecraft:brick_wall", 2.f},
+            {"minecraft:nether_brick_wall", 2.f},
+            {"minecraft:red_nether_brick_wall", 2.f},
+            {"minecraft:end_stone_brick_wall", 3.f},
+            {"minecraft:prismarine_wall", 1.5f},
+            {"minecraft:blackstone_wall", 1.5f},
+            {"minecraft:polished_blackstone_wall", 2.f},
+            {"minecraft:polished_blackstone_brick_wall", 1.5f},
+            {"minecraft:cobbled_deepslate_wall", 3.5f},
+            {"minecraft:deepslate_tile_wall", 3.5f},
+            {"minecraft:polished_deepslate_wall", 3.5f},
+            {"minecraft:deepslate_brick_wall", 3.5f},
+            {"minecraft:tuff_wall", 1.5f},
+            {"minecraft:tuff_brick_wall", 1.5f},
+            {"minecraft:polished_tuff_wall", 1.5f},
+            {"minecraft:cinnabar_wall", 1.5f},
+            {"minecraft:polished_cinnabar_wall", 1.5f},
+            {"minecraft:cinnabar_brick_wall", 1.5f},
+            {"minecraft:sulfur_wall", 1.5f},
+            {"minecraft:polished_sulfur_wall", 1.5f},
+            {"minecraft:sulfur_brick_wall", 1.5f},
+            {"minecraft:calcite_wall", 0.75f},
+            {"minecraft:polished_calcite_wall", 0.75f},
+            {"minecraft:polished_calcite_brick_wall", 0.75f},
+            {"minecraft:mud_brick_wall", 1.5f},
+            {"minecraft:packed_ice_brick_wall", 0.5f},
+            {"minecraft:snow_brick_wall", 0.5f, ToolKind::SHOVEL},
+            {"minecraft:resin_brick_wall", 1.5f},
         };
 
         // листя і саджанець, який з нього інколи випадає
@@ -535,6 +588,9 @@ namespace gc::world {
         }
         for (const auto name: FENCE_GATES) {
             registry.add(name, FENCE_GATE, Mineable{2.f, ToolKind::AXE}, Opens{}, FenceGate{}, Waterloggable{});
+        }
+        for (const auto &[name, hardness, tool]: WALL_KINDS) {
+            registry.add(name, WALL, Mineable{hardness, tool, ToolTier::WOOD}, Wall{}, Waterloggable{});
         }
 
         registry.add("minecraft:trapdoor", TRAPDOOR, Mineable{3.f, ToolKind::AXE}, Opens{}, Trapdoor{});
