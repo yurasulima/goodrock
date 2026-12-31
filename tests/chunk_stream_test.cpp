@@ -1,6 +1,8 @@
 #include <catch2/catch_test_macros.hpp>
+#include <chrono>
 #include <cmath>
 #include <set>
+#include <thread>
 #include <utility>
 
 #include "Client.hpp"
@@ -85,16 +87,21 @@ TEST_CASE("після польоту в клієнта є всі чанки на
         view.read(client.take());
 
         protocol::Vec3 feet{8.f, 64.f, 8.f};
-        const auto wait = [&] {
-            for (int i = 0; i < 40; ++i) {
+        // Чанки готує фоновий потік, і скільки це триває, залежить від комп'ютера. Тому чекаємо не кілька тіків,
+        // а поки прийде все; якщо сервер справді загубив чанк, його не буде й через 10 секунд
+        const auto missingAfterWait = [&] {
+            const int cx = static_cast<int>(std::floor(feet.x)) >> 4;
+            const int cz = static_cast<int>(std::floor(feet.z)) >> 4;
+            const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds{10};
+            do {
                 client.move(feet);
                 server.tick();
                 std::this_thread::sleep_for(std::chrono::milliseconds{1});
-            }
-            view.read(client.take());
+                view.read(client.take());
+            } while (view.missing(cx, cz, RADIUS) > 0 && std::chrono::steady_clock::now() < deadline);
+            return view.missing(cx, cz, RADIUS);
         };
-        wait();
-        CHECK(view.missing(0, 0, RADIUS) == 0);
+        CHECK(missingAfterWait() == 0);
 
         for (int i = 0; i < 900; ++i) {
             feet.x += dx * 0.5f;
@@ -103,11 +110,10 @@ TEST_CASE("після польоту в клієнта є всі чанки на
             server.tick();
             view.read(client.take());
         }
-        wait();
         const int cx = static_cast<int>(std::floor(feet.x)) >> 4;
         const int cz = static_cast<int>(std::floor(feet.z)) >> 4;
         CHECK(std::abs(cx) + std::abs(cz) > 20);  // справді полетіли, а не застрягли
-        CHECK(view.missing(cx, cz, RADIUS) == 0);
+        CHECK(missingAfterWait() == 0);
         // і назад тією самою дорогою
         for (int i = 0; i < 300; ++i) {
             feet.x -= dx * 0.5f;
@@ -116,7 +122,6 @@ TEST_CASE("після польоту в клієнта є всі чанки на
             server.tick();
             view.read(client.take());
         }
-        wait();
-        CHECK(view.missing(static_cast<int>(std::floor(feet.x)) >> 4, static_cast<int>(std::floor(feet.z)) >> 4, RADIUS) == 0);
+        CHECK(missingAfterWait() == 0);
     }
 }

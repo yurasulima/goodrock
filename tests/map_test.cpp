@@ -430,13 +430,14 @@ TEST_CASE("мапа місцевості: у кожного блока є кол
     const auto types = world::vanillaBlocks();
     for (const auto& item : world::items().all()) {
         const auto* block = types.find(world::items().blockOf(item.id));
-        if (block && item.name != "minecraft:glass") {
+        if (block && item.name != "minecraft:glass" && item.name != "minecraft:glass_pane") {
             INFO(item.name);
             CHECK(world::mapColor(types.get<world::BlockType>(*block)->name));
         }
     }
     CHECK_FALSE(world::mapColor("minecraft:air"));
     CHECK_FALSE(world::mapColor("minecraft:glass"));
+    CHECK_FALSE(world::mapColor("minecraft:glass_pane"));
     CHECK(world::mapColor("minecraft:stripped_dark_oak_log") != world::mapColor("minecraft:oak_log"));
 }
 
