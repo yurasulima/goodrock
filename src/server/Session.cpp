@@ -550,7 +550,6 @@ std::vector<Stack *> pointersTo(Slots &slots) {
 
     void Session::handlePlayerAction(protocol::BinaryReader &reader) {
         constexpr int RESPAWN = 7;
-        constexpr int CREATIVE_DESTROY = 13;
         reader.varuint(); // runtime id
         const auto action = reader.varint();
         const int x = static_cast<int>(reader.varint());
@@ -559,9 +558,6 @@ std::vector<Stack *> pointersTo(Slots &slots) {
         spdlog::info("дія {} над блоком {} {} {}", action, x, y, z);
         if (action == RESPAWN && player_.isDead()) {
             respawnRequested_ = true;
-        }
-        if (action == CREATIVE_DESTROY && canAct() && player_.isCreative() && breaks_.size() < 64) {
-            breaks_.push_back({.x = x, .y = y, .z = z});
         }
     }
 
@@ -627,6 +623,11 @@ std::vector<Stack *> pointersTo(Slots &slots) {
         for (const auto &action: actions.blocks) {
             if (blockActions_.size() < 64) {
                 blockActions_.push_back(action);
+            }
+            // у творчості блок ламається одразу; про це пише кожен клієнт, і Windows, і Android
+            const bool broken = action.action == protocol::BlockAction::DESTROY && player_.isCreative();
+            if (broken && breaks_.size() < 64) {
+                breaks_.push_back({.x = action.x, .y = action.y, .z = action.z});
             }
         }
         if (actions.request) {

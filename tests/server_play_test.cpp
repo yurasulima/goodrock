@@ -122,7 +122,9 @@ TEST_CASE("далекий блок не ламається, і клієнт от
 TEST_CASE("у виживанні миттєве ламання не працює") {
     Fixture f{game::GameMode::SURVIVAL};
     f.player.breakBlock(10, 15, 8);
-    CHECK(shownBlocks(f.tick()).empty());
+    const auto shown = shownBlocks(f.tick());
+    REQUIRE(shown.size() == 1);  // сервер повертає справжній блок
+    CHECK(shown[0].block != world::airBlock());
 }
 
 TEST_CASE("копання: зарано не можна, вчасно можна, предмет потрапляє в інвентар") {

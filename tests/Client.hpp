@@ -168,13 +168,16 @@ namespace gc::test {
             send(PacketId::PLAYER_AUTH_INPUT, w);
         }
 
-        // миттєве ламання у творчості
+        // миттєве ламання у творчості: Windows шле і PlayerAction, і дії в PlayerAuthInput
         void breakBlock(int x, int y, int z) {
             BinaryWriter w;
             w.varuint(1);  // runtime id
             w.varint(13);  // CREATIVE_DESTROY
             w.blockPos(x, y, z);
             send(PacketId::PLAYER_ACTION, w);
+            move(session->position().value_or(session->spawn()),
+                 {{.action = BlockAction::START, .x = x, .y = y, .z = z, .face = 1},
+                  {.action = BlockAction::DESTROY, .x = x, .y = y, .z = z, .face = 1}});
         }
 
         // клац предметом зі швидкого слота по грані блока
