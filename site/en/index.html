@@ -53,51 +53,24 @@
 
 <main>
 <section class="band grass" id="features">
-  <h2>You can already play survival</h2>
+  <h2>What you can already do</h2>
+  <p>It is not all of Minecraft yet, but you can start a survival world from scratch.</p>
   <div class="groups">
     <div>
-      <h3>World</h3>
-      <ul>
-        <li>Hills, lakes, rivers with waterfalls</li>
-        <li>Oak and birch groves</li>
-        <li>Coal and iron in veins</li>
-        <li>Flowing water</li>
-        <li>Day, night and moon phases</li>
-        <li>Height from −64 to 319</li>
-      </ul>
+      <h3>Explore</h3>
+      <p>There are hills, rivers and lakes, oaks and birches, with coal and iron underground. Day turns into night.</p>
     </div>
     <div>
-      <h3>Survival</h3>
-      <ul>
-        <li>Mining with tools that wear out</li>
-        <li>Crafting by hand and at a table</li>
-        <li>Furnaces, chests, ender chest</li>
-        <li>Farmland and wheat</li>
-        <li>Hunger, health, fall damage</li>
-        <li>Buckets, doors, trapdoors</li>
-      </ul>
+      <h3>Survive</h3>
+      <p>Chop wood, make a pickaxe, smelt iron, plant wheat. Watch your hunger, mind the cliffs and beware of zombies at night.</p>
     </div>
     <div>
-      <h3>Players</h3>
-      <ul>
-        <li>Joining over NetherNet (WebRTC)</li>
-        <li>Microsoft account verification</li>
-        <li>Chat and locator bar</li>
-        <li>Survival and creative modes</li>
-        <li>Creative menu</li>
-        <li>Movement speed checks</li>
-      </ul>
+      <h3>Play together</h3>
+      <p>Friends join from regular Minecraft with their Microsoft accounts. Everyone builds in the same world and talks in chat.</p>
     </div>
     <div>
-      <h3>Server</h3>
-      <ul>
-        <li>World and players saved in RocksDB</li>
-        <li>Saving on shutdown</li>
-        <li>Settings in a single file</li>
-        <li>TPS, memory and CPU in <code>/os</code></li>
-        <li>Mods in C++</li>
-        <li>More than 360 tests</li>
-      </ul>
+      <h3>Run your own server</h3>
+      <p>The world and everyone’s belongings survive a restart. Settings live in one file, and you can add your own things with a mod.</p>
     </div>
   </div>
 </section>
@@ -109,38 +82,9 @@
     <symbol id="cube-next" viewBox="0 0 48 52"><path fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="5 3" d="M24 2 46 13v25L24 50 2 38V13ZM2 13l22 11 22-11M24 24v26"/></symbol>
   </svg>
   <h2>Roadmap</h2>
-  <p>The goal is the full set of vanilla Bedrock mechanics. The order of what lies ahead may still change.</p>
-  <div class="stage">
-    <h3>Done</h3>
-    <ul>
-      <li><svg style="color:#6fa842" aria-hidden="true"><use href="#cube-done"/></svg><div><b>Survival</b><span>Mine, build, craft and grow food</span></div></li>
-      <li><svg style="color:#3a80c4" aria-hidden="true"><use href="#cube-done"/></svg><div><b>Multiplayer</b><span>Account login, chat, other players in the world</span></div></li>
-      <li><svg style="color:#a9743f" aria-hidden="true"><use href="#cube-done"/></svg><div><b>Saving</b><span>World, players and chests survive a restart</span></div></li>
-    </ul>
-  </div>
-  <div class="stage">
-    <h3>In progress</h3>
-    <ul>
-      <li><svg style="color:#84888d" aria-hidden="true"><use href="#cube-now"/></svg><div><b>Blocks and items</b><span>The basics are in, moving toward the full set</span></div></li>
-      <li><svg style="color:#4f7d35" aria-hidden="true"><use href="#cube-now"/></svg><div><b>World generation</b><span>Hills, rivers and ores are in, caves come next</span></div></li>
-      <li><svg style="color:#c98a62" aria-hidden="true"><use href="#cube-now"/></svg><div><b>Mods</b><span>Custom worlds, commands and maps are in, events come next</span></div></li>
-    </ul>
-  </div>
-  <div class="stage">
-    <h3>Ahead</h3>
-    <ul>
-      <li><svg style="color:#b98a1f" aria-hidden="true"><use href="#cube-next"/></svg><div><b>Biomes</b><span>Deserts, jungles, snow, oceans</span></div></li>
-      <li><svg style="color:#3f7a55" aria-hidden="true"><use href="#cube-next"/></svg><div><b>Mobs</b><span>Animals and enemies that act on their own</span></div></li>
-      <li><svg style="color:#5b6570" aria-hidden="true"><use href="#cube-next"/></svg><div><b>Combat</b><span>Weapons, armor, potions, effects</span></div></li>
-      <li><svg style="color:#b3261e" aria-hidden="true"><use href="#cube-next"/></svg><div><b>Redstone</b><span>Circuits, pistons, machines</span></div></li>
-      <li><svg style="color:#7a1f28" aria-hidden="true"><use href="#cube-next"/></svg><div><b>The Nether</b><span>Portals, fortresses, its own creatures</span></div></li>
-      <li><svg style="color:#6b4a8c" aria-hidden="true"><use href="#cube-next"/></svg><div><b>The End</b><span>Islands, cities, the dragon</span></div></li>
-      <li><svg style="color:#8a5a34" aria-hidden="true"><use href="#cube-next"/></svg><div><b>Villages and structures</b><span>Villagers, trading, dungeons</span></div></li>
-      <li><svg style="color:#2f6f9c" aria-hidden="true"><use href="#cube-next"/></svg><div><b>Light and weather</b><span>Darkness, rain, thunderstorms</span></div></li>
-      <li><svg style="color:#14222b" aria-hidden="true"><use href="#cube-next"/></svg><div><b>Server management</b><span>Permissions, more commands, a whitelist</span></div></li>
-    </ul>
-  </div>
-  <p class="note">The detailed developer plan, in Ukrainian, is in <a href="https://github.com/yurasulima/goodrock/blob/master/GOALS.md">GOALS.md</a>.</p>
+  <p>The goal is every mechanic of vanilla Bedrock. So far it is mostly groundwork: “basic” items work, but are simpler than in vanilla.</p>
+  <div id="plan"></div>
+  <p class="note">This list is kept by hand and will keep growing. The detailed developer plan, in Ukrainian, is in <a href="https://github.com/yurasulima/goodrock/blob/master/GOALS.md">GOALS.md</a>.</p>
 </section>
 
 <section class="band dirt" id="mods">
@@ -257,5 +201,6 @@ xmake run server</pre>
 
 <script src="../world.js"></script>
 <script src="../scene.js"></script>
+<script src="../roadmap.js"></script>
 </body>
 </html>
