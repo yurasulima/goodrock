@@ -710,7 +710,7 @@ namespace gc::world {
             "minecraft:waxed_oxidized_copper_chain",
         };
         for (const auto chain : CHAINS) {
-            registry.add(chain, {PILLAR_AXIS}, Mineable{5.f, ToolKind::PICKAXE, ToolTier::WOOD});
+            registry.add(chain, {PILLAR_AXIS}, Mineable{5.f, ToolKind::PICKAXE, ToolTier::WOOD}, Pillar{});
         }
         registry.add("minecraft:prismarine", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD});
         registry.add("minecraft:dark_prismarine", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD});

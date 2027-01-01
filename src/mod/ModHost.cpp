@@ -26,10 +26,20 @@ namespace gc::mod {
     }
 
     void ModPlayer::setPosition(goodrock::Vec3 pos) {
+        const auto& current = session_.position() ? *session_.position() : session_.spawn();
+        const float dx = pos.x - current.x;
+        const float dy = pos.y - current.y;
+        const float dz = pos.z - current.z;
+        const float distSq = dx * dx + dy * dy + dz * dz;
+
         const protocol::Vec3 feet{pos.x, pos.y, pos.z};
         session_.setPosition(feet);
-        const auto& look = session_.player().look();
-        session_.sendPacket(protocol::MovePlayerPacket{feet, look.pitch, look.yaw, look.headYaw});
+
+        // Надсилаємо пакет лише коли позиція реально змінилася, щоб уникнути сіпання клієнта (rubberbanding)
+        if (distSq > 0.0025f) {
+            const auto& look = session_.player().look();
+            session_.sendPacket(protocol::MovePlayerPacket{feet, look.pitch, look.yaw, look.headYaw});
+        }
     }
 
     float ModPlayer::pitch() const {

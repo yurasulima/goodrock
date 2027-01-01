@@ -1224,6 +1224,7 @@ RecipeBook vanillaRecipes() {
     book.smelt({"minecraft:netherbrick"}, "minecraft:netherrack");
     book.smelt({"minecraft:iron_ingot"}, "minecraft:raw_iron");
     book.smelt({"minecraft:gold_ingot"}, "minecraft:raw_gold");
+    book.smelt({"minecraft:copper_ingot"}, "minecraft:raw_copper");
     book.smelt({"minecraft:charcoal"}, LOGS);
 
     book.shaped({"minecraft:ender_chest"},

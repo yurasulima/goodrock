@@ -424,6 +424,8 @@ namespace gc::world {
         registry.add("minecraft:charcoal", 305, Category::ITEMS, Burns{1600});
         registry.add("minecraft:raw_iron", 516, Category::ITEMS);
         registry.add("minecraft:iron_ingot", 307, Category::ITEMS);
+        registry.add("minecraft:raw_copper", 518, Category::ITEMS);
+        registry.add("minecraft:copper_ingot", 515, Category::ITEMS);
         registry.add("minecraft:clay_ball", 387, Category::ITEMS);
         registry.add("minecraft:brick", 386, Category::ITEMS);
         registry.add("minecraft:netherbrick", 533, Category::ITEMS);
