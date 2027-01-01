@@ -76,6 +76,13 @@ namespace gc::game {
         void setTime(std::int64_t time) {
             time_ = std::clamp(time, std::int64_t{0}, MAX_TIME);
         }
+        // чи запалюється портал у рамці будь-якої форми
+        bool anyPortalShape() const {
+            return anyPortalShape_;
+        }
+        void setAnyPortalShape(bool allowed) {
+            anyPortalShape_ = allowed;
+        }
         const Water& water() const {
             return water_;
         }
@@ -107,6 +114,7 @@ namespace gc::game {
         std::uint64_t nextId_ = 2;  // 1: кожен гравець для самого себе
         int ticks_ = 0;
         std::int64_t time_ = 0;
+        bool anyPortalShape_ = false;
         std::mt19937 random_;  // для випадкових тіків блоків
     };
 }  // namespace gc::game

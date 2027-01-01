@@ -39,6 +39,17 @@ namespace gc::server {
             return it->get<Number>();
         }
 
+        bool readFlag(const Json &json, std::string_view name, bool fallback) {
+            const auto it = json.find(name);
+            if (it == json.end()) {
+                return fallback;
+            }
+            if (!it->is_boolean()) {
+                throw std::runtime_error(std::format("{} має бути true або false, без лапок", name));
+            }
+            return it->get<bool>();
+        }
+
         std::uint32_t readSeed(const Json &json, std::uint32_t fallback) {
             return readNumber(json, "seed", fallback, std::numeric_limits<std::uint32_t>::max());
         }
@@ -51,7 +62,8 @@ namespace gc::server {
                 {"mobs", settings.mobs},
                 {"port", settings.port},
                 {"motd", settings.motd},
-                {"maxPlayers", settings.maxPlayers}
+                {"maxPlayers", settings.maxPlayers},
+                {"anyPortalShape", settings.anyPortalShape}
             };
         }
     } // namespace
@@ -99,7 +111,8 @@ namespace gc::server {
                 .mobs = readNumber(json, "mobs", defaults.mobs, 10'000),
                 .port = readNumber(json, "port", defaults.port, std::numeric_limits<std::uint16_t>::max()),
                 .motd = readText(json, "motd", defaults.motd),
-                .maxPlayers = readNumber(json, "maxPlayers", defaults.maxPlayers, 10'000)
+                .maxPlayers = readNumber(json, "maxPlayers", defaults.maxPlayers, 10'000),
+                .anyPortalShape = readFlag(json, "anyPortalShape", defaults.anyPortalShape)
             };
             addMissing(file, json, known);
             return settings;

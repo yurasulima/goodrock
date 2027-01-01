@@ -109,6 +109,7 @@ int main() {
         gc::server::Server server{store, generators.make(info.generator, info.seed),
                                   std::random_device{}()};
         server.setMaxPlayers(settings.maxPlayers);
+        server.setAnyPortalShape(settings.anyPortalShape);
         server.spawnMobs(settings.mobs);
         for (auto& mod : mods) {
             server.addMod(std::move(mod));

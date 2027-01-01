@@ -85,6 +85,9 @@ namespace gc::server {
         void setMaxPlayers(std::size_t count) {  // до start()
             maxPlayers_ = count;
         }
+        void setAnyPortalShape(bool allowed) {  // до start()
+            world_.setAnyPortalShape(allowed);
+        }
         std::size_t maxPlayers() const {
             return maxPlayers_;
         }

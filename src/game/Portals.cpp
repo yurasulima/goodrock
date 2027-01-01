@@ -1,7 +1,12 @@
 #include "Portals.hpp"
 
+#include <algorithm>
+#include <cstddef>
 #include <optional>
+#include <ranges>
+#include <set>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "Placement.hpp"
@@ -9,63 +14,55 @@
 
 namespace gc::game {
     namespace {
-        constexpr int MIN_WIDTH = 2;
-        constexpr int MIN_HEIGHT = 3;
-        constexpr int MAX_SIZE = 21;
+        constexpr std::size_t MAX_CELLS = 4096;  // більше не шукаємо: рамка, мабуть, десь дірява
 
-        // порожнина рамки; side це крок на один блок уздовж неї
-        struct Opening {
-            core::BlockPos corner;  // нижній кут
-            core::BlockPos side;
-            int width = 0;
-            int height = 0;
+        // клітинки всередині рамки: зсув від початкової вздовж side і вгору
+        using Opening = std::set<std::pair<int, int>>;
 
-            core::BlockPos at(int along, int up) const {
-                return {corner.x + side.x * along, corner.y + up, corner.z + side.z * along};
-            }
-        };
+        core::BlockPos cellAt(core::BlockPos from, core::BlockPos side, int along, int up) {
+            return {from.x + side.x * along, from.y + up, from.z + side.z * along};
+        }
 
+        // ванільна рамка: прямокутник від 2x3 до 21x21
+        bool isVanilla(const Opening& opening) {
+            // set упорядкований за along, тож крайні стовпчики стоять на кінцях
+            const auto width = static_cast<std::size_t>(opening.rbegin()->first - opening.begin()->first + 1);
+            const auto [lowest, highest] = std::ranges::minmax(opening | std::views::values);
+            const auto height = static_cast<std::size_t>(highest - lowest + 1);
+            const bool isRectangle = opening.size() == width * height;  // без виступів і стовпів усередині
+            return isRectangle && width >= 2 && width <= 21 && height >= 3 && height <= 21;
+        }
+
+        // Розтікається повітрям у площині рамки, доки з усіх боків не впреться в обсидіан.
+        // nullopt, якщо впирається в щось інше або витікає назовні,
+        // або якщо рамка не ванільна, а anyShape цього не дозволяє
         std::optional<Opening> findOpening(const world::BlockStorage& blocks, core::BlockPos inside,
-                                           core::BlockPos side) {
-            const auto isAir = [&](core::BlockPos at) {
-                return blocks.getBlock(at.x, at.y, at.z) == world::airBlock();
-            };
-            const auto isFrame = [&](core::BlockPos at) {
-                return blocks.getBlock(at.x, at.y, at.z) == world::blocks::OBSIDIAN.hash;
-            };
-
-            Opening opening{.corner = inside, .side = side};
-            for (int i = 0; i < MAX_SIZE && isAir(opening.at(0, -1)); ++i) {
-                opening.corner = opening.at(0, -1);
-            }
-            for (int i = 0; i < MAX_SIZE && isAir(opening.at(-1, 0)); ++i) {
-                opening.corner = opening.at(-1, 0);
-            }
-            while (opening.width <= MAX_SIZE && isAir(opening.at(opening.width, 0))) {
-                ++opening.width;
-            }
-            while (opening.height <= MAX_SIZE && isAir(opening.at(0, opening.height))) {
-                ++opening.height;
-            }
-            if (opening.width < MIN_WIDTH || opening.width > MAX_SIZE || opening.height < MIN_HEIGHT ||
-                opening.height > MAX_SIZE) {
-                return std::nullopt;
-            }
-
-            for (int along = 0; along < opening.width; ++along) {
-                if (!isFrame(opening.at(along, -1)) || !isFrame(opening.at(along, opening.height))) {
-                    return std::nullopt;
-                }
-                for (int up = 0; up < opening.height; ++up) {
-                    if (!isAir(opening.at(along, up))) {
+                                           core::BlockPos side, bool anyShape) {
+            Opening opening{{0, 0}};
+            std::vector<std::pair<int, int>> queue{{0, 0}};
+            while (!queue.empty()) {
+                const auto [along, up] = queue.back();
+                queue.pop_back();
+                for (const auto& next : {std::pair{along + 1, up}, std::pair{along - 1, up}, std::pair{along, up + 1},
+                                         std::pair{along, up - 1}}) {
+                    const auto at = cellAt(inside, side, next.first, next.second);
+                    const auto block = blocks.getBlock(at.x, at.y, at.z);
+                    if (block == world::blocks::OBSIDIAN.hash) {
+                        continue;
+                    }
+                    if (block != world::airBlock()) {
                         return std::nullopt;
                     }
+                    if (opening.insert(next).second) {
+                        queue.push_back(next);
+                    }
                 }
-            }
-            for (int up = 0; up < opening.height; ++up) {
-                if (!isFrame(opening.at(-1, up)) || !isFrame(opening.at(opening.width, up))) {
+                if (opening.size() > MAX_CELLS) {
                     return std::nullopt;
                 }
+            }
+            if (!anyShape && !isVanilla(opening)) {
+                return std::nullopt;
             }
             return opening;
         }
@@ -83,18 +80,18 @@ namespace gc::game {
         if (blocks.getBlock(inside.x, inside.y, inside.z) != world::airBlock()) {
             return false;
         }
-        const bool alongX = findOpening(blocks, inside, {1, 0, 0}).has_value();
-        const auto opening = findOpening(blocks, inside, alongX ? core::BlockPos{1, 0, 0} : core::BlockPos{0, 0, 1});
+        const bool anyShape = world.anyPortalShape();
+        const bool alongX = findOpening(blocks, inside, {1, 0, 0}, anyShape).has_value();
+        const core::BlockPos side = alongX ? core::BlockPos{1, 0, 0} : core::BlockPos{0, 0, 1};
+        const auto opening = findOpening(blocks, inside, side, anyShape);
         if (!opening) {
             return false;
         }
         const auto portal =
                 types.with(*types.find("minecraft:portal"), {{"portal_axis", std::string_view{alongX ? "x" : "z"}}});
-        for (int along = 0; along < opening->width; ++along) {
-            for (int up = 0; up < opening->height; ++up) {
-                const auto at = opening->at(along, up);
-                blocks.setBlock(at.x, at.y, at.z, portal);
-            }
+        for (const auto& [along, up] : *opening) {
+            const auto at = cellAt(inside, side, along, up);
+            blocks.setBlock(at.x, at.y, at.z, portal);
         }
         return true;
     }
