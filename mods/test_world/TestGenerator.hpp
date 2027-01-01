@@ -40,8 +40,8 @@ namespace test_world {
     };
 
     inline constexpr Grid BLOCK_GRID{.startX = 39, .startZ = 8, .stepX = -2, .stepZ = 3, .columns = 40};
-    inline constexpr Grid ITEM_GRID{.startX = 39, .startZ = -10, .stepX = -2, .stepZ = -3, .columns = 40};
-    inline constexpr Grid MOB_GRID{.startX = -45, .startZ = 8, .stepX = -5, .stepZ = 5, .columns = 10};
+    inline constexpr Grid ITEM_GRID{.startX = 25, .startZ = -10, .stepX = 2, .stepZ = -3, .columns = 40};
+    inline constexpr Grid MOB_GRID{.startX = -22, .startZ = -10, .stepX = 5, .stepZ = -5, .columns = 10};
 
     // "waxed_copper_door" не влазить в один рядок таблички, тож переносимо після "_"
     inline std::string wrap(std::string_view name) {

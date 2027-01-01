@@ -167,7 +167,9 @@ namespace gc::server {
         bool takeRespawnRequest() {
             return std::exchange(respawnRequested_, false);
         }
-
+        bool takeWakeRequest() {
+            return std::exchange(wakeRequested_, false);
+        }
         std::vector<ContainerChange> takeContainerChanges() {
             return std::exchange(containerChanges_, {});
         }
@@ -305,7 +307,7 @@ namespace gc::server {
         bool clickedAir_ = false;
         std::optional<StatusPage> statusRequest_; // гравець написав /os
         bool respawnRequested_ = false;
-
+        bool wakeRequested_ = false; // натиснув «Встати з ліжка»
         ChunkCache *cache_ = nullptr;
         std::int32_t sentRadius_ = 0;
         std::vector<Queued> queued_;

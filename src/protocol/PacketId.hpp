@@ -39,6 +39,7 @@ namespace gc::protocol {
 
         SET_ACTOR_DATA = 39,
         SET_ACTOR_MOTION = 40,
+        ANIMATE = 44,
 
         RESPAWN = 45,
         CONTAINER_OPEN = 46,
@@ -61,7 +62,8 @@ namespace gc::protocol {
         MAP_INFO_REQUEST = 68,
         REQUEST_CHUNK_RADIUS = 69,
         CHUNK_RADIUS_UPDATED = 70,
-
+        
+        AVAILABLE_COMMANDS = 76,
         COMMAND_REQUEST = 77,
 
         PLAY_SOUND = 86,

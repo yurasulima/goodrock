@@ -59,6 +59,9 @@ namespace gc::server {
         std::uint64_t hurtAt = 0;
         std::uint64_t diedAt = 0;
         std::uint64_t respawnedAt = 0;
+        std::uint64_t respawnAsked = 0;  // тік, коли натиснув «Відродитися»; 0: не чекає
+        std::optional<BlockPos> bed;  // узголів'я ліжка, у якому зараз спить
+        std::uint64_t asleepAt = 0;   // тік, коли ліг
     };
 
     class Server {
@@ -109,6 +112,14 @@ namespace gc::server {
         void killPlayer(Session& session, PlayerLink& link, DeathCause cause);
         void respawnPlayer(Session& session, PlayerLink& link);
         void sendActorEvent(Session& session, const PlayerLink& link, protocol::ActorEventPacket::Event event);
+
+        // сон, усе це у Sleep.cpp
+        void goToBed(Session& session, const BlockPos& at);    // клацнув по ліжку
+        void updateSleep(Session& session, PlayerLink& link);  // чи не час вставати
+        void skipNight();                                      // настає ранок, якщо сплять усі
+        void showSleep(Session& session, const PlayerLink& link);
+        // порожньо, поки вантажиться чанк із ліжком
+        std::optional<core::Vec3> respawnPoint(Session& session, const PlayerLink& link);
 
         // блоки
         void breakBlocks(Session& session);

@@ -123,7 +123,7 @@ TEST_CASE("усі колоди й люки повертаються, а залі
             CHECK(types.has<Opens>(*block) == (item.name != "minecraft:iron_trapdoor"));
         }
     }
-    CHECK(logs == 52);  // 50 колод і глибинний сланець
+    CHECK(logs == 61);  // 50 колод, глибинний сланець і 9 ланцюгів
     CHECK(trapdoors == 22);
 }
 

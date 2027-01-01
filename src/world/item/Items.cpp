@@ -420,6 +420,7 @@ namespace gc::world {
         registry.add("minecraft:warped_wart_block", -227, Category::NATURE);
         registry.add("minecraft:chest", 54, Category::ITEMS, Burns{300});
         registry.add("minecraft:furnace", 61, Category::ITEMS);
+        registry.add("minecraft:bed", 421, Category::ITEMS, MaxStack{1});
         registry.add("minecraft:coal", 304, Category::ITEMS, Burns{1600});
         registry.add("minecraft:charcoal", 305, Category::ITEMS, Burns{1600});
         registry.add("minecraft:raw_iron", 516, Category::ITEMS);

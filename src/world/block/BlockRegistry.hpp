@@ -79,7 +79,8 @@ namespace gc::world {
     struct Stairs {};
     // компонент: двері з двох половин, як їх ставити й ламати, знає game/Doors.hpp
     struct Door {};
-
+    // компонент: ліжко з двох половин, усе про нього знає game/Beds.hpp; потребує direction та head_piece_bit
+    struct Bed {};
     // компонент: полублок; потребує єдиної властивості minecraft:vertical_half. Дві половини стають блоком doubled
     struct Slab {
         std::string_view doubled;

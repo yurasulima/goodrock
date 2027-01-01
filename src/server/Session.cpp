@@ -550,6 +550,7 @@ std::vector<Stack *> pointersTo(Slots &slots) {
 
     void Session::handlePlayerAction(protocol::BinaryReader &reader) {
         constexpr int RESPAWN = 7;
+        constexpr int STOP_SLEEPING = 6;
         reader.varuint(); // runtime id
         const auto action = reader.varint();
         const int x = static_cast<int>(reader.varint());
@@ -558,6 +559,9 @@ std::vector<Stack *> pointersTo(Slots &slots) {
         spdlog::info("дія {} над блоком {} {} {}", action, x, y, z);
         if (action == RESPAWN && player_.isDead()) {
             respawnRequested_ = true;
+        }
+        if (action == STOP_SLEEPING) {
+            wakeRequested_ = true;
         }
     }
 

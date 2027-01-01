@@ -101,6 +101,13 @@ namespace gc::game {
             return world::items().toolOf(held().id);
         }
 
+        // узголів'я ліжка, біля якого він відродиться; порожньо: на спавні
+        const std::optional<core::BlockPos>& spawnpoint() const {
+            return spawnpoint_;
+        }
+        void setSpawnpoint(std::optional<core::BlockPos> spawnpoint) {
+            spawnpoint_ = spawnpoint;
+        }
         void hold(int slot);     // вибрав швидкий слот, 0..8
         void replaceOne(int slot, std::int16_t id);  // набрав чи вилив відро; у творчості предмет не міняється
         void consume(int slot);  // поставив блок чи з'їв: у виживанні предмет витрачається
@@ -125,6 +132,7 @@ namespace gc::game {
         Hunger hunger_;
         Inventory inventory_;
         int heldSlot_ = 0;
+        std::optional<core::BlockPos> spawnpoint_;
         std::optional<std::uint64_t> eatingSince_;  // тік, коли почав їсти
     };
 }  // namespace gc::game

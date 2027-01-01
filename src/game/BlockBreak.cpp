@@ -1,7 +1,7 @@
 #include "BlockBreak.hpp"
 
 #include <random>
-
+#include "Beds.hpp"
 #include "Containers.hpp"
 #include "Doors.hpp"
 #include "Farming.hpp"
@@ -26,6 +26,7 @@ namespace gc::game {
             const auto [x, y, z] = at;
             const auto removed = blocks.getBlock(x, y, z);
             const auto other = otherHalf(blocks, x, y, z);
+            const auto otherBed = otherBedHalf(blocks, at);
             if (const auto* entity = blocks.entity(x, y, z)) {
                 for (const auto& stack : world::slotsOf(*entity)) {
                     popItem(world, at, stack);
@@ -41,7 +42,9 @@ namespace gc::game {
             if (other) {
                 blocks.setBlock(x, *other, z, world::airBlock());
             }
-
+            if (otherBed) {
+                blocks.setBlock(otherBed->x, otherBed->y, otherBed->z, world::airBlock());
+            }
             // хто б не зламав підлогу, те, що на ній стояло, випадає предметом
             const core::BlockPos above{x, y + 1, z};
             const auto hash = blocks.getBlock(above.x, above.y, above.z);

@@ -50,6 +50,11 @@ namespace gc::world {
             DOOR_HINGE_BIT, CARDINAL_DIRECTION, OPEN_BIT,
             UPPER_BLOCK_BIT
         };
+        constexpr auto HEAD_PIECE_BIT = flag("head_piece_bit");
+        constexpr auto OCCUPIED_BIT = flag("occupied_bit");
+
+
+
         constexpr std::initializer_list<BlockProperty> LEAVES{PERSISTENT_BIT, UPDATE_BIT};
         constexpr std::initializer_list<BlockProperty> TRAPDOOR{DIRECTION, OPEN_BIT, UPSIDE_DOWN_BIT};
         constexpr std::initializer_list<BlockProperty> STAIRS{CORNER, UPSIDE_DOWN_BIT, WEIRDO_DIRECTION};
@@ -550,6 +555,7 @@ namespace gc::world {
         // предмета й редагування ще немає, тому не випадає нічого; текст пишуть генератори
         registry.add("minecraft:standing_sign", {GROUND_SIGN_DIRECTION}, Mineable{1.f, ToolKind::AXE}, Loot{},
                      Collision{false}, HoldsText{}, Waterloggable{});
+        registry.add("minecraft:bed", {DIRECTION, HEAD_PIECE_BIT, OCCUPIED_BIT}, Mineable{0.2f}, Bed{}, Transparent{});
         registry.add("minecraft:crafting_table", Mineable{2.5f, ToolKind::AXE}, OpensWindow{WindowType::WORKBENCH});
 
         registry.add(

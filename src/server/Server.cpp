@@ -26,6 +26,7 @@
 #include "protocol/packets/MobPackets.hpp"
 #include "game/Farming.hpp"
 #include "game/Frames.hpp"
+#include "protocol/packets/AvailableCommandsPacket.hpp"
 #include "protocol/packets/BlockActorDataPacket.hpp"
 #include "protocol/packets/BlockEventPacket.hpp"
 #include "protocol/packets/ClientboundMapItemDataPacket.hpp"
@@ -214,14 +215,19 @@ namespace gc::server {
                     session->sendPacket(protocol::PlayerListAddPacket{otherId, uuidFor(otherId), otherLink.name});
                 }
                 session->sendPacket(protocol::SetTimePacket{world_.time()}); // поки вантажилися чанки, час ішов
+                session->sendPacket(protocol::AvailableCommandsPacket{commands_.all()});
                 mods_.onJoin(*session);
                 announce("§e" + link.name + " приєднується до гри");
             }
             if (const auto it = players_.find(session.get()); it != players_.end()) {
                 auto &link = it->second;
-                if (session->takeRespawnRequest()) {
+                if (session->takeRespawnRequest() && link.respawnAsked == 0) {
+                    link.respawnAsked = tickCount_;
+                }
+                if (link.respawnAsked != 0) {
                     respawnPlayer(*session, link);
                 }
+                updateSleep(*session, link);
                 if (!session->player().isDead()) {
                     movePlayer(*session, link);
                     breakBlocks(*session);
@@ -230,6 +236,8 @@ namespace gc::server {
                     useMap(*session, link);
                     attackMobs(*session, link);
                     dropItems(*session, link);
+
+                    skipNight();
                     pickUpItems(*session, link);
                     updateHealth(*session, link); // останнім: смерть забирає інвентар
                 }
@@ -277,7 +285,8 @@ namespace gc::server {
                 .position = {.x = pos.x, .y = pos.y, .z = pos.z},
                 .look = session->player().look(),
                 .mode = session->player().mode(),
-                .visible = !fallen && tickCount_ != link.respawnedAt
+                .visible = !fallen && tickCount_ != link.respawnedAt,
+.bed = link.bed
             });
         }
 
@@ -436,7 +445,10 @@ namespace gc::server {
         if (!session.identity().xuid.empty()) {
             auto player = session.savedPlayer();
             if (session.player().isDead()) {
-                player.position = spawn_; // хто вийшов з екрана смерті, наступного разу з'явиться на спавні
+                // хто вийшов з екрана смерті, наступного разу з'явиться на своєму ліжку або на спавні
+                const auto& home = player.spawnpoint;
+                player.position = home ? centerOf(home->x, home->y, home->z) : spawn_;
+                player.position.y += home ? 0.1f : 0.f; // ліжко трохи вище за половину блока
             }
             playerStore_.save(session.identity().xuid, player);
         }
@@ -645,7 +657,12 @@ namespace gc::server {
     }
 
     void Server::respawnPlayer(Session &session, PlayerLink &link) {
-        auto feet = spawn_;
+        const auto point = respawnPoint(session, link);
+        if (!point) {
+            return; // чанк із ліжком ще вантажиться: спробуємо наступного тіка
+        }
+        link.respawnAsked = 0;
+        auto feet = *point;
         const int x = static_cast<int>(std::floor(feet.x));
         const int z = static_cast<int>(std::floor(feet.z));
         const auto blocked = [&](float y) { return world_.blocks().isSolid(x, static_cast<int>(std::floor(y)), z); };
@@ -713,6 +730,8 @@ namespace gc::server {
         }
         if (result == WINDOW) {
             openWindow(session, at);
+        } else if (result == BED) {
+            goToBed(session, at);
         } else if (result == TOOL_WORN) {
             if (session.player().wearHeld()) {
                 session.sendInventory();

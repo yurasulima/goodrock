@@ -23,6 +23,7 @@ namespace gc::game {
         int health = MAX_HEALTH;
         Hunger hunger;
         EnderSlots enderChest{};
+        std::optional<core::BlockPos> spawnpoint;  // ліжко, біля якого відродитися
     };
 
     PlayerData newPlayer();

@@ -140,6 +140,7 @@ namespace gc::world {
                 {"frame", WOOD},
                 {"bookshelf", WOOD},
 {"torch", YELLOW},
+                {"minecraft:bed", WHITE},  // нижче за bedrock: його назва починається так само
         };
     }  // namespace
 

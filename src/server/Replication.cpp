@@ -16,7 +16,7 @@
 #include "protocol/packets/PlayerListPacket.hpp"
 #include "protocol/packets/RemoveActorPacket.hpp"
 #include "world/item/Items.hpp"
-
+#include "protocol/packets/SleepPackets.hpp"
 namespace gc::server {
     namespace {
         // кут у градусах пакується в один байт
@@ -136,11 +136,15 @@ namespace gc::server {
             if (!known.contains(p.id)) {
                 session.sendPacket(
                         protocol::AddPlayerPacket{p.id, uuidFor(p.id), p.name, p.position, static_cast<int>(p.mode)});
+                if (p.bed) {
+                    session.sendPacket(protocol::SleepPacket{p.id, p.bed});
+                }
             } else {
                 const protocol::Vec3 eyes{p.position.x, p.position.y + protocol::EYE_HEIGHT, p.position.z};
                 session.sendPacket(protocol::MoveActorAbsolutePacket{p.id, eyes, angleByte(p.look.pitch),
                                                                      angleByte(p.look.yaw), angleByte(p.look.headYaw)});
             }
+
         }
         for (const auto id : known) {
             if (!seen.contains(id)) {

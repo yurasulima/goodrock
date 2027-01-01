@@ -52,7 +52,7 @@ namespace gc::game {
             return other->solid && !types.has<world::Leaves>(*other) && !types.has<world::Slab>(*other) &&
                    !types.has<world::Door>(*other) && !types.has<world::Trapdoor>(*other) &&
                    !types.has<world::NeedsGround>(*other) && !types.has<world::Pairs>(*other) &&
-                   !types.has<world::HoldsPersonal>(*other);
+                       !types.has<world::HoldsPersonal>(*other) && !types.has<world::Bed>(*other);
         }
 
         const world::Block* neighbour(const world::BlockStorage& blocks, BlockPos at, const Side& side) {

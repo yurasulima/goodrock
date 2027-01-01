@@ -10,7 +10,7 @@
 
 #include "Session.hpp"
 #include "entity/SpatialGrid.hpp"
-
+#include <optional>
 namespace gc::server {
     // яким гравця бачать інші
     struct PlayerView {
@@ -20,6 +20,7 @@ namespace gc::server {
         game::Look look;
         game::GameMode mode = game::GameMode::CREATIVE;
         bool visible = true;
+        std::optional<core::BlockPos> bed = std::nullopt;  // якщо спить
     };
 
     // яку позначку гравця клієнт уже має на локатор-барі

@@ -48,6 +48,13 @@ namespace gc::protocol {
         integer("x", x);
         integer("y", y);
         integer("z", z);
+
+        if (name == "Bed") {
+            w.u8(1);  // байт
+            w.string("color");
+            w.u8(0);  // поки лише біле
+        }
+
         if (pair) {
             integer("pairx", pair->x);
             integer("pairz", pair->z);

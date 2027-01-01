@@ -10,7 +10,7 @@
 
 namespace gc::game {
     namespace {
-        constexpr std::uint8_t VERSION = 7;  // збільшити, якщо зміниться формат
+        constexpr std::uint8_t VERSION = 8;  // збільшити, якщо зміниться формат
 
         bool isGood(const core::Vec3& p) {
             constexpr float LIMIT = 30'000'000.f;
@@ -70,6 +70,10 @@ namespace gc::game {
         for (const auto& stack : player.enderChest) {  // у версії 6
             writeStack(w, stack);
         }
+        w.boolean(player.spawnpoint.has_value());  // у версії 8
+        if (player.spawnpoint) {
+            w.blockPos(player.spawnpoint->x, player.spawnpoint->y, player.spawnpoint->z);
+        }
         return w.data();
     }
 
@@ -102,6 +106,12 @@ namespace gc::game {
             for (auto& stack : player.enderChest) {
                 stack = readStack(r, version);
             }
+        }
+        if (version >= 8 && r.boolean()) {
+            auto& spawnpoint = player.spawnpoint.emplace();
+            spawnpoint.x = static_cast<int>(r.varint());
+            spawnpoint.y = static_cast<int>(r.varint());
+            spawnpoint.z = static_cast<int>(r.varint());
         }
         return player;
     }

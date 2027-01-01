@@ -102,6 +102,10 @@ namespace gc::world {
             w.string(sign.text);
         }
 
+        void packEntity(core::BinaryWriter& w, const BedData& bed) {
+            w.u8(bed.color);
+        }
+
         Container unpackContainer(core::BinaryReader& r, int version) {
             Container container{unpackSlots(r, version)};
             if (version >= 3) {
@@ -140,6 +144,9 @@ namespace gc::world {
                     return unpackFrame(r, version);
                 case 4:
                     return Sign{.slots = {}, .text = r.string()};
+
+                case 5:
+                    return BedData{.slots = {}, .color = r.u8()};
                 default:
                     throw std::runtime_error("невідома блок-сутність");
             }

@@ -15,7 +15,7 @@
 #include "world/item/Items.hpp"
 #include "Fences.hpp"
 #include "Torches.hpp"
-
+#include "Beds.hpp"
 
 namespace gc::game {
     namespace {
@@ -72,7 +72,14 @@ namespace gc::game {
             world.events().push_back(SoundMade{.at = use.at, .sound = sound, .block = changed});
             return UseOutcome{UseResult::DONE};
         }
-
+        Answer useBed(World& world, const BlockUse& use) {
+            const auto* block = clickedBlock(world, use);
+            if (!block || !world.blocks().types().has<world::Bed>(*block) || (use.sneaking && use.item != 0)) {
+                return std::nullopt;
+            }
+            // кнопку тримають: не повторюємо те саме щотіка
+            return UseOutcome{use.repeated ? UseResult::NOTHING : UseResult::BED};
+        }
         // minecraft:oak_log -> minecraft:stripped_oak_log; порожньо, якщо це не колода або вже обтесана
         std::optional<std::int32_t> stripped(const world::BlockRegistry& types, const world::Block& block) {
             if (!types.has<world::Pillar>(block)) {
@@ -315,7 +322,12 @@ namespace gc::game {
                 }
                 return {UseResult::REFUSED, {at, {at.x, at.y + 1, at.z}}};
             }
-
+            if (block && types.has<world::Bed>(*block)) {
+                if (attached && placeBed(world, at, *block, use.yaw)) {
+                    return {UseResult::ITEM_SPENT};
+                }
+                return {UseResult::REFUSED, {at, headFor(at, use.yaw)}};
+            }
             if (block && types.has<world::Slab>(*block)) {
                 return placeSlab(world, use, at, attached, *block);
             }
@@ -363,7 +375,7 @@ namespace gc::game {
     }  // namespace
 
     UseOutcome useBlock(World& world, const BlockUse& use) {
-        for (const auto rule : {openBlock, useFrame, workWithTool, plantSeeds, useBucket}) {
+        for (const auto rule : {openBlock, useBed, useFrame, workWithTool, plantSeeds, useBucket}) {
             if (auto outcome = rule(world, use)) {
                 return *std::move(outcome);
             }

@@ -24,6 +24,13 @@ namespace gc::world {
     struct EnderChest {
         std::array<ItemStack, 0> slots;
     };
+
+    // половина ліжка: за цими даними клієнт його малює
+    struct BedData {
+        std::array<ItemStack, 0> slots;
+        std::uint8_t color = 0;  // 0 білий, далі як у вовни
+    };
+
     // піч: час рахуємо в тіках
     struct Furnace {
         static constexpr int INPUT = 0;  // номери слотів із протоколу
@@ -51,7 +58,7 @@ namespace gc::world {
     // Дані одного блока, яким замало хеша стану.
     // Нові види дописувати лише в кінець: місце в списку записується на диск
 
-    using BlockEntity = std::variant<Container, Furnace, EnderChest, ItemFrame, Sign>;
+    using BlockEntity = std::variant<Container, Furnace, EnderChest, ItemFrame, Sign, BedData>;
     // усе, що лежить у блоці, хоч би що це було
     inline std::span<ItemStack> slotsOf(BlockEntity& entity) {
         return std::visit([](auto& data) { return std::span<ItemStack>{data.slots}; }, entity);

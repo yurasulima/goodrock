@@ -9,7 +9,8 @@ namespace gc::game {
           health_{data.health},
           hunger_{data.hunger},
           inventory_{data.inventory},
-          enderChest_{data.enderChest} {
+          enderChest_{data.enderChest},
+          spawnpoint_{data.spawnpoint} {
     }
 
     PlayerData Player::data() const {
@@ -20,7 +21,8 @@ namespace gc::game {
             .mode = mode_,
             .health = isDead() ? MAX_HEALTH : health_,
             .hunger = isDead() ? Hunger{} : hunger_,
-            .enderChest = enderChest_
+            .enderChest = enderChest_,
+            .spawnpoint = spawnpoint_
         };
     }
 
