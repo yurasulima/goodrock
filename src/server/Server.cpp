@@ -18,6 +18,7 @@
 #include <variant>
 #include "ChunkEncoder.hpp"
 #include "Replication.hpp"
+#include "commands/Commands.hpp"
 #include "entity/Components.hpp"
 #include "game/BlockBreak.hpp"
 #include "game/BlockUse.hpp"
@@ -111,6 +112,7 @@ namespace gc::server {
         world::recipes();
         world_.setTime(levelStore_.load().time);
         world_.maps().setSource([this](std::int64_t id) { return mapStore_.load(id); });
+        addCommands(commands_, *this);
     }
 
     void Server::start() {
@@ -237,9 +239,6 @@ namespace gc::server {
                 runCommands(*session, link);
                 if (const auto page = session->takeStatusRequest()) {
                     sendStatus(*session, *page);
-                }
-                if (const auto change = session->takeTimeChange()) {
-                    changeTime(*session, *change);
                 }
             }
         }
@@ -1102,8 +1101,12 @@ namespace gc::server {
         mod::ModPlayer player{
             session, world_.maps(), world_.registry().get<entity::NetworkActor>(link.entity).runtimeId
         };
+        const command::Source source{
+            .entity = link.entity,
+            .reply = [&session](std::string_view text) { session.sendPacket(protocol::SystemTextPacket{text}); }
+        };
         for (const auto &line: session.takeCommands()) {
-            if (!mods_.runCommand(player, line)) {
+            if (!commands_.run(source, line) && !mods_.runCommand(player, line)) {
                 session.sendPacket(protocol::SystemTextPacket{"§cНевідома команда /" + line});
             }
         }
@@ -1173,10 +1176,10 @@ namespace gc::server {
         }
     }
 
-    void Server::changeTime(Session &session, const game::TimeChange &change) {
+    void Server::changeTime(const command::Source &source, const game::TimeChange &change) {
         world_.setTime(change.apply(world_.time()));
         sendTime();
-        session.sendPacket(protocol::SystemTextPacket{std::format("Час: {}", world_.time() % game::DAY_LENGTH)});
+        source.reply(std::format("Час: {}", world_.time() % game::DAY_LENGTH));
     }
 
     void Server::sendTime() {

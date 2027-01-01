@@ -808,7 +808,7 @@ std::vector<Stack *> pointersTo(Slots &slots) {
         }
     }
 
-    // поки дві команди; справжнє дерево команд буде окремо
+    // /os і /gamemode поки тут, решту знає Server
     void Session::handleCommand(std::string_view line) {
         if (line == "/os" || line.starts_with("/os ")) {
             const auto page = parseStatusPage(line.substr(3));
@@ -816,16 +816,6 @@ std::vector<Stack *> pointersTo(Slots &slots) {
                 statusRequest_ = page; // відповість Server: він знає про світ і тіки
             } else {
                 sendPacket(protocol::SystemTextPacket{"§cПриклади: /os, /os ram, /os chunks, /os threads"});
-            }
-            return;
-        }
-        constexpr std::string_view TIME = "/time ";
-        if (line.starts_with(TIME)) {
-            timeChange_ = game::parseTimeChange(line.substr(TIME.size())); // час один на всіх, тому міняє його Server
-            if (!timeChange_) {
-                sendPacket(protocol::SystemTextPacket{
-                    "§cПриклади: /time set day, /time set night, /time set 6000, /time add 1000"
-                });
             }
             return;
         }

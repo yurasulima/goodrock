@@ -3,7 +3,6 @@
 namespace gc::game {
     void addSheep(MobRegistry& mobs) {
         using namespace entity;
-        // числа з ванільних sheep.json: поведінка, spawn_rules і loot_tables/entities
         mobs.add("minecraft:sheep",
                  Body{.width = 0.9f, .height = 1.3f},
                  Health{.points = 8},
@@ -14,4 +13,4 @@ namespace gc::game {
                      {.items = {"minecraft:mutton"}, .min = 1, .max = 2},
                  }});
     }
-}  // namespace gc::game
+}

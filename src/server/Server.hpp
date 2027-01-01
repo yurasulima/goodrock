@@ -23,6 +23,7 @@
 #include "Replication.hpp"
 #include "Session.hpp"
 #include "TickStats.hpp"
+#include "command/CommandRegistry.hpp"
 #include "core/Process.hpp"
 #include "core/Threads.hpp"
 #include "game/MovementLimit.hpp"
@@ -88,6 +89,7 @@ namespace gc::server {
             world_.spawnMobs(count);
         }
         void hurtPlayers();  // удари мобів
+        void changeTime(const command::Source& source, const game::TimeChange& change);
 
     private:
         void run(std::stop_token token);
@@ -130,11 +132,10 @@ namespace gc::server {
 
         // повідомлення й ефекти
         void relayChat(Session& session, const PlayerLink& link);
-        void runCommands(Session& session, const PlayerLink& link);  // команди з модів
+        void runCommands(Session& session, const PlayerLink& link);  // спершу команди ядра, потім модів
         void useMap(Session& session, const PlayerLink& link);       // розгортає порожню мапу й малює ту, що в руці
         void sendMaps();                                             // картинки мап: кому треба і що змінилося
         void announce(const std::string& message);
-        void changeTime(Session& session, const game::TimeChange& change);  // відповідь на /time
         void sendTime();
         // відповідь на /os, усе це у Status.cpp
         void sendStatus(Session& session, StatusPage page) const;
@@ -156,6 +157,7 @@ namespace gc::server {
         bool blocksChanged_ = false;
         bool crashed_ = false;
         TickStats tickStats_;
+        command::CommandRegistry commands_;
         core::CpuMeter cpu_;
         core::ThreadMeter threads_;
         std::shared_ptr<storage::KeyValueStore> store_;

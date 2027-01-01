@@ -146,7 +146,7 @@ namespace gc::server {
             return std::exchange(chat_, {});
         }
 
-        // команди, яких не знає ядро, без "/"
+        // команди для Server, без "/"
         std::vector<std::string> takeCommands() {
             return std::exchange(commands_, {});
         }
@@ -162,10 +162,6 @@ namespace gc::server {
 
         std::optional<StatusPage> takeStatusRequest() {
             return std::exchange(statusRequest_, std::nullopt);
-        }
-
-        std::optional<game::TimeChange> takeTimeChange() {
-            return std::exchange(timeChange_, std::nullopt);
         }
 
         bool takeRespawnRequest() {
@@ -308,7 +304,6 @@ namespace gc::server {
         std::vector<std::int64_t> mapRequests_;
         bool clickedAir_ = false;
         std::optional<StatusPage> statusRequest_; // гравець написав /os
-        std::optional<game::TimeChange> timeChange_; // гравець написав /time
         bool respawnRequested_ = false;
 
         ChunkCache *cache_ = nullptr;
