@@ -45,6 +45,9 @@ namespace gc::world {
         registry.add("minecraft:glow_berries", 888, Category::NATURE, Food{.nutrition = 2, .saturation = 0.1f}, Plants{"minecraft:cave_vines"});
 
         registry.add("minecraft:gold_nugget", 429, Category::ITEMS);
+        registry.add("minecraft:iron_nugget", 579, Category::ITEMS);
+        registry.add("minecraft:copper_nugget", 758, Category::ITEMS);
+        registry.add("minecraft:honeycomb", 603, Category::ITEMS);
         registry.add("minecraft:bowl", 324, Category::ITEMS);
         registry.add("minecraft:sugar", 419, Category::NATURE);
         registry.add("minecraft:egg", 393, Category::NATURE, MaxStack{16});
@@ -53,6 +56,16 @@ namespace gc::world {
         registry.add("minecraft:brown_mushroom", 39, Category::NATURE);
         registry.add("minecraft:pumpkin", 86, Category::NATURE);
         registry.add("minecraft:kelp", 385, Category::NATURE);
+
+        registry.add("minecraft:iron_chain", -286, Category::ITEMS);
+        registry.add("minecraft:copper_chain", -1074, Category::ITEMS);
+        registry.add("minecraft:exposed_copper_chain", -1075, Category::ITEMS);
+        registry.add("minecraft:weathered_copper_chain", -1076, Category::ITEMS);
+        registry.add("minecraft:oxidized_copper_chain", -1077, Category::ITEMS);
+        registry.add("minecraft:waxed_copper_chain", -1078, Category::ITEMS);
+        registry.add("minecraft:waxed_exposed_copper_chain", -1079, Category::ITEMS);
+        registry.add("minecraft:waxed_weathered_copper_chain", -1080, Category::ITEMS);
+        registry.add("minecraft:waxed_oxidized_copper_chain", -1081, Category::ITEMS);
 
         registry.add("minecraft:oak_slab", 158, Category::CONSTRUCTION, Burns{300});
         registry.add("minecraft:spruce_slab", -804, Category::CONSTRUCTION, Burns{300});

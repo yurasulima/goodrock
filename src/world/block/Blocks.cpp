@@ -697,6 +697,21 @@ namespace gc::world {
         registry.add("minecraft:quartz_block", {PILLAR_AXIS}, Mineable{0.8f, ToolKind::PICKAXE, ToolTier::WOOD});
         registry.add("minecraft:smooth_quartz", {PILLAR_AXIS}, Mineable{2.f, ToolKind::PICKAXE, ToolTier::WOOD});
         registry.add("minecraft:purpur_block", {PILLAR_AXIS}, Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD});
+
+        constexpr const char* CHAINS[]{
+            "minecraft:iron_chain",
+            "minecraft:copper_chain",
+            "minecraft:exposed_copper_chain",
+            "minecraft:weathered_copper_chain",
+            "minecraft:oxidized_copper_chain",
+            "minecraft:waxed_copper_chain",
+            "minecraft:waxed_exposed_copper_chain",
+            "minecraft:waxed_weathered_copper_chain",
+            "minecraft:waxed_oxidized_copper_chain",
+        };
+        for (const auto chain : CHAINS) {
+            registry.add(chain, {PILLAR_AXIS}, Mineable{5.f, ToolKind::PICKAXE, ToolTier::WOOD});
+        }
         registry.add("minecraft:prismarine", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD});
         registry.add("minecraft:dark_prismarine", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD});
         registry.add("minecraft:prismarine_bricks", Mineable{1.5f, ToolKind::PICKAXE, ToolTier::WOOD});

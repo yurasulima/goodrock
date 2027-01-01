@@ -859,6 +859,20 @@ RecipeBook vanillaRecipes() {
                 {{'|', "minecraft:stick"},
                  {'L', "minecraft:leather"}});
 
+    // Ланцюги та самородки
+    book.shapeless({"minecraft:iron_nugget", 9}, {"minecraft:iron_ingot"});
+    book.shaped({"minecraft:iron_ingot"}, {"NNN", "NNN", "NNN"}, {{'N', "minecraft:iron_nugget"}});
+    book.shaped({"minecraft:iron_chain"}, {"N", "I", "N"}, {{'N', "minecraft:iron_nugget"}, {'I', "minecraft:iron_ingot"}});
+
+    book.shapeless({"minecraft:copper_nugget", 9}, {"minecraft:copper_ingot"});
+    book.shaped({"minecraft:copper_ingot"}, {"NNN", "NNN", "NNN"}, {{'N', "minecraft:copper_nugget"}});
+    book.shaped({"minecraft:copper_chain"}, {"N", "I", "N"}, {{'N', "minecraft:copper_nugget"}, {'I', "minecraft:copper_ingot"}});
+
+    book.shapeless({"minecraft:waxed_copper_chain"}, {"minecraft:copper_chain", "minecraft:honeycomb"});
+    book.shapeless({"minecraft:waxed_exposed_copper_chain"}, {"minecraft:exposed_copper_chain", "minecraft:honeycomb"});
+    book.shapeless({"minecraft:waxed_weathered_copper_chain"}, {"minecraft:weathered_copper_chain", "minecraft:honeycomb"});
+    book.shapeless({"minecraft:waxed_oxidized_copper_chain"}, {"minecraft:oxidized_copper_chain", "minecraft:honeycomb"});
+
     book.shaped({"minecraft:stone_bricks", 4},
                 {
                         "SS",
