@@ -457,8 +457,9 @@ SLABS[]{
 {
 "minecraft:end_stone_brick_slab", "minecraft:end_bricks"},
 {
-"minecraft:quartz_slab", "minecraft:quartz_block"},
-{
+    "minecraft:quartz_slab", "minecraft:quartz_block"
+},
+    {
 "minecraft:smooth_quartz_slab", "minecraft:smooth_quartz"},
 {
 "minecraft:purpur_slab", "minecraft:purpur_block"},
@@ -827,6 +828,7 @@ RecipeBook vanillaRecipes() {
                     },
                     {{'B', block}});
     }
+    book.shapeless({"minecraft:flint_and_steel"}, {"minecraft:iron_ingot", "minecraft:flint"});
     book.smelt({"minecraft:cooked_mutton"}, "minecraft:mutton");
     book.shaped({"minecraft:stick", 4},
                 {

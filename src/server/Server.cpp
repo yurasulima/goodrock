@@ -94,6 +94,8 @@ namespace gc::server {
                     return Packet::BUCKET_FILL;
                 case game::Sound::BUCKET_EMPTY:
                     return Packet::BUCKET_EMPTY;
+                case game::Sound::IGNITE:
+                    return Packet::IGNITE;
             }
             return {};
         }

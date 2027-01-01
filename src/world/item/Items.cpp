@@ -459,6 +459,9 @@ namespace gc::world {
         registry.add("minecraft:cooked_mutton", 561, Category::EQUIPMENT, Food{.nutrition = 6, .saturation = 0.8f});
         registry.add("minecraft:iron_pickaxe", 299, Category::EQUIPMENT, MaxStack{1},
                      Tool{ToolKind::PICKAXE, ToolTier::IRON, 6.f}, Durability{250});
+
+        registry.add("minecraft:flint", 359, Category::ITEMS);
+        registry.add("minecraft:flint_and_steel", 301, Category::EQUIPMENT, MaxStack{1}, Durability{64}, Ignites{});
         registry.add("minecraft:bow", 302, Category::EQUIPMENT, MaxStack{1});
         registry.add("minecraft:elytra", 574, Category::EQUIPMENT, MaxStack{1});
         registry.add("minecraft:stick", 323, Category::ITEMS, Burns{100});

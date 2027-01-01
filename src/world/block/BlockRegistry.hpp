@@ -85,6 +85,16 @@ namespace gc::world {
     struct Slab {
         std::string_view doubled;
     };
+
+
+    // компонент: зрідка випадає інший предмет замість звичайного
+    struct RareLoot {
+        std::string_view item;
+        float chance;
+    };
+    // компонент: портал у Незер; потребує властивості portal_axis. Усе про нього знає game/Portals.hpp
+    struct Portal {};
+
     // компонент: паркан, чіпляється до сусідів; потребує чотирьох властивостей minecraft:connection_*
     struct Fence {};
     // компонент: кам'яний забір; потребує чотирьох властивостей wall_connection_type_* та wall_post_bit

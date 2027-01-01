@@ -35,6 +35,7 @@ namespace gc::world {
                 {"yellow_poplar_leaves", YELLOW},
                 {"_leaves", FOLIAGE},
                 {"_sapling", FOLIAGE},
+{"portal", PURPLE},
                 {"propagule", FOLIAGE},
                 {"azalea", FOLIAGE},
                 {"mangrove_roots", PODZOL},

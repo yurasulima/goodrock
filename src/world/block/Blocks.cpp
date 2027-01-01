@@ -52,7 +52,7 @@ namespace gc::world {
         };
         constexpr auto HEAD_PIECE_BIT = flag("head_piece_bit");
         constexpr auto OCCUPIED_BIT = flag("occupied_bit");
-
+        constexpr auto PORTAL_AXIS = words("portal_axis", {"unknown", "x", "z"});
 
 
         constexpr std::initializer_list<BlockProperty> LEAVES{PERSISTENT_BIT, UPDATE_BIT};
@@ -491,7 +491,8 @@ namespace gc::world {
                      RandomTicks{}, Farmland{}, Soil{});
         registry.add("minecraft:dirt", Mineable{0.5f, ToolKind::SHOVEL}, Soil{});
         registry.add("minecraft:sand", Mineable{0.5f, ToolKind::SHOVEL});
-        registry.add("minecraft:gravel", Mineable{0.6f, ToolKind::SHOVEL});
+        registry.add("minecraft:gravel", Mineable{0.6f, ToolKind::SHOVEL}, RareLoot{"minecraft:flint", 0.1f});
+        registry.add("minecraft:portal", {PORTAL_AXIS}, Collision{false}, Portal{}, Glows{11});
         registry.add("minecraft:coarse_dirt", Mineable{0.5f, ToolKind::SHOVEL}, Soil{});
         registry.add("minecraft:podzol", Mineable{0.5f, ToolKind::SHOVEL}, Loot{"minecraft:dirt"}, Soil{});
         registry.add("minecraft:mycelium", Mineable{0.6f, ToolKind::SHOVEL}, Loot{"minecraft:dirt"}, Soil{});

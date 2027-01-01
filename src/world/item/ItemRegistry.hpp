@@ -33,6 +33,8 @@ namespace gc::world {
     struct MaxStack {
         int count;
     };
+    // компонент: запальничка
+    struct Ignites {};
     // компонент: паливо для печі
     struct Burns {
         int ticks;  // 200 тіків це один переплавлений предмет

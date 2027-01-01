@@ -12,7 +12,7 @@
 #include "world/item/Items.hpp"
 #include "Torches.hpp"
 #include "Stairs.hpp"
-
+#include "Portals.hpp"
 namespace gc::game {
     namespace {
         // чи впаде блок, якщо під ним стане порожньо; у дверей на підлозі стоїть нижня половина
@@ -38,6 +38,7 @@ namespace gc::game {
             }
             updateStairs(blocks, at);
             updateFences(blocks, at);
+            breakPortals(world, at);
             world.events().push_back(BlockBroken{.at = at, .block = removed, .collapsed = collapsed});
             if (other) {
                 blocks.setBlock(x, *other, z, world::airBlock());
@@ -105,6 +106,11 @@ namespace gc::game {
             }
         }
         const auto* item = world::dropOf(types, *state, tool);
+        const auto* rare = types.get<world::RareLoot>(*state);
+        if (rare && std::bernoulli_distribution{rare->chance}(world.random())) {
+            popItem(world, at, {.id = world::itemId(rare->item), .count = 1});
+            return;
+        }
         const auto* loot = types.get<world::Loot>(*state);
         std::bernoulli_distribution lucky{loot ? loot->chance : 1.f};
         if (item && lucky(world.random())) {

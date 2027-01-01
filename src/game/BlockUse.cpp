@@ -16,7 +16,7 @@
 #include "Fences.hpp"
 #include "Torches.hpp"
 #include "Beds.hpp"
-
+#include "Portals.hpp"
 namespace gc::game {
     namespace {
         // Кожне правило відповідає nullopt, якщо клік не про нього: тоді пробуємо наступне
@@ -25,7 +25,21 @@ namespace gc::game {
         const world::Block* clickedBlock(const World& world, const BlockUse& use) {
             return world.blocks().types().find(world.blocks().getBlock(use.at.x, use.at.y, use.at.z));
         }
-
+        // запальничка: клік по рамці з обсидіану зсередини запалює портал
+        Answer useIgniter(World& world, const BlockUse& use) {
+            const auto* item = world::items().find(use.item);
+            if (!item || !world::items().has<world::Ignites>(*item)) {
+                return std::nullopt;
+            }
+            const auto side = SIDES.at(static_cast<std::size_t>(use.face));
+            const core::BlockPos beside{use.at.x + side.x, use.at.y + side.y, use.at.z + side.z};
+            if (!lightPortal(world, beside)) {
+                return UseOutcome{UseResult::REFUSED, {beside}};  // блока вогню ще немає
+            }
+            const auto lit = world.blocks().getBlock(beside.x, beside.y, beside.z);
+            world.events().push_back(SoundMade{.at = beside, .sound = Sound::IGNITE, .block = lit});
+            return UseOutcome{UseResult::TOOL_WORN};
+        }
         Answer openBlock(World& world, const BlockUse& use) {
             auto& blocks = world.blocks();
             const auto& types = blocks.types();
@@ -375,7 +389,7 @@ namespace gc::game {
     }  // namespace
 
     UseOutcome useBlock(World& world, const BlockUse& use) {
-        for (const auto rule : {openBlock, useBed, useFrame, workWithTool, plantSeeds, useBucket}) {
+        for (const auto rule : {openBlock, useBed, useFrame, workWithTool, plantSeeds, useBucket, useIgniter}) {
             if (auto outcome = rule(world, use)) {
                 return *std::move(outcome);
             }
