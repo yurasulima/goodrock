@@ -177,6 +177,7 @@ namespace gc::world {
 
         registry.add("minecraft:bucket", 363, Category::ITEMS, MaxStack{16}, Bucket{});
         registry.add("minecraft:water_bucket", 365, Category::ITEMS, MaxStack{1}, Bucket{"minecraft:water"});
+        registry.add("minecraft:milk_bucket", 364, Category::ITEMS, MaxStack{1}, Bucket{});
         registry.add("minecraft:bread", 261, Category::EQUIPMENT, Food{.nutrition = 5, .saturation = 0.6f});
         registry.add("minecraft:stone", 1, Category::NATURE);
         registry.add("minecraft:cobblestone", 4, Category::CONSTRUCTION);
