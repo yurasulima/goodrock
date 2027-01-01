@@ -185,6 +185,8 @@ namespace gc::world {
         bool isOn(const Block& block, std::string_view flag) const;
         // яке за рахунком значення має властивість; 0, якщо її немає. Для number це саме число
         int valueOf(const Block& block, std::string_view key) const;
+        // текстове значення властивості; порожньо, якщо властивості немає
+        std::string propertyValue(const Block& block, std::string_view key) const;
     private:
         // усі стани виду; хеш стоїть на місці Block::index
         struct States {

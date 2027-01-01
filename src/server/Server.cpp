@@ -170,6 +170,7 @@ namespace gc::server {
                 for (auto &[other, link]: players_) {
                     other->sendPacket(protocol::PlayerListRemovePacket{uuidFor(id)});
                 }
+                mods_.onLeave(*session);
                 announce("§e" + name + " виходить із гри");
             }
             return true;
@@ -213,6 +214,7 @@ namespace gc::server {
                     session->sendPacket(protocol::PlayerListAddPacket{otherId, uuidFor(otherId), otherLink.name});
                 }
                 session->sendPacket(protocol::SetTimePacket{world_.time()}); // поки вантажилися чанки, час ішов
+                mods_.onJoin(*session);
                 announce("§e" + link.name + " приєднується до гри");
             }
             if (const auto it = players_.find(session.get()); it != players_.end()) {
@@ -253,6 +255,7 @@ namespace gc::server {
         world_.tick(0.05f);
         sendMobEvents();
         hurtPlayers();
+        mods_.onTick(sessions_);
         const auto t2 = Clock::now();
 
         // реплікація: світ тільки читається, кожна задача пише у свою сесію
@@ -1091,6 +1094,9 @@ namespace gc::server {
     void Server::relayChat(Session &session, const PlayerLink &link) {
         for (const auto &message: session.takeChat()) {
             spdlog::info("чат <{}> {}", link.name, message);
+            if (!mods_.onChat(session, message)) {
+                continue;
+            }
             for (const auto &other: players_ | std::views::keys) {
                 other->sendPacket(protocol::TextPacket{link.name, message});
             }

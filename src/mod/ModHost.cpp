@@ -9,6 +9,7 @@
 
 #include "Picture.hpp"
 #include "game/mobs/Mobs.hpp"
+#include "protocol/packets/MovePlayerPacket.hpp"
 #include "protocol/packets/TextPacket.hpp"
 #include "world/item/Items.hpp"
 
@@ -17,6 +18,42 @@ namespace gc::mod {
         const auto& feet = session_.position() ? *session_.position() : session_.spawn();
         return {static_cast<int>(std::floor(feet.x)), static_cast<int>(std::floor(feet.y)),
                 static_cast<int>(std::floor(feet.z))};
+    }
+
+    goodrock::Vec3 ModPlayer::exactPosition() const {
+        const auto& feet = session_.position() ? *session_.position() : session_.spawn();
+        return {feet.x, feet.y, feet.z};
+    }
+
+    void ModPlayer::setPosition(goodrock::Vec3 pos) {
+        const protocol::Vec3 feet{pos.x, pos.y, pos.z};
+        session_.setPosition(feet);
+        const auto& look = session_.player().look();
+        session_.sendPacket(protocol::MovePlayerPacket{feet, look.pitch, look.yaw, look.headYaw});
+    }
+
+    float ModPlayer::pitch() const {
+        return session_.player().look().pitch;
+    }
+
+    float ModPlayer::yaw() const {
+        return session_.player().look().yaw;
+    }
+
+    float ModPlayer::headYaw() const {
+        return session_.player().look().headYaw;
+    }
+
+    bool ModPlayer::isSneaking() const {
+        return session_.player().isSneaking();
+    }
+
+    bool ModPlayer::isSprinting() const {
+        return session_.player().isSprinting();
+    }
+
+    void ModPlayer::resetFall() {
+        session_.player().fall() = {};
     }
 
     void ModPlayer::send(std::string_view text) {
@@ -64,6 +101,13 @@ namespace gc::mod {
         return block ? types.get<world::BlockType>(*block)->name : std::string_view{};
     }
 
+    std::string ModServer::blockProperty(goodrock::Position where, std::string_view property) const {
+        const auto& blocks = world_.blocks();
+        const auto hash = blocks.getBlock(where.x, where.y, where.z);
+        const auto* block = blocks.types().find(hash);
+        return block ? blocks.types().propertyValue(*block, property) : "";
+    }
+
     bool ModServer::setBlock(goodrock::Position where, std::string_view block) {
         const auto* found = world_.blocks().types().find(block);
         return found && world_.blocks().setBlock(where.x, where.y, where.z, found->hash);
@@ -107,6 +151,19 @@ namespace gc::mod {
         }
     }
 
+    std::vector<std::reference_wrapper<goodrock::Player>> ModServer::players() {
+        std::vector<std::reference_wrapper<goodrock::Player>> result;
+        result.reserve(activePlayers_.size());
+        for (auto& p : activePlayers_) {
+            result.push_back(*p);
+        }
+        return result;
+    }
+
+    void ModServer::setActivePlayers(std::vector<std::shared_ptr<ModPlayer>> players) {
+        activePlayers_ = std::move(players);
+    }
+
     const goodrock::Command* ModServer::findCommand(const std::string& name) const {
         const auto it = commands_.find(name);
         return it == commands_.end() ? nullptr : &it->second;
@@ -146,5 +203,86 @@ namespace gc::mod {
             return true;
         }
         return false;
+    }
+
+    void ModHost::onTick(const std::vector<std::shared_ptr<server::Session>>& sessions) {
+        for (const auto& entry : mods_) {
+            std::vector<std::shared_ptr<ModPlayer>> active;
+            for (const auto& s : sessions) {
+                if (s && s->isInGame()) {
+                    active.push_back(std::make_shared<ModPlayer>(*s, world_.maps(), std::hash<std::string_view>{}(s->identity().name)));
+                }
+            }
+            entry.server->setActivePlayers(std::move(active));
+            try {
+                entry.mod->onTick();
+            } catch (const std::exception& e) {
+                spdlog::error("[{}] помилка в onTick: {}", entry.name, e.what());
+            }
+        }
+    }
+
+    void ModHost::onJoin(server::Session& session) {
+        ModPlayer player{session, world_.maps(), std::hash<std::string_view>{}(session.identity().name)};
+        for (const auto& entry : mods_) {
+            try {
+                entry.mod->onJoin(player);
+            } catch (const std::exception& e) {
+                spdlog::error("[{}] помилка в onJoin: {}", entry.name, e.what());
+            }
+        }
+    }
+
+    void ModHost::onLeave(server::Session& session) {
+        ModPlayer player{session, world_.maps(), std::hash<std::string_view>{}(session.identity().name)};
+        for (const auto& entry : mods_) {
+            try {
+                entry.mod->onLeave(player);
+            } catch (const std::exception& e) {
+                spdlog::error("[{}] помилка в onLeave: {}", entry.name, e.what());
+            }
+        }
+    }
+
+    bool ModHost::onChat(server::Session& session, std::string_view message) {
+        ModPlayer player{session, world_.maps(), std::hash<std::string_view>{}(session.identity().name)};
+        for (const auto& entry : mods_) {
+            try {
+                if (!entry.mod->onChat(player, message)) {
+                    return false;
+                }
+            } catch (const std::exception& e) {
+                spdlog::error("[{}] помилка в onChat: {}", entry.name, e.what());
+            }
+        }
+        return true;
+    }
+
+    bool ModHost::onBreak(server::Session& session, goodrock::Position pos, std::string_view block) {
+        ModPlayer player{session, world_.maps(), std::hash<std::string_view>{}(session.identity().name)};
+        for (const auto& entry : mods_) {
+            try {
+                if (!entry.mod->onBreak(player, pos, block)) {
+                    return false;
+                }
+            } catch (const std::exception& e) {
+                spdlog::error("[{}] помилка в onBreak: {}", entry.name, e.what());
+            }
+        }
+        return true;
+    }
+
+    bool ModHost::onPlace(server::Session& session, goodrock::Position pos, std::string_view block) {
+        ModPlayer player{session, world_.maps(), std::hash<std::string_view>{}(session.identity().name)};
+        for (const auto& entry : mods_) {
+            try {
+                if (!entry.mod->onPlace(player, pos, block)) {
+                    return false;
+                }
+            } catch (const std::exception& e) {
+                spdlog::error("[{}] помилка в onPlace: {}", entry.name, e.what());
+            }
+        }
+        return true;
     }
 }  // namespace gc::mod

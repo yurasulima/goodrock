@@ -40,7 +40,8 @@ namespace test_world {
     };
 
     inline constexpr Grid BLOCK_GRID{.startX = 39, .startZ = 8, .stepX = -2, .stepZ = 3, .columns = 40};
-    inline constexpr Grid MOB_GRID{.startX = -22, .startZ = -10, .stepX = 5, .stepZ = -5, .columns = 10};
+    inline constexpr Grid ITEM_GRID{.startX = 39, .startZ = -10, .stepX = -2, .stepZ = -3, .columns = 40};
+    inline constexpr Grid MOB_GRID{.startX = -45, .startZ = 8, .stepX = -5, .stepZ = 5, .columns = 10};
 
     // "waxed_copper_door" не влазить в один рядок таблички, тож переносимо після "_"
     inline std::string wrap(std::string_view name) {
@@ -74,10 +75,14 @@ namespace test_world {
             : air_{registry.block("minecraft:air")},
               sandstone_{registry.block("minecraft:sandstone")},
               water_{registry.block("minecraft:water")},
+              frameBlock_{registry.block("minecraft:frame", {{"facing_direction", 1}})},
               blockSign_{registry.block("minecraft:standing_sign", {{"ground_sign_direction", 8}})},  // на північ
               mobSign_{registry.block("minecraft:standing_sign", {{"ground_sign_direction", 0}})} {  // на південь
             for (const auto name : BLOCKS) {
                 blocks_.push_back(standFor(registry, name));
+            }
+            for (const auto name : VANILLA_ITEMS) {
+                items_.push_back({.name = name, .isKnown = registry.hasItem(idOf(name))});
             }
             for (const auto name : VANILLA_MOBS) {
                 Stand stand{.block = air_, .above = air_, .floor = sandstone_};
@@ -96,6 +101,8 @@ namespace test_world {
                     const int worldZ = chunkZ * 16 + z;
                     if (const auto* stand = find(BLOCK_GRID, blocks_, worldX, worldZ)) {
                         put(chunk, x, z, *stand, blockSign_);
+                    } else if (const auto* item = find(ITEM_GRID, items_, worldX, worldZ)) {
+                        putItem(chunk, x, z, *item, frameBlock_, mobSign_);
                     } else if (const auto* mob = find(MOB_GRID, mobs_, worldX, worldZ)) {
                         put(chunk, x, z, *mob, mobSign_);
                     } else if (const auto* before = find(BLOCK_GRID, blocks_, worldX, worldZ - 1);
@@ -130,6 +137,11 @@ namespace test_world {
             std::string sign{};  // не порожньо: блока немає, замість нього табличка
         };
 
+        struct ItemStand {
+            std::string_view name;
+            bool isKnown = false;
+        };
+
         Stand standFor(const goodrock::Registry& registry, std::string_view name) const {
             const auto id = idOf(name);
             Stand stand{.block = air_, .above = air_, .floor = sandstone_};
@@ -158,7 +170,8 @@ namespace test_world {
             return stand;
         }
 
-        static const Stand* find(const Grid& grid, const std::vector<Stand>& stands, int x, int z) {
+        template <typename T>
+        static const T* find(const Grid& grid, const std::vector<T>& stands, int x, int z) {
             const auto index = grid.indexAt(x, z, static_cast<int>(stands.size()));
             return index ? &stands[static_cast<std::size_t>(*index)] : nullptr;
         }
@@ -173,12 +186,18 @@ namespace test_world {
             chunk.setBlock(x, FLOOR + 2, z, stand.above);
         }
 
+        static void putItem(goodrock::Chunk& chunk, int x, int z, const ItemStand& item, goodrock::BlockId frameBlock, goodrock::BlockId signBlock) {
+            chunk.setFrame(x, FLOOR + 1, z, frameBlock, idOf(item.name), signBlock, item.isKnown ? "" : wrap(item.name));
+        }
+
         goodrock::BlockId air_;
         goodrock::BlockId sandstone_;
         goodrock::BlockId water_;
+        goodrock::BlockId frameBlock_;
         goodrock::BlockId blockSign_;
         goodrock::BlockId mobSign_;
         std::vector<Stand> blocks_;
+        std::vector<ItemStand> items_;
         std::vector<Stand> mobs_;
     };
 

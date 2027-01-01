@@ -14,6 +14,7 @@
 #include "world/BlockStorage.hpp"
 #include "world/block/BlockRegistry.hpp"
 #include "world/block/Blocks.hpp"
+#include "world/item/Items.hpp"
 
 namespace gc::mod {
     namespace {
@@ -35,6 +36,28 @@ namespace gc::mod {
                 if (isInside(x, y, z)) {
                     chunk_.setBlock(x, y, z, sign);
                     chunk_.setEntity(world::Chunk::cellAt(x, y, z), world::Sign{.slots = {}, .text = std::string{text}});
+                }
+            }
+            void setFrame(int x, int y, int z, goodrock::BlockId frameBlock, std::string_view item,
+                          goodrock::BlockId signBlock, std::string_view fallbackText) override {
+                if (isInside(x, y, z)) {
+                    chunk_.setBlock(x, y, z, frameBlock);
+                    const auto* found = world::items().find(item);
+                    world::ItemFrame frameEntity;
+                    if (found) {
+                        frameEntity.slots[0] = world::ItemStack{.id = found->id, .count = 1, .stackId = world::nextStackId()};
+                    } else {
+                        const auto* stick = world::items().find("minecraft:stick");
+                        const std::int16_t stickId = stick ? stick->id : 323;
+                        frameEntity.slots[0] = world::ItemStack{.id = stickId, .count = 1, .stackId = world::nextStackId()};
+                    }
+                    chunk_.setEntity(world::Chunk::cellAt(x, y, z), std::move(frameEntity));
+
+                    if (!found && !fallbackText.empty() && signBlock != 0 && isInside(x, y, z - 1)) {
+                        chunk_.setBlock(x, y, z - 1, signBlock);
+                        chunk_.setEntity(world::Chunk::cellAt(x, y, z - 1),
+                                         world::Sign{.slots = {}, .text = std::string{fallbackText}});
+                    }
                 }
             }
             void fill(int x, int z, int fromY, int toY, goodrock::BlockId block) override {
@@ -150,6 +173,9 @@ namespace gc::mod {
             }
             bool hasMob(std::string_view name) const override {
                 return !game::mobs().find(name).empty();
+            }
+            bool hasItem(std::string_view name) const override {
+                return world::items().find(name) != nullptr;
             }
             void addGenerator(std::string_view name, goodrock::GeneratorFactory make) override {
                 generators_.add(std::string{name}, ModFactory{library_, blocks_, std::move(make)});

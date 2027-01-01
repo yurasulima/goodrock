@@ -98,6 +98,26 @@ namespace gc::world {
         }
         return 0;
     }
+    std::string BlockRegistry::propertyValue(const Block& block, std::string_view key) const {
+        int rest = block.index;
+        for (const auto& property : types_.get<States>(block.type).properties) {
+            if (property.key == key) {
+                const int index = rest % property.count;
+                const auto state = property.state(index);
+                if (const auto* str = std::get_if<std::string_view>(&state.value)) {
+                    return std::string{*str};
+                }
+                if (const auto* b = std::get_if<bool>(&state.value)) {
+                    return *b ? "true" : "false";
+                }
+                if (const auto* i = std::get_if<int>(&state.value)) {
+                    return std::to_string(*i);
+                }
+            }
+            rest /= property.count;
+        }
+        return "";
+    }
     bool BlockRegistry::isSolid(std::int32_t hash) const {
         const auto* block = find(hash);
         return !block || block->solid;

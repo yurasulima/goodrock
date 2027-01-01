@@ -5,17 +5,24 @@
 #include <initializer_list>
 #include <memory>
 #include <span>
+#include <string>
 #include <string_view>
 #include <variant>
 
 namespace goodrock {
     // збільшуємо щоразу, коли міняється будь-який клас у цьому файлі
-    inline constexpr int API_VERSION = 3;
+    inline constexpr int API_VERSION = 4;
 
     struct Position {
         int x = 0;
         int y = 0;
         int z = 0;
+    };
+
+    struct Vec3 {
+        float x = 0.f;
+        float y = 0.f;
+        float z = 0.f;
     };
 
     // точка картинки
@@ -34,6 +41,14 @@ namespace goodrock {
         virtual std::uint64_t id() const = 0;
         virtual std::string_view name() const = 0;
         virtual Position position() const = 0;
+        virtual Vec3 exactPosition() const = 0;
+        virtual void setPosition(Vec3 position) = 0;
+        virtual float pitch() const = 0;
+        virtual float yaw() const = 0;
+        virtual float headYaw() const = 0;
+        virtual bool isSneaking() const = 0;
+        virtual bool isSprinting() const = 0;
+        virtual void resetFall() = 0;
         virtual bool isCreative() const = 0;
         virtual void send(std::string_view text) = 0;
         // false: немає такого предмета або влізло не все
@@ -53,8 +68,10 @@ namespace goodrock {
         virtual void broadcast(std::string_view text) = 0;
         virtual void addCommand(std::string_view name, Command command) = 0;  // назва без "/"
         virtual std::string_view blockAt(Position where) const = 0;           // порожньо, якщо блок невідомий
+        virtual std::string blockProperty(Position where, std::string_view property) const = 0;
         // false: немає такого блока або чанк не завантажений
         virtual bool setBlock(Position where, std::string_view block) = 0;
+        virtual std::vector<std::reference_wrapper<Player>> players() = 0;
 
         // Ставить моба ногами в блок where. walks: чи блукає, чи стоїть на місці.
         // false: ядро такого моба не знає. Моби не зберігаються, після перезапуску їх треба ставити знову
@@ -91,6 +108,8 @@ namespace goodrock {
         virtual void fill(int x, int z, int fromY, int toY, BlockId block) = 0;
         // табличка з текстом, рядки розділяє \n; sign: блок таблички, наприклад minecraft:standing_sign
         virtual void setSign(int x, int y, int z, BlockId sign, std::string_view text) = 0;
+        // рамка з предметом (назва предмета); якщо предмета немає в ядрі — ставить паличку та табличку signBlock з підписом
+        virtual void setFrame(int x, int y, int z, BlockId frame, std::string_view item, BlockId signBlock = 0, std::string_view fallbackText = {}) = 0;
 
     protected:
         ~Chunk() = default;
@@ -122,6 +141,7 @@ namespace goodrock {
         virtual BlockId block(std::string_view name, std::initializer_list<BlockState> states) const = 0;
         virtual bool hasBlock(std::string_view name) const = 0;
         virtual bool hasMob(std::string_view name) const = 0;
+        virtual bool hasItem(std::string_view name) const = 0;
         virtual void addGenerator(std::string_view name, GeneratorFactory make) = 0;
 
     protected:
