@@ -9,6 +9,50 @@ namespace gc::world {
     ItemRegistry vanillaItems() {
         ItemRegistry registry;
 
+        registry.add("minecraft:golden_apple", 258, Category::NATURE, Food{.nutrition = 4, .saturation = 1.2f});
+        registry.add("minecraft:enchanted_golden_apple", 259, Category::NATURE, Food{.nutrition = 4, .saturation = 1.2f});
+        registry.add("minecraft:mushroom_stew", 260, Category::EQUIPMENT, MaxStack{1}, Food{.nutrition = 6, .saturation = 0.6f});
+        registry.add("minecraft:porkchop", 262, Category::NATURE, Food{.nutrition = 3, .saturation = 0.3f});
+        registry.add("minecraft:cooked_porkchop", 263, Category::EQUIPMENT, Food{.nutrition = 8, .saturation = 0.8f});
+        registry.add("minecraft:cod", 264, Category::NATURE, Food{.nutrition = 2, .saturation = 0.1f});
+        registry.add("minecraft:salmon", 265, Category::NATURE, Food{.nutrition = 2, .saturation = 0.1f});
+        registry.add("minecraft:tropical_fish", 266, Category::NATURE, Food{.nutrition = 1, .saturation = 0.1f});
+        registry.add("minecraft:pufferfish", 267, Category::NATURE, Food{.nutrition = 1, .saturation = 0.1f});
+        registry.add("minecraft:cooked_cod", 268, Category::EQUIPMENT, Food{.nutrition = 5, .saturation = 0.6f});
+        registry.add("minecraft:cooked_salmon", 269, Category::EQUIPMENT, Food{.nutrition = 6, .saturation = 0.8f});
+        registry.add("minecraft:dried_kelp", 270, Category::EQUIPMENT, Food{.nutrition = 1, .saturation = 0.3f});
+        registry.add("minecraft:cookie", 271, Category::EQUIPMENT, Food{.nutrition = 2, .saturation = 0.1f});
+        registry.add("minecraft:melon_slice", 272, Category::NATURE, Food{.nutrition = 2, .saturation = 0.3f});
+        registry.add("minecraft:beef", 273, Category::NATURE, Food{.nutrition = 3, .saturation = 0.3f});
+        registry.add("minecraft:cooked_beef", 274, Category::EQUIPMENT, Food{.nutrition = 8, .saturation = 0.8f});
+        registry.add("minecraft:chicken", 275, Category::NATURE, Food{.nutrition = 2, .saturation = 0.3f});
+        registry.add("minecraft:cooked_chicken", 276, Category::EQUIPMENT, Food{.nutrition = 6, .saturation = 0.6f});
+        registry.add("minecraft:baked_potato", 281, Category::EQUIPMENT, Food{.nutrition = 5, .saturation = 0.6f});
+        registry.add("minecraft:poisonous_potato", 282, Category::NATURE, Food{.nutrition = 2, .saturation = 0.3f});
+        registry.add("minecraft:golden_carrot", 283, Category::NATURE, Food{.nutrition = 6, .saturation = 1.2f});
+        registry.add("minecraft:pumpkin_pie", 284, Category::EQUIPMENT, Food{.nutrition = 8, .saturation = 0.3f});
+        registry.add("minecraft:beetroot", 285, Category::NATURE, Food{.nutrition = 1, .saturation = 0.6f});
+        registry.add("minecraft:beetroot_soup", 286, Category::EQUIPMENT, MaxStack{1}, Food{.nutrition = 6, .saturation = 0.6f});
+        registry.add("minecraft:sweet_berries", 287, Category::NATURE, Food{.nutrition = 2, .saturation = 0.1f}, Plants{"minecraft:sweet_berry_bush"});
+        registry.add("minecraft:rabbit", 288, Category::NATURE, Food{.nutrition = 3, .saturation = 0.3f});
+        registry.add("minecraft:cooked_rabbit", 289, Category::EQUIPMENT, Food{.nutrition = 5, .saturation = 0.6f});
+        registry.add("minecraft:rabbit_stew", 290, Category::EQUIPMENT, MaxStack{1}, Food{.nutrition = 12, .saturation = 0.6f});
+        registry.add("minecraft:cake", 420, Category::EQUIPMENT, Food{.nutrition = 14, .saturation = 0.4f});
+        registry.add("minecraft:chorus_fruit", 568, Category::NATURE, Food{.nutrition = 4, .saturation = 0.6f});
+        registry.add("minecraft:suspicious_stew", 602, Category::EQUIPMENT, MaxStack{1}, Food{.nutrition = 6, .saturation = 0.6f});
+        registry.add("minecraft:honey_bottle", 604, Category::ITEMS, MaxStack{16}, Food{.nutrition = 6, .saturation = 0.2f});
+        registry.add("minecraft:apple", 887, Category::NATURE, Food{.nutrition = 4, .saturation = 0.3f});
+        registry.add("minecraft:glow_berries", 888, Category::NATURE, Food{.nutrition = 2, .saturation = 0.1f}, Plants{"minecraft:cave_vines"});
+
+        registry.add("minecraft:gold_nugget", 429, Category::ITEMS);
+        registry.add("minecraft:bowl", 324, Category::ITEMS);
+        registry.add("minecraft:sugar", 419, Category::NATURE);
+        registry.add("minecraft:egg", 393, Category::NATURE, MaxStack{16});
+        registry.add("minecraft:cocoa_beans", 415, Category::NATURE);
+        registry.add("minecraft:red_mushroom", 40, Category::NATURE);
+        registry.add("minecraft:brown_mushroom", 39, Category::NATURE);
+        registry.add("minecraft:pumpkin", 86, Category::NATURE);
+        registry.add("minecraft:kelp", 385, Category::NATURE);
 
         registry.add("minecraft:oak_slab", 158, Category::CONSTRUCTION, Burns{300});
         registry.add("minecraft:spruce_slab", -804, Category::CONSTRUCTION, Burns{300});
